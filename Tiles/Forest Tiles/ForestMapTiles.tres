@@ -2,9 +2,12 @@
 
 [ext_resource type="Texture2D" uid="uid://xle82014ubon" path="res://placeholder_tiles.svg" id="1_6rxil"]
 [ext_resource type="Texture2D" uid="uid://bnbkxjby13fs7" path="res://Tiles/Forest Tiles/forest_atlas.png" id="2_m3cuw"]
+[ext_resource type="Texture2D" uid="uid://drrof36otc1kf" path="res://Tiles/Paths/path_crossing.png" id="3_apq5k"]
 [ext_resource type="Texture2D" uid="uid://b64rsdsy3vi56" path="res://Tiles/Atlases/forest_walls_top.png" id="3_kucjf"]
+[ext_resource type="Texture2D" uid="uid://dum05gbaf3lve" path="res://Tiles/Paths/path_crossing_sideways.png" id="4_nycyh"]
 [ext_resource type="Texture2D" uid="uid://bd1pe8r11k4xp" path="res://Tiles/Atlases/forest_walls_sides.png" id="4_wa5g2"]
 [ext_resource type="Texture2D" uid="uid://ca4epxpo8rvx0" path="res://Tiles/Atlases/forest_walls_bottom.png" id="5_0aqnp"]
+[ext_resource type="Texture2D" uid="uid://cin456qtrq0hf" path="res://Tiles/Paths/path_crossing_upanddown.png" id="5_l8axx"]
 [ext_resource type="Texture2D" uid="uid://j24papdb6slu" path="res://Tiles/Atlases/forest_paths.png" id="6_emvd7"]
 [ext_resource type="Texture2D" uid="uid://8ff6mlo0c02x" path="res://Tiles/Forest corners/forest_edge_corner_leftbottom.png" id="7_42yu0"]
 [ext_resource type="Texture2D" uid="uid://c4saup715gsga" path="res://Tiles/Forest corners/forest_edge_corner_lefttop.png" id="8_tubx6"]
@@ -61,6 +64,24 @@ texture_region_size = Vector2i(256, 256)
 2:2/0/custom_data_0 = "long_ball_grass_02"
 3:2/0 = 0
 3:2/0/custom_data_0 = "long_ball_grass_03"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_uthof"]
+texture = ExtResource("3_apq5k")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_1 = "path"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ysf61"]
+texture = ExtResource("4_nycyh")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_1 = "path"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_x2mjf"]
+texture = ExtResource("5_l8axx")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_1 = "path"
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_42yu0"]
 texture = ExtResource("3_kucjf")
@@ -125,6 +146,8 @@ texture_region_size = Vector2i(256, 256)
 tile_size = Vector2i(256, 256)
 custom_data_layer_0/name = "forest_variant"
 custom_data_layer_0/type = 4
+custom_data_layer_1/name = "tile_type"
+custom_data_layer_1/type = 4
 sources/0 = SubResource("TileSetAtlasSource_o8c25")
 sources/1 = SubResource("TileSetAtlasSource_th2du")
 sources/2 = SubResource("TileSetAtlasSource_42yu0")
@@ -135,4 +158,7 @@ sources/6 = SubResource("TileSetAtlasSource_l8axx")
 sources/7 = SubResource("TileSetAtlasSource_mhaen")
 sources/8 = SubResource("TileSetAtlasSource_4sknv")
 sources/9 = SubResource("TileSetAtlasSource_2n7mt")
+sources/10 = SubResource("TileSetAtlasSource_uthof")
+sources/11 = SubResource("TileSetAtlasSource_ysf61")
+sources/12 = SubResource("TileSetAtlasSource_x2mjf")
 pattern_0 = SubResource("TileMapPattern_nycyh")

@@ -77,6 +77,11 @@ static var _used_texture_rects: Dictionary[Texture2D, Rect2] = {}
 @export_range(8.0, 128.0, 1.0) var trunk_collision_radius := 42.0
 @export var trunk_collision_offset := Vector2.ZERO
 
+@export_group("Hollow Eyes")
+@export_range(0.0, 10.0, 0.1) var hollow_eye_initial_stagger := 3.0
+@export_range(0.5, 15.0, 0.1) var hollow_eye_pause_min := 1.8
+@export_range(0.5, 15.0, 0.1) var hollow_eye_pause_max := 5.0
+
 var hit_count := 0
 var _nearby_player := false
 var _depleted := false
@@ -86,6 +91,7 @@ var _has_hollow_eyes := false
 var _eye_frame_index := 0
 var _eye_frame_elapsed := 0.0
 var _eye_pause_remaining := 0.0
+var _eye_rng := RandomNumberGenerator.new()
 var _occlusion_material: ShaderMaterial
 var _player: Node2D
 var _player_sprite: Sprite2D
@@ -97,6 +103,7 @@ var _visual_shake_offset: Vector2 = Vector2.ZERO
 var _visual_shake_rotation: float = 0.0
 
 func _ready() -> void:
+	_eye_rng.randomize()
 	_choose_random_tree_texture()
 	if Engine.is_editor_hint():
 		queue_redraw()
@@ -213,7 +220,7 @@ func _choose_random_tree_texture() -> void:
 	_has_hollow_eyes = _selected_tree_texture != null and _selected_tree_texture.resource_path.contains("withhole")
 	_eye_frame_index = 0
 	_eye_frame_elapsed = 0.0
-	_eye_pause_remaining = 0.0
+	_eye_pause_remaining = _eye_rng.randf_range(0.0, hollow_eye_initial_stagger) if _has_hollow_eyes else 0.0
 
 func _update_hollow_eyes(delta: float) -> void:
 	if not _has_hollow_eyes or HOLLOW_EYE_FRAMES.is_empty():
@@ -228,7 +235,7 @@ func _update_hollow_eyes(delta: float) -> void:
 	_eye_frame_index += 1
 	if _eye_frame_index >= HOLLOW_EYE_FRAMES.size():
 		_eye_frame_index = 0
-		_eye_pause_remaining = 1.8
+		_eye_pause_remaining = _eye_rng.randf_range(hollow_eye_pause_min, maxf(hollow_eye_pause_min, hollow_eye_pause_max))
 	queue_redraw()
 
 func is_player_nearby() -> bool:

@@ -1,6 +1,9 @@
 [gd_resource type="TileSet" format=3 uid="uid://dvkc5vo4yeadp"]
 
 [ext_resource type="Texture2D" uid="uid://xle82014ubon" path="res://placeholder_tiles.svg" id="1_placeholder"]
+[ext_resource type="Texture2D" uid="uid://drrof36otc1kf" path="res://Tiles/Paths/path_crossing.png" id="2_gqhy7"]
+[ext_resource type="Texture2D" uid="uid://dum05gbaf3lve" path="res://Tiles/Paths/path_crossing_sideways.png" id="3_i8ie5"]
+[ext_resource type="Texture2D" uid="uid://cin456qtrq0hf" path="res://Tiles/Paths/path_crossing_upanddown.png" id="4_p3s4v"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_placeholder"]
 texture = ExtResource("1_placeholder")
@@ -22,6 +25,29 @@ texture_region_size = Vector2i(256, 256)
 2:3/0 = 0
 3:3/0 = 0
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_4nc2k"]
+texture = ExtResource("2_gqhy7")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_0 = "path"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_axxkj"]
+texture = ExtResource("3_i8ie5")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_0 = "path"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_to6um"]
+texture = ExtResource("4_p3s4v")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_0 = "path"
+
 [resource]
 tile_size = Vector2i(256, 256)
+custom_data_layer_0/name = "tile_type"
+custom_data_layer_0/type = 4
 sources/0 = SubResource("TileSetAtlasSource_placeholder")
+sources/1 = SubResource("TileSetAtlasSource_4nc2k")
+sources/2 = SubResource("TileSetAtlasSource_axxkj")
+sources/3 = SubResource("TileSetAtlasSource_to6um")

@@ -1,38 +1,195 @@
 [gd_resource type="TileSet" format=3 uid="uid://c4yiufebcgd83"]
 
 [ext_resource type="Texture2D" uid="uid://d3vc8xl7h3xng" path="res://Tiles/Atlases/catacomb_wall_grassy_atlas.png" id="1_42yrs"]
+[ext_resource type="Texture2D" uid="uid://c3sj3l777v4io" path="res://Assets/Catacombs_walls/catacomb_inside_wall_bottom.png" id="2_1kp2r"]
+[ext_resource type="Texture2D" uid="uid://blq8ygx63oo80" path="res://Assets/Catacombs_walls/cave_inside_wall_corner_left.png" id="3_8vlnj"]
+[ext_resource type="Texture2D" uid="uid://jrcmodm26vs5" path="res://Assets/Cave_walls/cave_inside_wall_corner_right.png" id="4_kecem"]
+[ext_resource type="Texture2D" uid="uid://bs7bwlc5bt7gk" path="res://Assets/Cave_walls/cave_inside_wall_corner_topleft.png" id="5_02cr5"]
+[ext_resource type="Texture2D" uid="uid://rihf2gsuy0ml" path="res://Assets/Cave_walls/cave_inside_wall_corner_topright.png" id="6_kf0eh"]
+[ext_resource type="Texture2D" uid="uid://cxu5ib301hc0s" path="res://Assets/Cave_walls/cave_inside_wall_left.png" id="7_ovvof"]
+[ext_resource type="Texture2D" uid="uid://bysqr4lru01fc" path="res://Assets/Cave_walls/cave_inside_wall_right.png" id="8_mbk3v"]
+[ext_resource type="Texture2D" uid="uid://tglrjryq4fuk" path="res://Assets/Cave_walls/cave_inside_wall_top.png" id="9_be1jh"]
+[ext_resource type="Texture2D" uid="uid://cv5q14fnkwyje" path="res://Assets/Catacombs_walls/catacomb_inside_wall_corner_topleft.png" id="10_sfys7"]
+[ext_resource type="Texture2D" uid="uid://deg5ubpl7lq8y" path="res://Assets/Catacombs_walls/catacomb_inside_wall_corner_topright.png" id="11_wne8u"]
+[ext_resource type="Texture2D" uid="uid://ri78ng7jgilu" path="res://Assets/Catacombs_walls/catacomb_inside_wall_left.png" id="12_d1ms1"]
+[ext_resource type="Texture2D" uid="uid://ds1idmukxyfhb" path="res://Assets/Catacombs_walls/catacomb_inside_wall_left_corner.png" id="13_80hsn"]
+[ext_resource type="Texture2D" uid="uid://hfnxarlycngk" path="res://Assets/Catacombs_walls/catacomb_inside_wall_right.png" id="14_iu65g"]
+[ext_resource type="Texture2D" uid="uid://blc7mvird6eo7" path="res://Assets/Catacombs_walls/catacomb_inside_wall_right_corner.png" id="15_pp4pc"]
+[ext_resource type="Texture2D" uid="uid://dowaa8ieq8bbj" path="res://Assets/Catacombs_walls/catacomb_inside_wall_top.png" id="16_a26c2"]
+[ext_resource type="Texture2D" uid="uid://c177234t1cjud" path="res://Assets/Catacombs_walls/cave_inside_wall_bottom.png" id="17_uyays"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2kor5"]
 texture = ExtResource("1_42yrs")
 texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 1:0/0 = 0
+1:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 2:0/0 = 0
+2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 3:0/0 = 0
+3:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 4:0/0 = 0
+4:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 5:0/0 = 0
+5:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 6:0/0 = 0
+6:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 7:0/0 = 0
+7:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 8:0/0 = 0
+8:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 0:1/0 = 0
+0:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 1:1/0 = 0
+1:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 2:1/0 = 0
+2:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 3:1/0 = 0
+3:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 4:1/0 = 0
+4:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 5:1/0 = 0
+5:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 6:1/0 = 0
+6:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 7:1/0 = 0
+7:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 8:1/0 = 0
+8:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 0:2/0 = 0
+0:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 1:2/0 = 0
+1:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 2:2/0 = 0
+2:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 3:2/0 = 0
+3:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 4:2/0 = 0
+4:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 5:2/0 = 0
+5:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 6:2/0 = 0
+6:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 7:2/0 = 0
+7:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
 8:2/0 = 0
+8:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_p3has"]
+texture = ExtResource("2_1kp2r")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, 42, 128, 42, 128, 128, -128, 128)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_wbh6o"]
+texture = ExtResource("3_8vlnj")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_xlgn1"]
+texture = ExtResource("4_kecem")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_yv4qi"]
+texture = ExtResource("5_02cr5")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_xtdmm"]
+texture = ExtResource("6_kf0eh")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_5m7vt"]
+texture = ExtResource("7_ovvof")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, -43, -128, -43, 128, -128, 128)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ekqti"]
+texture = ExtResource("8_mbk3v")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(43, -128, 128, -128, 128, 128, 43, 128)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_rdeyp"]
+texture = ExtResource("9_be1jh")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, -43, -128, -43)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_lgp4m"]
+texture = ExtResource("10_sfys7")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_hmux1"]
+texture = ExtResource("11_wne8u")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_335a1"]
+texture = ExtResource("12_d1ms1")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, -42, -128, -42, 128, -128, 128)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_pd3m1"]
+texture = ExtResource("13_80hsn")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_qwv07"]
+texture = ExtResource("14_iu65g")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(42, -128, 128, -128, 128, 128, 42, 128)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2axhw"]
+texture = ExtResource("15_pp4pc")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_52r2h"]
+texture = ExtResource("16_a26c2")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, -42, -128, -42)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_fm53b"]
+texture = ExtResource("17_uyays")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, 43, 128, 43, 128, 128, -128, 128)
 
 [resource]
 tile_size = Vector2i(256, 256)
+physics_layer_0/collision_layer = 3
+physics_layer_0/collision_mask = 3
 sources/0 = SubResource("TileSetAtlasSource_2kor5")
+sources/1 = SubResource("TileSetAtlasSource_p3has")
+sources/2 = SubResource("TileSetAtlasSource_lgp4m")
+sources/3 = SubResource("TileSetAtlasSource_hmux1")
+sources/4 = SubResource("TileSetAtlasSource_335a1")
+sources/5 = SubResource("TileSetAtlasSource_pd3m1")
+sources/6 = SubResource("TileSetAtlasSource_qwv07")
+sources/7 = SubResource("TileSetAtlasSource_2axhw")
+sources/8 = SubResource("TileSetAtlasSource_52r2h")
+sources/9 = SubResource("TileSetAtlasSource_fm53b")
+sources/10 = SubResource("TileSetAtlasSource_wbh6o")
+sources/11 = SubResource("TileSetAtlasSource_xlgn1")
+sources/12 = SubResource("TileSetAtlasSource_yv4qi")
+sources/13 = SubResource("TileSetAtlasSource_xtdmm")
+sources/14 = SubResource("TileSetAtlasSource_5m7vt")
+sources/15 = SubResource("TileSetAtlasSource_ekqti")
+sources/16 = SubResource("TileSetAtlasSource_rdeyp")
