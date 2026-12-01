@@ -22,8 +22,8 @@ const ATTACK_PATH_STEP := 16.0
 @export_range(1, 40, 1) var roaming_destination_attempts := 16
 
 @export_group("Attack")
-@export_range(32.0, 400.0, 1.0) var sight_range := 320.0
-@export_range(24.0, 256.0, 1.0) var attack_range := 110.0
+@export_range(32.0, 1200.0, 1.0) var sight_range := 320.0
+@export_range(24.0, 1200.0, 1.0) var attack_range := 110.0
 @export_range(0.0, 100.0, 1.0) var attack_damage := 10.0
 @export_range(0.1, 5.0, 0.05) var attack_cooldown := 1.0
 @export_range(0.15, 2.0, 0.01) var attack_windup := 0.48
@@ -31,8 +31,13 @@ const ATTACK_PATH_STEP := 16.0
 @export_range(0.12, 1.5, 0.01) var attack_travel_time := 0.42
 @export_range(16.0, 160.0, 1.0) var attack_impact_radius := 70.0
 @export_range(16.0, 180.0, 1.0) var jump_height := 82.0
-@export_range(100.0, 500.0, 1.0) var charge_distance := 300.0
+@export_range(100.0, 1400.0, 1.0) var charge_distance := 300.0
+@export_range(0.0, 300.0, 1.0) var charge_overshoot := 100.0
 @export_range(0.0, 160.0, 1.0) var charge_tusk_offset := 100.0
+
+@export_group("Damage Feedback")
+@export var damage_flash_color := Color("ff1b35")
+@export_range(0.05, 0.8, 0.01) var damage_flash_duration := 0.14
 
 @export_group("Knockback")
 @export_range(0.0, 500.0, 1.0) var knockback_force := 100.0
@@ -53,6 +58,16 @@ const ATTACK_PATH_STEP := 16.0
 @export var attack_to_you_frames: Array[Texture2D] = []
 @export var attack_side_frames_face_left := false
 
+@export_group("Charge Animation")
+@export var charge_angry_side_frames: Array[Texture2D] = []
+@export var charge_angry_from_you_frames: Array[Texture2D] = []
+@export var charge_angry_to_you_frames: Array[Texture2D] = []
+@export var charge_start_side_frames: Array[Texture2D] = []
+@export var charge_start_from_you_frames: Array[Texture2D] = []
+@export var charge_start_to_you_frames: Array[Texture2D] = []
+@export var collision_follows_sprite_frame := false
+@export var collision_frame_padding := Vector2(12.0, 10.0)
+
 @export_group("Light")
 @export var glow_color := Color("83f1de")
 @export_range(0.0, 1.5, 0.01) var glow_intensity := 0.46
@@ -68,11 +83,14 @@ var _attack_origin := Vector2.ZERO
 var _attack_destination := Vector2.ZERO
 var _attack_heading := Vector2.RIGHT
 var _attack_travel_left := 0.0
+var _attack_recovery_left := 0.0
 var _charge_hit := false
+var _charge_preparation_started := false
 var _leap_contact_hit := false
 var _sprite_rest_position := Vector2.ZERO
 var _body_rest_position := Vector2.ZERO
 var _knockback_tween: Tween
+var _damage_flash_tween: Tween
 var _idle_texture: Texture2D
 var _active_animation_frames: Array[Texture2D] = []
 var _animation_elapsed := 0.0
@@ -80,6 +98,7 @@ var _animation_frame := 0
 var _attack_animation_frames: Array[Texture2D] = []
 var _attack_animation_elapsed := 0.0
 var _attack_animation_frame := -1
+var _sprite_bounds_cache: Dictionary[Texture2D, Rect2] = {}
 var _cycle: DayNightCycle
 var _area: MapArea
 var _spawn_position: Vector2
@@ -104,6 +123,10 @@ func _ready() -> void:
 	_idle_texture = sprite.texture
 	_sprite_rest_position = sprite.position
 	_body_rest_position = body_shape.position
+	_configure_charger_animations()
+	if collision_follows_sprite_frame and body_shape.shape is RectangleShape2D:
+		body_shape.shape = body_shape.shape.duplicate()
+		_update_sprite_collision()
 	add_to_group("monsters")
 	if not sight_area.body_entered.is_connected(_on_sight_body_entered):
 		sight_area.body_entered.connect(_on_sight_body_entered)
@@ -137,6 +160,39 @@ func _bind_cycle() -> void:
 	if _area:
 		_area.visibility_changed.connect(_refresh_active)
 	_on_night_changed(_cycle.is_night)
+
+
+func _configure_charger_animations() -> void:
+	if display_name != "Charger" or attack_pattern != AttackPattern.CHARGE:
+		return
+	attack_animation_fps = 14.0
+	attack_windup = 0.9
+	attack_travel_time = 0.65
+	sight_range = 780.0
+	attack_range = 650.0
+	charge_distance = 760.0
+	attack_side_frames_face_left = true
+	collision_follows_sprite_frame = true
+	collision_frame_padding = Vector2(12.0, 10.0)
+	charge_angry_side_frames = _load_animation_frames("charger_angry_sideways", 9)
+	charge_angry_from_you_frames = _load_animation_frames("charger_angry_back", 9)
+	charge_angry_to_you_frames = _load_animation_frames("charger_angry_front", 9)
+	charge_start_side_frames = _load_animation_frames("charger_charging_sideways", 3)
+	charge_start_from_you_frames = _load_animation_frames("charger_charging_back", 3)
+	charge_start_to_you_frames = _load_animation_frames("charger_charging_front", 3)
+	attack_side_frames = _load_animation_frames("charger_attacking_sideways", 6)
+	attack_from_you_frames = _load_animation_frames("charger_attacking_back", 6)
+	attack_to_you_frames = _load_animation_frames("charger_attacking_front", 6)
+
+
+func _load_animation_frames(animation_name: String, frame_count: int) -> Array[Texture2D]:
+	var frames: Array[Texture2D] = []
+	for index in range(1, frame_count + 1):
+		var path := "res://Assets/Animations/charger/%s_%d.png" % [animation_name, index]
+		var texture := load(path) as Texture2D
+		if texture:
+			frames.append(texture)
+	return frames
 
 
 func _on_night_changed(night: bool) -> void:
@@ -208,6 +264,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if _attack_windup_left > 0.0:
 		_advance_windup(delta)
+		return
+	if _attack_recovery_left > 0.0:
+		_advance_attack_recovery(delta)
 		return
 	if _attack_travel_left > 0.0:
 		_advance_attack_travel(delta)
@@ -305,15 +364,20 @@ func _begin_attack(offset: Vector2) -> bool:
 			if _attack_destination.distance_to(target.global_position) > attack_impact_radius:
 				return false
 		AttackPattern.CHARGE:
-			_attack_destination = _clear_attack_path(_attack_origin, _attack_origin + _attack_heading * charge_distance)
+			var run_distance := minf(charge_distance, maxf(offset.length() + charge_overshoot, 180.0))
+			_attack_destination = _clear_attack_path(_attack_origin, _attack_origin + _attack_heading * run_distance)
 			if _attack_destination.distance_squared_to(_attack_origin) < ATTACK_PATH_STEP * ATTACK_PATH_STEP:
 				return false
 	_attack_target = target
 	_attack_windup_left = attack_windup
+	_attack_recovery_left = 0.0
 	_charge_hit = false
+	_charge_preparation_started = false
 	_leap_contact_hit = false
 	if attack_pattern == AttackPattern.LEAP:
 		_start_attack_animation(_attack_heading)
+	elif attack_pattern == AttackPattern.CHARGE:
+		_start_charge_animation(_attack_heading, false)
 	_hold_attack_pose()
 	return true
 
@@ -334,7 +398,7 @@ func _start_attack_animation(direction: Vector2) -> void:
 	if _attack_animation_frames.is_empty():
 		return
 	_attack_animation_frame = 0
-	sprite.texture = _attack_animation_frames[0]
+	_set_sprite_texture(_attack_animation_frames[0])
 
 
 func _advance_attack_animation(delta: float) -> void:
@@ -347,7 +411,36 @@ func _advance_attack_animation(delta: float) -> void:
 	)
 	if frame_index != _attack_animation_frame:
 		_attack_animation_frame = frame_index
-		sprite.texture = _attack_animation_frames[_attack_animation_frame]
+		_set_sprite_texture(_attack_animation_frames[_attack_animation_frame])
+
+
+func _start_charge_animation(direction: Vector2, preparing: bool) -> void:
+	_attack_animation_frames = []
+	_attack_animation_elapsed = 0.0
+	_attack_animation_frame = -1
+	sprite.flip_h = false
+	var side_frames: Array[Texture2D]
+	var back_frames: Array[Texture2D]
+	var front_frames: Array[Texture2D]
+	if preparing:
+		side_frames = charge_start_side_frames
+		back_frames = charge_start_from_you_frames
+		front_frames = charge_start_to_you_frames
+	else:
+		side_frames = charge_angry_side_frames
+		back_frames = charge_angry_from_you_frames
+		front_frames = charge_angry_to_you_frames
+	if absf(direction.x) > absf(direction.y):
+		_attack_animation_frames = side_frames
+		if not side_frames.is_empty():
+			sprite.flip_h = direction.x > 0.0 if attack_side_frames_face_left else direction.x < 0.0
+	elif direction.y < 0.0:
+		_attack_animation_frames = back_frames
+	else:
+		_attack_animation_frames = front_frames
+	if not _attack_animation_frames.is_empty():
+		_attack_animation_frame = 0
+		_set_sprite_texture(_attack_animation_frames[0])
 
 
 func _clear_attack_path(from: Vector2, to: Vector2) -> Vector2:
@@ -365,9 +458,7 @@ func _clear_attack_path(from: Vector2, to: Vector2) -> Vector2:
 
 func _hold_attack_pose() -> void:
 	velocity = Vector2.ZERO
-	if attack_pattern == AttackPattern.CHARGE:
-		_update_movement_animation(0.0, _attack_heading)
-	elif _attack_animation_frames.is_empty():
+	if _attack_animation_frames.is_empty():
 		_stop_movement_animation()
 	_update_depth_order()
 
@@ -378,6 +469,11 @@ func _advance_windup(delta: float) -> void:
 		_check_leap_player_contact()
 	_attack_windup_left = maxf(0.0, _attack_windup_left - delta)
 	_advance_attack_animation(delta)
+	if attack_pattern == AttackPattern.CHARGE and not _charge_preparation_started and _attack_windup_left > 0.0:
+		var angry_duration := float(_attack_animation_frames.size()) / maxf(attack_animation_fps, 1.0)
+		if _attack_animation_elapsed >= angry_duration:
+			_charge_preparation_started = true
+			_start_charge_animation(_attack_heading, true)
 	if _attack_windup_left == 0.0:
 		if attack_pattern == AttackPattern.SWIPE:
 			_hit_attack_circle(global_position, attack_range)
@@ -388,7 +484,8 @@ func _advance_windup(delta: float) -> void:
 
 func _advance_attack_travel(delta: float) -> void:
 	_attack_travel_left = maxf(0.0, _attack_travel_left - delta)
-	_advance_attack_animation(delta)
+	if attack_pattern != AttackPattern.CHARGE:
+		_advance_attack_animation(delta)
 	var progress := 1.0 - _attack_travel_left / attack_travel_time
 	var previous := global_position
 	var intended := _attack_origin.lerp(_attack_destination, progress)
@@ -405,15 +502,39 @@ func _advance_attack_travel(delta: float) -> void:
 			_handle_leap_contact(collision.get_collider())
 		_check_leap_player_contact()
 	else:
-		_update_movement_animation(delta, _attack_heading)
+		if attack_pattern != AttackPattern.CHARGE or _attack_animation_frames.is_empty():
+			_update_movement_animation(delta, _attack_heading)
+		if collision and attack_pattern == AttackPattern.CHARGE:
+			_handle_charge_contact(collision.get_collider())
 		_hit_charge_path(previous, global_position)
 	_update_depth_order()
 	if blocked or _attack_travel_left <= 0.0:
 		if attack_pattern == AttackPattern.LEAP:
 			_attack_destination = global_position
 			_hit_attack_circle(global_position, attack_impact_radius)
+		if attack_pattern == AttackPattern.CHARGE:
+			_begin_attack_recovery()
+			return
 		_finish_attack()
 		return
+
+
+func _begin_attack_recovery() -> void:
+	_attack_travel_left = 0.0
+	_start_attack_animation(_attack_heading)
+	if _attack_animation_frames.is_empty():
+		_finish_attack()
+		return
+	_attack_recovery_left = float(_attack_animation_frames.size()) / maxf(attack_animation_fps, 1.0)
+	velocity = Vector2.ZERO
+	_update_depth_order()
+
+
+func _advance_attack_recovery(delta: float) -> void:
+	_attack_recovery_left = maxf(0.0, _attack_recovery_left - delta)
+	_advance_attack_animation(delta)
+	if _attack_recovery_left <= 0.0:
+		_finish_attack()
 
 
 func _hit_attack_circle(center: Vector2, radius: float) -> void:
@@ -458,13 +579,26 @@ func _handle_leap_contact(collider: Object) -> void:
 func _hit_charge_path(previous: Vector2, current: Vector2) -> void:
 	if _charge_hit or not _can_hit_attack_target():
 		return
-	var lead := _attack_heading * charge_tusk_offset
-	var closest := previous + lead
+	var closest := previous
 	if not previous.is_equal_approx(current):
-		closest = Geometry2D.get_closest_point_to_segment(_attack_target.global_position, previous + lead, current + lead)
+		closest = Geometry2D.get_closest_point_to_segment(_attack_target.global_position, previous, current)
 	if closest.distance_squared_to(_attack_target.global_position) <= attack_impact_radius * attack_impact_radius:
+		_apply_charge_damage()
+
+
+func _handle_charge_contact(collider: Object) -> void:
+	if collider == _attack_target:
+		_apply_charge_damage()
+
+
+func _apply_charge_damage() -> void:
+	if _charge_hit or not _can_hit_attack_target():
+		return
+	if _attack_target.has_method("is_dashing") and bool(_attack_target.call("is_dashing")):
 		_charge_hit = true
-		_attack_target.call("take_damage", attack_damage, global_position)
+		return
+	_charge_hit = true
+	_attack_target.call("take_damage", attack_damage, global_position)
 
 
 func _can_hit_attack_target() -> bool:
@@ -489,14 +623,17 @@ func _clear_attack() -> void:
 	_attack_target = null
 	_attack_windup_left = 0.0
 	_attack_travel_left = 0.0
+	_attack_recovery_left = 0.0
+	_charge_hit = false
+	_charge_preparation_started = false
 	_leap_contact_hit = false
 	if not _attack_animation_frames.is_empty():
-		sprite.texture = _idle_texture
-		sprite.flip_h = false
+		_set_sprite_texture(_idle_texture)
 	_attack_animation_frames = []
 	_attack_animation_elapsed = 0.0
 	_attack_animation_frame = -1
 	sprite.position = _sprite_rest_position
+	_update_sprite_collision()
 
 
 func _move_in_direction(direction: Vector2, delta: float, speed_multiplier: float = 1.0) -> void:
@@ -577,17 +714,50 @@ func _update_movement_animation(delta: float, move_direction: Vector2) -> void:
 			_animation_elapsed = fmod(_animation_elapsed, frame_duration)
 			_animation_frame = (_animation_frame + frames_to_advance) % selected_frames.size()
 
-	sprite.texture = selected_frames[_animation_frame]
+	_set_sprite_texture(selected_frames[_animation_frame])
 	if uses_directional_frames:
 		sprite.flip_h = moving_sideways and (move_direction.x > 0.0 if sideways_frames_face_left else move_direction.x < 0.0)
 	else:
 		sprite.flip_h = move_direction.x < 0.0
+	_update_sprite_collision()
 
 func _stop_movement_animation() -> void:
 	_active_animation_frames = []
 	_animation_elapsed = 0.0
 	_animation_frame = 0
-	sprite.texture = _idle_texture
+	_set_sprite_texture(_idle_texture)
+	_update_sprite_collision()
+
+
+func _set_sprite_texture(texture: Texture2D) -> void:
+	sprite.texture = texture
+	_update_sprite_collision()
+
+
+func _update_sprite_collision() -> void:
+	if not collision_follows_sprite_frame or not is_instance_valid(body_shape) or not body_shape.shape is RectangleShape2D:
+		return
+	var texture := sprite.texture
+	if not texture:
+		return
+	var bounds: Rect2
+	if _sprite_bounds_cache.has(texture):
+		bounds = _sprite_bounds_cache[texture]
+	else:
+		var image := texture.get_image()
+		bounds = Rect2(Vector2.ZERO, texture.get_size())
+		if image and image.detect_alpha():
+			var used := image.get_used_rect()
+			if used.has_area():
+				bounds = Rect2(used)
+		_sprite_bounds_cache[texture] = bounds
+	var rectangle := body_shape.shape as RectangleShape2D
+	var sprite_scale := sprite.scale.abs()
+	rectangle.size = bounds.size * sprite_scale + collision_frame_padding
+	var center_offset := bounds.get_center() - texture.get_size() * 0.5
+	if sprite.flip_h:
+		center_offset.x = -center_offset.x
+	body_shape.position = _body_rest_position + sprite.position + center_offset * sprite_scale
 
 func take_damage(damage: int, attacker_position: Vector2) -> void:
 	if not _active or not is_alive or damage <= 0:
@@ -595,6 +765,7 @@ func take_damage(damage: int, attacker_position: Vector2) -> void:
 	_clear_attack()
 	health = maxi(0, health - damage)
 	_show_damage_feedback(damage)
+	_play_damage_flash()
 	if health == 0:
 		_die()
 		return
@@ -622,13 +793,27 @@ func _show_damage_feedback(damage: int) -> void:
 	popup.add_theme_constant_override("outline_size", 6)
 	popup.z_as_relative = false
 	popup.z_index = 350
-	popup.position = global_position + Vector2(-36.0, -sprite.texture.get_height() * sprite.scale.y * 0.45)
+	var popup_offset := sprite.texture.get_height() * sprite.scale.y * 0.45
+	if collision_follows_sprite_frame and sprite.texture:
+		var visible: Rect2 = _sprite_bounds_cache.get(sprite.texture, Rect2(Vector2.ZERO, sprite.texture.get_size()))
+		popup_offset = (sprite.texture.get_height() * 0.5 - visible.position.y) * sprite.scale.y + 24.0
+	popup.position = global_position + Vector2(-36.0, -popup_offset)
 	get_tree().current_scene.add_child(popup)
 	var tween := popup.create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(popup, "position:y", popup.position.y - 52.0, 0.62).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(popup, "modulate:a", 0.0, 0.62).set_delay(0.28)
 	tween.chain().tween_callback(popup.queue_free)
+
+
+func _play_damage_flash() -> void:
+	if _damage_flash_tween and _damage_flash_tween.is_running():
+		_damage_flash_tween.kill()
+	sprite.self_modulate = Color.WHITE
+	_damage_flash_tween = create_tween()
+	_damage_flash_tween.set_loops(3)
+	_damage_flash_tween.tween_property(sprite, "self_modulate", damage_flash_color, damage_flash_duration * 0.32)
+	_damage_flash_tween.tween_property(sprite, "self_modulate", Color.WHITE, damage_flash_duration * 0.68)
 
 
 func _die() -> void:
@@ -663,6 +848,9 @@ func _on_sight_body_exited(body: Node2D) -> void:
 
 func _update_depth_order() -> void:
 	var sprite_bottom := _sprite_rest_position.y + sprite.texture.get_height() * sprite.scale.y * 0.5
+	if collision_follows_sprite_frame and sprite.texture:
+		var visible: Rect2 = _sprite_bounds_cache.get(sprite.texture, Rect2(Vector2.ZERO, sprite.texture.get_size()))
+		sprite_bottom = sprite.position.y + (visible.end.y - sprite.texture.get_height() * 0.5) * sprite.scale.y
 	var sort_y := global_position.y + sprite_bottom
 	if _area:
 		sort_y -= _area.global_position.y
