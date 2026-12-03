@@ -9,3 +9,5 @@ class_name ItemDefinition
 @export var icon: Texture2D
 @export var world_color := Color("d69a55")
 @export var drop_scene: PackedScene
+@export_range(0.0, 1000.0, 1.0) var restore_health := 0.0
+@export_range(0.0, 1000.0, 1.0) var restore_sleep := 0.0

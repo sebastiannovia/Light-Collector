@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://dck4wdmk15yeq"]
+
+[ext_resource type="PackedScene" uid="uid://rqlybwm44o3m" path="res://MapLayoutTemplate.tscn" id="1_base"]
+[ext_resource type="Script" uid="uid://s2hxf45dysfd" path="res://gameplay/showroom/showroom.gd" id="2_woe54"]
+[ext_resource type="Script" uid="uid://dd4oyw6syhhvq" path="res://map_area.gd" id="3_a85sl"]
+
+[node name="Showroom" unique_id=1143461158 instance=ExtResource("1_base")]
+script = ExtResource("2_woe54")
+
+[node name="Showroom" type="Node2D" parent="MapAreas" parent_id_path=PackedInt32Array(990185703) index="24" unique_id=1210063068 groups=["map_areas"]]
+position = Vector2(15360, 5400)
+script = ExtResource("3_a85sl")
+area_label = "Showroom"
+area_size = Vector2(4096, 25000)
+minimap_color = Color(0.8392157, 0.6039216, 0.33333334, 1)
+monster_spawning_enabled = false
+maximum_alive_monsters = 0
+path_light_repel_tiles = 0.9
+show_grid = false
+snap_to_neighbors = false
+
+[node name="Player" parent="." index="3" unique_id=163405111]
+position = Vector2(15500, 7576)
+minimap_enabled = false
+starting_light_count = 20

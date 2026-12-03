@@ -17,6 +17,7 @@ script = ExtResource("1_k7pdy")
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1667872730]
 zoom = Vector2(0.8, 0.8)
 position_smoothing_enabled = true
+position_smoothing_speed = 8.0
 editor_draw_limits = true
 
 [node name="PlayerInventory" type="Node" parent="." unique_id=935282416]

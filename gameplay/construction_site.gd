@@ -1,10 +1,14 @@
 extends Node2D
 class_name ConstructionSite
 
+const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
+
 signal resources_deposited(item_id: StringName, quantity: int, stage_index: int)
 signal stage_completed(stage_index: int, stage_name: String)
 signal construction_completed
+signal progress_changed(stage_index: int)
 
+@export var grants_player_levels := false
 @export var construction_config: ConstructionConfig
 @export_file("*.tres") var construction_config_path := ""
 @export var deposit_offset := Vector2(176, 32)
@@ -17,6 +21,7 @@ var _deposited: Array[Dictionary] = []
 var _nearby_player := false
 var _last_feedback := ""
 var _visual_instance: Node2D
+@onready var _stage_art: Sprite2D = get_node_or_null("StageArt") as Sprite2D
 
 func _ready() -> void:
 	add_to_group("construction_sites")
@@ -38,10 +43,10 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 
 func is_player_nearby() -> bool:
-	return _nearby_player
+	return is_visible_in_tree() and _nearby_player
 
 func interact(player: Node) -> bool:
-	if is_complete() or not _nearby_player:
+	if is_complete() or not is_player_nearby():
 		return false
 	var inventory := _find_inventory(player)
 	if not inventory:
@@ -72,8 +77,12 @@ func interact(player: Node) -> bool:
 			stage_completed.emit(finished_index, stage.stage_name)
 			current_stage_index += 1
 			_initialize_progress()
+			progress_changed.emit(current_stage_index)
+			ACTION_FX.burst(self, global_position + Vector2.UP * 14.0, ACTION_FX.Kind.BUILD, z_index + 1)
 			if is_complete():
 				construction_completed.emit()
+		else:
+			ACTION_FX.burst(self, to_global(deposit_offset), ACTION_FX.Kind.BUILD, z_index + 1)
 	else:
 		_last_feedback = "No required resources in inventory"
 	queue_redraw()
@@ -132,6 +141,25 @@ func _refresh_stage_visual() -> void:
 		_visual_instance.queue_free()
 		_visual_instance = null
 	var stage := _current_stage()
+	var texture: Texture2D
+	if stage and not stage.visual_scene:
+		texture = stage.visual_texture
+	elif is_complete():
+		texture = construction_config.completed_texture
+	if texture and not _stage_art:
+		_stage_art = Sprite2D.new()
+		_stage_art.name = "StageArt"
+		add_child(_stage_art)
+	if _stage_art:
+		_stage_art.texture = texture
+		_stage_art.visible = texture != null
+		if texture:
+			_stage_art.scale = Vector2.ONE * construction_config.visual_scale
+			_stage_art.offset = Vector2(0, -texture.get_height() * 0.5)
+			var area := get_parent() as MapArea
+			if area:
+				_stage_art.z_as_relative = false
+				_stage_art.z_index = clampi(roundi(area.to_local(global_position).y / 8.0), 1, 256)
 	if stage and stage.visual_scene:
 		_visual_instance = stage.visual_scene.instantiate() as Node2D
 		if _visual_instance:
@@ -141,11 +169,12 @@ func _refresh_stage_visual() -> void:
 func _draw() -> void:
 	var stage := _current_stage()
 	var color := stage.visual_color if stage else Color("5b715e")
-	draw_rect(Rect2(-54, -22, 108, 130), Color("18232c"), true)
-	draw_rect(Rect2(-48, -16, 96, 118), color, false, 7.0)
-	draw_line(Vector2(-44, 94), Vector2(44, -10), color.lightened(0.2), 6.0)
-	draw_line(Vector2(44, 94), Vector2(-44, -10), color.darkened(0.2), 6.0)
-	draw_rect(Rect2(-12, 72, 24, 30), Color("152231"), true)
+	if not is_instance_valid(_visual_instance) and (not _stage_art or not _stage_art.texture):
+		draw_rect(Rect2(-54, -22, 108, 130), Color("18232c"), true)
+		draw_rect(Rect2(-48, -16, 96, 118), color, false, 7.0)
+		draw_line(Vector2(-44, 94), Vector2(44, -10), color.lightened(0.2), 6.0)
+		draw_line(Vector2(44, 94), Vector2(-44, -10), color.darkened(0.2), 6.0)
+		draw_rect(Rect2(-12, 72, 24, 30), Color("152231"), true)
 	draw_circle(deposit_offset, 28, Color("152231dd"))
 	draw_arc(deposit_offset, 28, 0, TAU, 32, Color("d69a55"), 3.0)
 	var requirement_count := stage.requirements.size() if stage else 0

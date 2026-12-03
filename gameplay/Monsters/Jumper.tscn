@@ -45,6 +45,7 @@ collision_layer = 2
 script = ExtResource("1_j5scw")
 display_name = "Jumper"
 attack_range = 230.0
+attack_damage = 80.0
 attack_windup = 0.43
 attack_pattern = 1
 attack_travel_time = 0.4
@@ -53,6 +54,7 @@ walk_frames = Array[Texture2D]([ExtResource("2_1poyr"), ExtResource("3_pci8w"), 
 attack_side_frames = Array[Texture2D]([ExtResource("6_14qgx"), ExtResource("7_doi7d"), ExtResource("8_ib6wv"), ExtResource("9_w3in1"), ExtResource("10_3joy8"), ExtResource("11_xg77a"), ExtResource("12_d58k6"), ExtResource("13_xh6pv"), ExtResource("14_85j6c")])
 attack_from_you_frames = Array[Texture2D]([ExtResource("15_2snsa"), ExtResource("16_rqx1k"), ExtResource("17_o1yk1"), ExtResource("18_dcwr5"), ExtResource("19_8cnl2"), ExtResource("20_ls6i0"), ExtResource("21_njtct"), ExtResource("22_x3adu"), ExtResource("23_0ho4e")])
 attack_to_you_frames = Array[Texture2D]([ExtResource("24_dbiej"), ExtResource("25_40djr"), ExtResource("26_o8oj4"), ExtResource("27_vjle6"), ExtResource("28_4tql6"), ExtResource("29_2sskr"), ExtResource("30_rbotf"), ExtResource("31_1urek"), ExtResource("32_j02xb")])
+core_light_amount = 1
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=997570214]
 texture = ExtResource("2_ij78q")

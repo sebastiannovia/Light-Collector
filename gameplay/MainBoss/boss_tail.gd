@@ -2,13 +2,15 @@ extends StaticBody2D
 
 signal defeated
 
+const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
+
 @export var eye_texture: Texture2D
 @export var mouth_texture: Texture2D
 @export var eye_color := Color("78e9e3")
 @export var mouth_color := Color("ffa496")
 
-var health := 0
-var maximum_health := 1
+var health := 0.0
+var maximum_health := 1.0
 var _tail_name := ""
 var _color := Color.WHITE
 var _flash: Tween
@@ -26,7 +28,7 @@ func set_swipe_angle(angle: float) -> void:
 	sprite.rotation = angle
 
 
-func summon(new_health: int, is_eye: bool) -> void:
+func summon(new_health: float, is_eye: bool) -> void:
 	maximum_health = new_health
 	health = new_health
 	_tail_name = "EYE TAIL" if is_eye else "MOUTH TAIL"
@@ -39,13 +41,18 @@ func summon(new_health: int, is_eye: bool) -> void:
 	queue_redraw()
 
 
-func take_damage(amount: int, _attacker_position: Vector2) -> void:
+func take_damage(amount: float, attacker_position: Vector2) -> void:
 	if not is_visible_in_tree() or health <= 0 or amount <= 0:
 		return
-	health = maxi(0, health - amount)
+	health = maxf(0.0, health - amount)
 	_show_damage_feedback(amount)
+	var impact_side := (attacker_position - global_position).normalized()
+	var impact := sprite.global_position + impact_side * 50.0
+	var fx_parent := get_parent() as Node2D
+	if fx_parent:
+		ACTION_FX.burst(fx_parent, impact, ACTION_FX.Kind.HIT, 350, impact_side + Vector2.UP * 0.5)
 	queue_redraw()
-	if health == 0:
+	if is_zero_approx(health):
 		set_active(false)
 		defeated.emit()
 		return
@@ -56,10 +63,10 @@ func take_damage(amount: int, _attacker_position: Vector2) -> void:
 	_flash.tween_property(sprite, "self_modulate", _color, 0.17)
 
 
-func _show_damage_feedback(amount: int) -> void:
+func _show_damage_feedback(amount: float) -> void:
 	var popup := Label.new()
 	popup.name = "DamageNumber"
-	popup.text = str(amount)
+	popup.text = String.num(amount, 2)
 	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	popup.add_theme_font_size_override("font_size", 30)
 	popup.add_theme_color_override("font_color", Color("fff0bd"))

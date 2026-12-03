@@ -71,6 +71,13 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_4jdqd")
 theme_override_styles/hover = SubResource("StyleBoxFlat_2mrwr")
 text = "Start game"
 
+[node name="Button_showroom" type="Button" parent="VBoxContainer" unique_id=1423901542]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+theme_override_font_sizes/font_size = 40
+text = "Showroom"
+
 [node name="Button_exit" type="Button" parent="VBoxContainer" unique_id=231316862]
 layout_mode = 2
 size_flags_vertical = 3
@@ -98,4 +105,5 @@ theme_override_font_sizes/font_size = 30
 text = "Light Collector"
 
 [connection signal="pressed" from="VBoxContainer/Button_start" to="." method="_on_button_start_pressed"]
+[connection signal="pressed" from="VBoxContainer/Button_showroom" to="." method="_on_button_showroom_pressed"]
 [connection signal="pressed" from="VBoxContainer/Button_exit" to="." method="_on_button_exit_pressed"]

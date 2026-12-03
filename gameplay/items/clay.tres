@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://gameplay/item_definition.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = &"clay"
+display_name = "Clay"
+description = "Dug from deposits along the river and lake. Used to build the beacon."
+max_stack_size = 30
+max_carry_quantity = 120
+world_color = Color(0.67, 0.39, 0.27, 1)

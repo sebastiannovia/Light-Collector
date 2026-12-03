@@ -70,6 +70,13 @@ func _draw() -> void:
 		_draw_dragged_item(slots)
 
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		var slot := _slot_at(event.position)
+		if inventory and slot >= 0:
+			inventory.use_slot(slot)
+			queue_redraw()
+			accept_event()
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			if Rect2(size.x - 40, 6, 32, 32).has_point(event.position):

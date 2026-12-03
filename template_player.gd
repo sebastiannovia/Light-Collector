@@ -5,6 +5,11 @@ signal light_count_changed(count: int)
 signal health_changed(current: float, maximum: float)
 signal sleep_changed(current: float, maximum: float)
 
+const LEVEL_ATTACK: Array[float] = [100.0, 140.0, 196.0, 274.4, 384.16]
+const LEVEL_HEALTH: Array[float] = [241.0, 289.2, 347.04, 416.448, 499.7376]
+const SLEEP_INTERVAL := 30.0
+const SLEEP_LOSS := 10.0
+
 const MINIMAP_SCRIPT = preload("res://minimap_control.gd")
 const PLAYER_HUD_SCRIPT = preload("res://gameplay/player_hud.gd")
 const DEFAULT_PLAYER_HUD_STYLE = preload("res://gameplay/player_hud_default.tres")
@@ -13,6 +18,7 @@ const PLAYER_FRONT_TEXTURE = preload("res://Assets/Player/Front.png")
 const PLAYER_BACK_TEXTURE = preload("res://Assets/Player/Back.png")
 const PLAYER_SIDE_TEXTURE = preload("res://Assets/Player/Side.png")
 const PLAYER_EYE_GLOW_SHADER = preload("res://gameplay/player_eye_glow.gdshader")
+const PLAYER_MOVEMENT_FX = preload("res://gameplay/player_movement_fx.gd")
 const PLAYER_IDLE_BACK_FRAMES: Array[Texture2D] = [
 	preload("res://Assets/Animations/Character/mc_idle_back1.png"),
 	preload("res://Assets/Animations/Character/mc_idle_back2.png"),
@@ -101,16 +107,82 @@ const PLAYER_ATTACK_RIGHT_FRAMES: Array[Texture2D] = [
 	preload("res://Assets/Animations/Character/mc_attack_right3.png"),
 	preload("res://Assets/Animations/Character/mc_attack_right4.png"),
 ]
-const PLAYER_TREE_CHOP_FRAMES: Array[Texture2D] = [
-	preload("res://Assets/Animations/Character/cutting_tree_trial1.png"),
-	preload("res://Assets/Animations/Character/cutting_tree_trial2.png"),
-	preload("res://Assets/Animations/Character/cutting_tree_trial3.png"),
-	preload("res://Assets/Animations/Character/cutting_tree_trial4.png"),
+const FAINT_SEQUENCE := preload("res://gameplay/Player/faint_sequence.gd")
+const GATHER_WALK_SPEED := 285.0
+const GATHER_IMPACT_FRAME := 2
+
+const PLAYER_TREE_CHOP_LEFT_FRAMES: Array[Texture2D] = [
+	preload("res://Assets/Animations/Character/cutting_tree_left1.png"),
+	preload("res://Assets/Animations/Character/cutting_tree_left2.png"),
+	preload("res://Assets/Animations/Character/cutting_tree_left3.png"),
+	preload("res://Assets/Animations/Character/cutting_tree_left4.png"),
+]
+const PLAYER_TREE_CHOP_RIGHT_FRAMES: Array[Texture2D] = [
+	preload("res://Assets/Animations/Character/cutting_tree1.png"),
+	preload("res://Assets/Animations/Character/cutting_tree2.png"),
+	preload("res://Assets/Animations/Character/cutting_tree3.png"),
+	preload("res://Assets/Animations/Character/cutting_tree4.png"),
+]
+const PLAYER_MINING_LEFT_FRAMES: Array[Texture2D] = [
+	preload("res://Assets/Animations/Character/mining_left1.png"),
+	preload("res://Assets/Animations/Character/mining_left2.png"),
+	preload("res://Assets/Animations/Character/mining_left3.png"),
+	preload("res://Assets/Animations/Character/mining_left4.png"),
+]
+const PLAYER_MINING_RIGHT_FRAMES: Array[Texture2D] = [
+	preload("res://Assets/Animations/Character/mining_right1.png"),
+	preload("res://Assets/Animations/Character/mining_right2.png"),
+	preload("res://Assets/Animations/Character/mining_right3.png"),
+	preload("res://Assets/Animations/Character/mining_right4.png"),
+]
+const PLAYER_RUN_ATTACK_BACK_FRAMES: Array[Texture2D] = [
+	preload("res://Assets/Animations/Character/run_attack_back1.png"),
+	preload("res://Assets/Animations/Character/run_attack_back2.png"),
+	preload("res://Assets/Animations/Character/run_attack_back3.png"),
+	preload("res://Assets/Animations/Character/run_attack_back4.png"),
+]
+const PLAYER_RUN_ATTACK_FRONT_FRAMES: Array[Texture2D] = [
+	preload("res://Assets/Animations/Character/run_attack_front1.png"),
+	preload("res://Assets/Animations/Character/run_attack_front2.png"),
+	preload("res://Assets/Animations/Character/run_attack_front3.png"),
+	preload("res://Assets/Animations/Character/run_attack_front4.png"),
+]
+const PLAYER_RUN_ATTACK_LEFT_FRAMES: Array[Texture2D] = [
+	preload("res://Assets/Animations/Character/run_attack_left1.png"),
+	preload("res://Assets/Animations/Character/run_attack_left2.png"),
+	preload("res://Assets/Animations/Character/run_attack_left3.png"),
+	preload("res://Assets/Animations/Character/run_attack_left4.png"),
+]
+const PLAYER_RUN_ATTACK_RIGHT_FRAMES: Array[Texture2D] = [
+	preload("res://Assets/Animations/Character/run_attack_right1.png"),
+	preload("res://Assets/Animations/Character/run_attack_right2.png"),
+	preload("res://Assets/Animations/Character/run_attack_right3.png"),
+	preload("res://Assets/Animations/Character/run_attack_right4.png"),
+]
+const PLAYER_DEATH_BREATHING_FRAMES: Array[Texture2D] = [
+	preload("res://Assets/Animations/Character/faint_breathing_1.png"),
+	preload("res://Assets/Animations/Character/faint_breathing_2.png"),
+	preload("res://Assets/Animations/Character/faint_breathing_3.png"),
+	preload("res://Assets/Animations/Character/faint_breathing_4.png"),
+]
+const PLAYER_FAINTING_FRAMES: Array[Texture2D] = [
+	preload("res://Assets/Animations/Character/fainting_1.png"),
+	preload("res://Assets/Animations/Character/fainting_2.png"),
+	preload("res://Assets/Animations/Character/fainting_3.png"),
+	preload("res://Assets/Animations/Character/fainting_4.png"),
+	preload("res://Assets/Animations/Character/fainting_5.png"),
+	preload("res://Assets/Animations/Character/fainting_6.png"),
+	preload("res://Assets/Animations/Character/fainting_7.png"),
+	preload("res://Assets/Animations/Character/fainting_8.png"),
+	preload("res://Assets/Animations/Character/fainting_9.png"),
 ]
 const PAUSE_MENU_SCENE = preload("res://gameplay/pause_menu/pause_menu.tscn")
 
-@export var move_speed := 420.0
-@export_range(1.0, 24.0, 0.5) var left_run_fps := 10.0
+@export var move_speed := 470.0
+@export_range(500.0, 20000.0, 100.0) var move_acceleration := 6900.0
+@export_range(500.0, 20000.0, 100.0) var move_braking := 12000.0
+@export var movement_dust_enabled := true
+@export_range(1.0, 24.0, 0.5) var left_run_fps := 12.0
 @export_range(1.0, 12.0, 0.5) var idle_animation_fps := 4.0
 @export var transition_duration := 0.25
 @export_range(0.0, 96.0, 1.0) var tree_collision_radius := 28.0
@@ -124,7 +196,7 @@ const PAUSE_MENU_SCENE = preload("res://gameplay/pause_menu/pause_menu.tscn")
 @export_range(0.0, 0.15, 0.005) var player_color_pulse_strength := 0.045
 
 @export_group("Combat")
-@export_range(1, 1000, 1) var attack_damage := 80
+@export_range(1.0, 1000.0, 0.01) var attack_damage := LEVEL_ATTACK[0]
 @export_range(24.0, 180.0, 1.0) var attack_reach := 104.0
 @export_range(30.0, 180.0, 1.0) var attack_arc_degrees := 110.0
 @export_range(0.05, 1.0, 0.01) var attack_duration := 0.30
@@ -138,10 +210,11 @@ const PAUSE_MENU_SCENE = preload("res://gameplay/pause_menu/pause_menu.tscn")
 @export_range(0.0, 3.0, 0.05) var dash_cooldown := 0.55
 @export_range(0.01, 0.12, 0.005) var dash_afterimage_interval := 0.035
 @export_range(0.05, 0.5, 0.01) var dash_afterimage_duration := 0.2
-@export_range(0.05, 0.8, 0.01) var dash_afterimage_opacity := 0.38
+@export_range(0.05, 0.8, 0.01) var dash_afterimage_opacity := 0.5
 
 const PLAYER_SIZE := Vector2(110.0, 185.0)
 const PLAYER_FEET_OFFSET := Vector2(0.0, PLAYER_SIZE.y * 0.5)
+const DIAGONAL_TURN_DELAY := 0.06
 const BLADE_WIDTH := 10.0
 const BLADE_PIVOT_DISTANCE := 22.0
 
@@ -161,8 +234,8 @@ const BLADE_PIVOT_DISTANCE := 22.0
 @export var minimap_handwritten_font: Font
 
 @export_group("Player Status")
-@export_range(1.0, 1000.0, 1.0) var health_max := 100.0
-@export_range(0.0, 1000.0, 1.0) var health_current := 100.0
+@export_range(1.0, 1000.0, 1.0) var health_max := LEVEL_HEALTH[0]
+@export_range(0.0, 1000.0, 1.0) var health_current := LEVEL_HEALTH[0]
 @export_range(1.0, 1000.0, 1.0) var sleep_max := 100.0
 @export_range(0.0, 1000.0, 1.0) var sleep_current := 100.0
 @export_range(0.0, 3.0, 0.05) var damage_invulnerability_duration := 0.65
@@ -173,9 +246,9 @@ const BLADE_PIVOT_DISTANCE := 22.0
 @export_range(0.05, 0.8, 0.01) var hurt_flash_duration := 0.14
 @export_range(0.0, 60.0, 1.0) var hurt_camera_shake_strength := 28.0
 @export_range(0.05, 0.8, 0.01) var hurt_camera_shake_duration := 0.32
-@export_group("Tree Cutting")
+@export_group("Gathering")
 @export_range(1.0, 24.0, 0.5) var tree_chop_animation_fps := 12.0
-@export var tree_chop_frames_face_left := false
+@export_range(1.0, 24.0, 0.5) var mining_animation_fps := 12.0
 @export_group("Respawn")
 @export_range(0.1, 10.0, 0.1) var respawn_delay := 1.5
 @export_range(0, 999999, 1) var starting_light_count := 0
@@ -194,18 +267,28 @@ var transitioning := false
 var movement_bounds := Rect2()
 var minimap_view: Control
 var light_count := 0
+var player_level := 1
+var _sleep_elapsed := 0.0
 var player_hud: Control
 var is_attacking := false
-var _is_chopping_tree := false
-var _tree_chop_elapsed := 0.0
-var _tree_chop_frame := -1
-var _tree_chop_frames: Array[Texture2D] = []
+var _gather_target: Node2D
+var _gather_waypoints: Array[Vector2] = []
+var _gather_facing := Vector2.RIGHT
+var _gather_frames: Array[Texture2D] = []
+var _gather_fps := 12.0
+var _gather_elapsed := 0.0
+var _gather_hit := false
 var _hit_targets: Dictionary = {}
 var facing_direction := Vector2.DOWN
+var _walk_velocity := Vector2.ZERO
+var _movement_animation_direction := Vector2.DOWN
+var _move_press_order: Array[Vector2] = []
+var _pending_diagonal_facing := Vector2.ZERO
+var _diagonal_turn_time_left := 0.0
 var _run_animation_active := false
 var _run_animation_elapsed := 0.0
 var _run_animation_frame := 0
-var _run_animation_frames: Array[Texture2D] = []
+var _swing_frames: Array[Texture2D] = []
 var _idle_animation_active := false
 var _idle_animation_elapsed := 0.0
 var _idle_animation_frame := 0
@@ -260,44 +343,37 @@ func _ready() -> void:
 		call_deferred("_create_minimap")
 	if player_hud_visible:
 		call_deferred("_create_player_hud")
+	_bind_base_progress.call_deferred()
 
 func _process(delta: float) -> void:
+	if _respawn_pending:
+		return
 	_update_eye_glow(delta)
-	if _is_chopping_tree:
-		_advance_tree_chop_animation(delta)
-	if Input.is_action_just_pressed("attack"):
-		attack()
+	_update_sleep_clock(delta)
 	_dash_cooldown_left = maxf(0.0, _dash_cooldown_left - delta)
 	_dash_time_left = maxf(0.0, _dash_time_left - delta)
-	if _dash_time_left > 0.0:
-		_dash_afterimage_elapsed += delta
-		if _dash_afterimage_elapsed >= dash_afterimage_interval:
-			_dash_afterimage_elapsed = 0.0
-			_spawn_dash_afterimage()
 	_damage_invulnerability_left = maxf(0.0, _damage_invulnerability_left - delta)
 	_update_hurt_camera_shake(delta)
 	if transitioning or not current_area:
+		_walk_velocity = Vector2.ZERO
+		_pending_diagonal_facing = Vector2.ZERO
 		return
-	var horizontal := int(Input.is_action_pressed("ui_right") or Input.is_key_pressed(KEY_D)) - int(Input.is_action_pressed("ui_left") or Input.is_key_pressed(KEY_A))
-	var vertical := int(Input.is_action_pressed("ui_down") or Input.is_key_pressed(KEY_S)) - int(Input.is_action_pressed("ui_up") or Input.is_key_pressed(KEY_W))
-	var direction := Vector2.ZERO if _is_chopping_tree else Vector2(horizontal, vertical).normalized()
+	if _gather_target or not _gather_frames.is_empty():
+		_advance_gather_action(delta)
+		return
+	if Input.is_action_just_pressed("attack"):
+		attack()
+	var direction := _read_move_direction()
+	var brake_speed := move_speed * 0.6
+	var was_running_fast := _walk_velocity.length_squared() > brake_speed * brake_speed
 	if not direction.is_zero_approx():
 		facing_direction = direction
-	if not is_attacking and not _is_chopping_tree:
-		if direction.is_zero_approx():
-			_stop_run_animation()
-			_advance_idle_animation(delta)
-		elif absf(direction.x) > absf(direction.y):
-			_stop_idle_animation()
-			var run_frames := PLAYER_LEFT_RUN_FRAMES if direction.x < 0.0 else PLAYER_RIGHT_RUN_FRAMES
-			_advance_run_animation(delta, run_frames)
-		else:
-			_stop_idle_animation()
-			var run_frames := PLAYER_UP_RUN_FRAMES if direction.y < 0.0 else PLAYER_DOWN_RUN_FRAMES
-			_advance_run_animation(delta, run_frames)
-	var movement := direction * move_speed
-	if _dash_time_left > 0.0:
-		movement = _dash_direction * dash_speed
+	var braking := direction.is_zero_approx() or _walk_velocity.dot(direction) < 0.0
+	var acceleration := move_braking if braking else move_acceleration
+	_walk_velocity = _walk_velocity.move_toward(direction * move_speed, acceleration * delta)
+	var dashing := _dash_time_left > 0.0
+	var movement := _dash_direction * dash_speed if dashing else _walk_velocity
+	_update_movement_facing(_dash_direction if dashing else direction, delta, dashing)
 	var knockback_step := Vector2.ZERO
 	if _hurt_knockback_left > 0.0:
 		var knockback_strength := hurt_knockback_force * (_hurt_knockback_left / hurt_knockback_duration)
@@ -333,9 +409,105 @@ func _process(delta: float) -> void:
 			return
 		destination.y = current_area.global_position.y + current_area.area_size.y - 0.1
 
+	var previous_position := global_position
 	global_position = _resolve_tree_collisions(destination)
+	var motion := global_position - previous_position
 	_update_depth_order()
+	_update_movement_animation(delta, movement, motion, dashing)
+	if dashing and motion.length_squared() > 0.01:
+		_dash_afterimage_elapsed += delta
+		if _dash_afterimage_elapsed >= dash_afterimage_interval:
+			_dash_afterimage_elapsed = fmod(_dash_afterimage_elapsed, dash_afterimage_interval)
+			_spawn_dash_afterimage()
+			_spawn_movement_dust(motion.normalized(), PLAYER_MOVEMENT_FX.Dust.DASH_TRAIL)
+	elif direction.is_zero_approx() and was_running_fast and _walk_velocity.length_squared() <= brake_speed * brake_speed and motion.dot(movement) > 0.0:
+		_spawn_movement_dust(motion.normalized(), PLAYER_MOVEMENT_FX.Dust.BRAKE)
 	queue_redraw()
+
+func _input(event: InputEvent) -> void:
+	if not event.is_pressed() or event.is_echo():
+		return
+	var key := event as InputEventKey
+	var keycode := key.keycode if key else KEY_NONE
+	var direction := Vector2.ZERO
+	if keycode == KEY_D or event.is_action_pressed("ui_right"):
+		direction = Vector2.RIGHT
+	elif keycode == KEY_A or event.is_action_pressed("ui_left"):
+		direction = Vector2.LEFT
+	elif keycode == KEY_S or event.is_action_pressed("ui_down"):
+		direction = Vector2.DOWN
+	elif keycode == KEY_W or event.is_action_pressed("ui_up"):
+		direction = Vector2.UP
+	if direction != Vector2.ZERO:
+		_move_press_order.erase(direction)
+		_move_press_order.append(direction)
+
+func _read_move_direction() -> Vector2:
+	var horizontal := int(Input.is_action_pressed("ui_right") or Input.is_key_pressed(KEY_D)) - int(Input.is_action_pressed("ui_left") or Input.is_key_pressed(KEY_A))
+	var vertical := int(Input.is_action_pressed("ui_down") or Input.is_key_pressed(KEY_S)) - int(Input.is_action_pressed("ui_up") or Input.is_key_pressed(KEY_W))
+	return Vector2(horizontal, vertical).normalized()
+
+func _update_movement_animation(delta: float, movement: Vector2, motion: Vector2, dashing: bool) -> void:
+	if is_attacking:
+		return
+	if motion.length_squared() < 0.01 or motion.dot(movement) <= 0.0:
+		_stop_run_animation()
+		_advance_idle_animation(delta)
+		return
+	_stop_idle_animation()
+	var frames := PLAYER_DOWN_RUN_FRAMES
+	if _movement_animation_direction.x < 0.0:
+		frames = PLAYER_LEFT_RUN_FRAMES
+	elif _movement_animation_direction.x > 0.0:
+		frames = PLAYER_RIGHT_RUN_FRAMES
+	elif _movement_animation_direction.y < 0.0:
+		frames = PLAYER_UP_RUN_FRAMES
+	var pace := minf(motion.length() / (maxf(move_speed, 1.0) * delta), 1.0)
+	if _advance_run_animation(delta * pace, frames) and not dashing:
+		_spawn_movement_dust(motion.normalized(), PLAYER_MOVEMENT_FX.Dust.STEP)
+
+func _update_movement_facing(direction: Vector2, delta: float, dashing: bool) -> void:
+	var axes := direction.sign()
+	if axes.x == 0.0 or axes.y == 0.0:
+		_pending_diagonal_facing = Vector2.ZERO
+		if axes != Vector2.ZERO:
+			_movement_animation_direction = axes
+		return
+
+	var horizontal := Vector2(axes.x, 0.0)
+	var vertical := Vector2(0.0, axes.y)
+	if dashing:
+		_pending_diagonal_facing = Vector2.ZERO
+		_movement_animation_direction = horizontal if _movement_animation_direction.x != 0.0 else vertical
+		return
+
+	var horizontal_press := _move_press_order.find(horizontal)
+	var vertical_press := _move_press_order.find(vertical)
+	var preferred := horizontal if horizontal_press > vertical_press else vertical
+	if horizontal_press == vertical_press and _movement_animation_direction == horizontal:
+		preferred = horizontal
+	if preferred == _movement_animation_direction:
+		_pending_diagonal_facing = Vector2.ZERO
+		return
+	if preferred != _pending_diagonal_facing:
+		_pending_diagonal_facing = preferred
+		_diagonal_turn_time_left = DIAGONAL_TURN_DELAY
+		return
+	_diagonal_turn_time_left -= delta
+	if _diagonal_turn_time_left <= 0.0:
+		_movement_animation_direction = preferred
+		_pending_diagonal_facing = Vector2.ZERO
+
+func _spawn_movement_dust(heading: Vector2, kind: PLAYER_MOVEMENT_FX.Dust) -> void:
+	if not movement_dust_enabled or not current_area:
+		return
+	var feet := global_position + PLAYER_FEET_OFFSET - Vector2(0.0, 7.0)
+	var dust_position := feet - heading * 12.0
+	var tint := Color("d8c295ee")
+	var ground := current_area.get_node_or_null("GroundArt") as TileMapLayer
+	if ground and current_area.is_path_tile(ground.local_to_map(ground.to_local(feet))):
+		tint = Color("ffdda5f7")
+	PLAYER_MOVEMENT_FX.dust(current_area, dust_position, heading, z_index - 2, tint, kind)
 
 func _physics_process(delta: float) -> void:
 	if is_attacking:
@@ -378,6 +550,8 @@ func _tree_blocks_motion(from_position: Vector2, to_position: Vector2) -> bool:
 	return false
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _respawn_pending:
+		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if event.keycode == KEY_SHIFT:
@@ -392,34 +566,36 @@ func _unhandled_input(event: InputEvent) -> void:
 		_try_interact_with_nearby_object()
 	elif event.keycode == KEY_F:
 		_try_place_path_lights()
+	elif event.keycode == KEY_G:
+		_try_place_path_lights(true)
 
 func _try_interact_with_nearby_object() -> bool:
-	if _is_chopping_tree:
+	if transitioning or not current_area or _respawn_pending or is_attacking or is_dashing() or _gather_target or not _gather_frames.is_empty():
 		return false
 	for node in get_tree().get_nodes_in_group("construction_sites"):
 		if node.has_method("is_player_nearby") and node.has_method("interact") and bool(node.call("is_player_nearby")):
 			node.call("interact", self)
 			return true
-	var target_tree: Node2D
+
+	var nearest_resource: Node2D
 	var nearest_distance := INF
+	var feet := global_position + PLAYER_FEET_OFFSET
 	for node in get_tree().get_nodes_in_group("e_interactables"):
-		if not node.has_method("is_in_front_of_player") or not node.has_method("interact"):
+		if not (node is HarvestableTree or node is HarvestableRock):
 			continue
-		if not bool(node.call("is_in_front_of_player", self)):
+		var resource := node as Node2D
+		if not resource.is_visible_in_tree() or resource.is_queued_for_deletion():
 			continue
-		var tree := node as Node2D
-		if not tree:
-			continue
-		var distance := global_position.distance_squared_to(tree.global_position)
-		if distance < nearest_distance:
+		var origin := feet if node is HarvestableTree else global_position
+		var distance := origin.distance_to(resource.global_position)
+		if distance <= float(resource.get("interaction_range")) and distance < nearest_distance:
+			nearest_resource = resource
 			nearest_distance = distance
-			target_tree = tree
-	if target_tree:
-		target_tree.call("interact", self)
-		_start_tree_chop_animation()
-		return true
+	if nearest_resource:
+		return _start_gather_action(nearest_resource)
+
 	for node in get_tree().get_nodes_in_group("e_interactables"):
-		if node.has_method("is_in_front_of_player"):
+		if node is HarvestableTree or node is HarvestableRock or node.has_method("is_in_front_of_player"):
 			continue
 		if node.has_method("is_player_nearby") and node.has_method("interact") and bool(node.call("is_player_nearby")):
 			node.call("interact", self)
@@ -440,6 +616,28 @@ func set_light_count(count: int) -> void:
 	if player_hud:
 		player_hud.call("set_lights", light_count)
 
+func _bind_base_progress() -> void:
+	for node in get_tree().get_nodes_in_group("construction_sites"):
+		var site := node as ConstructionSite
+		if site and site.grants_player_levels:
+			site.progress_changed.connect(_on_base_progress_changed)
+			_on_base_progress_changed(site.get_stage_index())
+
+
+func _on_base_progress_changed(stage_index: int) -> void:
+	var new_level := mini(stage_index + 1, LEVEL_ATTACK.size())
+	if new_level <= player_level:
+		return
+	var extra_health := LEVEL_HEALTH[new_level - 1] - health_max
+	player_level = new_level
+	attack_damage = LEVEL_ATTACK[player_level - 1]
+	health_max = LEVEL_HEALTH[player_level - 1]
+	set_health(health_current + extra_health)
+	if player_hud:
+		player_hud.call("set_level", player_level)
+	_notify_message("Level %d reached" % player_level, Color("ffe0a2"))
+
+
 func set_health(value: float) -> void:
 	health_current = clampf(value, 0.0, health_max)
 	health_changed.emit(health_current, health_max)
@@ -447,7 +645,7 @@ func set_health(value: float) -> void:
 		player_hud.call("set_health", health_current, health_max)
 
 func take_damage(amount: float, attacker_position: Vector2 = Vector2.INF) -> void:
-	if amount <= 0.0 or health_current <= 0.0 or _damage_invulnerability_left > 0.0:
+	if transitioning or _respawn_pending or amount <= 0.0 or health_current <= 0.0 or _damage_invulnerability_left > 0.0:
 		return
 	if _dash_time_left > 0.0:
 		return
@@ -460,10 +658,11 @@ func take_damage(amount: float, attacker_position: Vector2 = Vector2.INF) -> voi
 			push_direction = away_from_attacker.normalized()
 	_hurt_knockback_velocity = push_direction.normalized()
 	_hurt_knockback_left = hurt_knockback_duration
+	_cancel_gather_action()
 	_play_hurt_flash()
 	if health_current <= 0.0 and not _respawn_pending:
 		_respawn_pending = true
-		call_deferred("_respawn_at_main_base")
+		_respawn_at_main_base.call_deferred(attacker_position != Vector2.INF)
 
 func is_dashing() -> bool:
 	return _dash_time_left > 0.0
@@ -489,51 +688,132 @@ func _update_hurt_camera_shake(delta: float) -> void:
 	if _hurt_camera_shake_left <= 0.0:
 		camera.offset = Vector2.ZERO
 
-func _respawn_at_main_base() -> void:
-	await get_tree().create_timer(respawn_delay).timeout
-	if not is_inside_tree():
+func preview_faint_sequence() -> void:
+	if _respawn_pending or transitioning:
 		return
-	if health_current > 0.0:
-		_respawn_pending = false
-		return
-	var base: MapArea
-	for node in get_tree().get_nodes_in_group("map_areas"):
-		var area := node as MapArea
-		if area and area.area_label.to_lower() == "main base":
-			base = area
-			break
-	if not base:
-		_respawn_pending = false
-		return
+	_respawn_pending = true
+	_cancel_gather_action()
+	await _respawn_at_main_base(false, true)
+
+
+func _respawn_at_main_base(hit_by_attacker: bool, preview: bool = false) -> void:
 	transitioning = true
-	fade.get_parent().visible = true
-	var fade_in := create_tween()
-	fade_in.tween_property(fade, "modulate:a", 1.0, transition_duration)
-	await fade_in.finished
-	movement_bounds = Rect2()
+	_walk_velocity = Vector2.ZERO
 	is_attacking = false
 	_swing_progress = -1.0
+	_swing_frames = []
 	_dash_time_left = 0.0
 	_hurt_knockback_left = 0.0
-	_hurt_knockback_velocity = Vector2.ZERO
 	_hurt_camera_shake_left = 0.0
 	camera.offset = Vector2.ZERO
+	if _hurt_flash_tween and _hurt_flash_tween.is_running():
+		_hurt_flash_tween.kill()
 	player_sprite.self_modulate = Color.WHITE
-	current_area = base
-	_set_active_area(base)
-	var spawn := base.get_node_or_null("PlayerSpawn") as Node2D
-	global_position = spawn.global_position if spawn else base.global_position + base.area_size * 0.5
-	_set_camera_bounds(base)
+	player_sprite.hide()
+	var pause_menu := $PauseMenuLayer.get_child(0)
+	pause_menu.set_process_input(false)
+
+	var base: MapArea
+	if not preview:
+		for node in get_tree().get_nodes_in_group("map_areas"):
+			var area := node as MapArea
+			if area and area.area_label.to_lower() == "main base":
+				base = area
+				break
+	var location := current_area.area_label if current_area else "the wilds"
+	var context := "A final blow brought you down in %s." % location if hit_by_attacker else "Your strength gave out in %s." % location
+	if preview:
+		context = "Your breath failed and you collapsed."
+	elif base and base != current_area:
+		context += " You wake up at Main Base."
+	var overlay := FAINT_SEQUENCE.new()
+	overlay.name = "FaintSequence"
+	add_child(overlay)
+	await overlay.play(PLAYER_DEATH_BREATHING_FRAMES, PLAYER_FAINTING_FRAMES, context, respawn_delay)
+
+	fade.modulate.a = 1.0
+	fade.get_parent().visible = true
+	if base:
+		movement_bounds = Rect2()
+		current_area = base
+		_set_active_area(base)
+		var spawn := base.get_node_or_null("PlayerSpawn") as Node2D
+		global_position = spawn.global_position if spawn else base.global_position + base.area_size * 0.5
+		_set_camera_bounds(base)
+		area_changed.emit(base)
 	camera.reset_smoothing()
-	set_health(health_max)
+	_stop_run_animation()
+	_stop_idle_animation()
+	_update_player_sprite()
+	player_sprite.show()
+	if not preview:
+		set_health(health_max)
+		_damage_invulnerability_left = damage_invulnerability_duration
 	_update_depth_order()
+	overlay.queue_free()
 	await get_tree().process_frame
 	var fade_out := create_tween()
 	fade_out.tween_property(fade, "modulate:a", 0.0, transition_duration)
 	await fade_out.finished
 	fade.get_parent().visible = false
+	pause_menu.set_process_input(true)
 	transitioning = false
 	_respawn_pending = false
+
+func craft_resin_light() -> bool:
+	if transitioning or _respawn_pending or health_current <= 0.0:
+		return false
+	var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
+	if light_count < 1 or not inventory or not inventory.has_item(&"resin"):
+		_notify_message("Crafting requires 1 Light and 1 Resin.")
+		return false
+	var product := inventory.get_item_definition(&"resin_light")
+	var frees_slot := inventory.get_item_quantity(&"resin") == 1
+	var fits_after_spending := product != null and frees_slot and inventory.get_item_quantity(&"resin_light") < product.max_carry_quantity
+	if not inventory.can_add_item(&"resin_light", 1) and not fits_after_spending:
+		_notify_message("Make room for a Resin Light.")
+		return false
+	if not inventory.remove_item(&"resin", 1):
+		return false
+	if inventory.add_item(&"resin_light", 1) != 1:
+		inventory.add_item(&"resin", 1)
+		return false
+	set_light_count(light_count - 1)
+	_notify_message("Resin Light crafted. Press G on a path.", Color("ffd092"))
+	return true
+
+
+func consume_inventory_item(item_id: StringName) -> bool:
+	if transitioning or _respawn_pending or health_current <= 0.0:
+		return false
+	var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
+	var item := inventory.get_item_definition(item_id) if inventory else null
+	if not item or (item.restore_health <= 0.0 and item.restore_sleep <= 0.0):
+		return false
+	var health_gain := minf(item.restore_health, health_max - health_current)
+	var sleep_gain := minf(item.restore_sleep, sleep_max - sleep_current)
+	if is_zero_approx(health_gain) and is_zero_approx(sleep_gain):
+		_notify_message("That stat is already full.")
+		return false
+	if not inventory.remove_item(item_id, 1):
+		return false
+	if health_gain > 0.0:
+		set_health(health_current + health_gain)
+	if sleep_gain > 0.0:
+		set_sleep(sleep_current + sleep_gain)
+	var restored := "+%s Health" % String.num(health_gain, 2) if health_gain > 0.0 else "+%s Sleep" % String.num(sleep_gain, 2)
+	_notify_message(restored, Color("b9fbc0"))
+	return true
+
+
+func _update_sleep_clock(delta: float) -> void:
+	_sleep_elapsed += delta
+	if _sleep_elapsed < SLEEP_INTERVAL:
+		return
+	var ticks := floori(_sleep_elapsed / SLEEP_INTERVAL)
+	_sleep_elapsed -= ticks * SLEEP_INTERVAL
+	set_sleep(sleep_current - ticks * SLEEP_LOSS)
+
 
 func set_sleep(value: float) -> void:
 	sleep_current = clampf(value, 0.0, sleep_max)
@@ -541,8 +821,8 @@ func set_sleep(value: float) -> void:
 	if player_hud:
 		player_hud.call("set_sleep", sleep_current, sleep_max)
 
-func _try_place_path_lights() -> void:
-	if not current_area:
+func _try_place_path_lights(use_resin := false) -> void:
+	if not current_area or transitioning or _respawn_pending:
 		return
 	var ground := current_area.get_node_or_null("GroundArt") as TileMapLayer
 	if not ground:
@@ -578,22 +858,39 @@ func _try_place_path_lights() -> void:
 			light_offsets = [Vector2.UP, Vector2.DOWN]
 		else:
 			light_offsets = [Vector2.LEFT, Vector2.RIGHT]
-	if light_count < light_offsets.size():
-		_notify_message("Need %d Light%s to light this Path." % [light_offsets.size(), "s" if light_offsets.size() != 1 else ""], Color("ffadad"))
+	var cost := light_offsets.size()
+	var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
+	if use_resin:
+		if not inventory or not inventory.has_item(&"resin_light", cost):
+			_notify_message("Need %d Resin Lights. Craft them at Main Base." % cost, Color("ffadad"))
+			return
+	elif light_count < cost:
+		_notify_message("Need %d Light%s to light this Path." % [cost, "s" if cost != 1 else ""], Color("ffadad"))
 		return
 	var container := current_area.get_light_container()
 	if not container:
 		return
+	if use_resin:
+		if not inventory.remove_item(&"resin_light", cost):
+			return
+	else:
+		set_light_count(light_count - cost)
+	var markers: Array[LightPlacementMarker] = []
 	var tile_size := Vector2(ground.tile_set.tile_size)
 	var path_center := ground.map_to_local(path_cell)
 	for offset in light_offsets:
-		var marker := Node2D.new()
-		marker.set_script(LIGHT_MARKER_SCRIPT)
+		var marker := LIGHT_MARKER_SCRIPT.new()
+		marker.name = "PathLight"
 		marker.position = path_center + offset * tile_size * 0.30
-		container.add_child(marker)
-	current_area.mark_path_lit(path_cell)
-	set_light_count(light_count - light_offsets.size())
-	_notify_message("Path lit. Nearby monsters will retreat.", Color("b9fbc0"))
+		marker.use_resin = use_resin
+		marker.play_placement_fx = true
+		marker.z_as_relative = false
+		marker.z_index = clampi(roundi(current_area.to_local(container.to_global(marker.position)).y / 8.0), 1, 256)
+		container.add_child(marker, true)
+		markers.append(marker)
+	current_area.mark_path_lit(path_cell, markers, use_resin)
+	var message := "Path lit permanently." if use_resin else "Path lit. Normal lights burn out over time."
+	_notify_message(message, Color("b9fbc0"))
 
 func _notify_message(message: String, tint: Color = Color("ffd166")) -> void:
 	if player_hud and player_hud.has_method("notify_message"):
@@ -702,6 +999,7 @@ func _create_player_hud() -> void:
 	player_hud.set_script(PLAYER_HUD_SCRIPT)
 	canvas.add_child(player_hud)
 	player_hud.call("configure", player_hud_style, health_current, health_max, sleep_current, sleep_max, light_count)
+	player_hud.call("set_level", player_level)
 	var cycle := get_tree().get_first_node_in_group("day_night_cycle") as DayNightCycle
 	if cycle:
 		cycle.clock_changed.connect(Callable(player_hud, "set_world_time"))
@@ -713,7 +1011,7 @@ func _create_player_hud() -> void:
 		inventory.item_add_failed.connect(_on_inventory_item_add_failed)
 	var controls_hint := Label.new()
 	controls_hint.name = "ControlsHint"
-	controls_hint.text = "WASD / Arrow Keys: Move   •   Space: Attack   •   Shift: Dash   •   E: Interact / Chop   •   F: Place Lights   •   I: Inventory   •   M: Toggle Map"
+	controls_hint.text = "WASD / Arrow Keys: Move   •   Space: Attack   •   Shift: Dash   •   E: Interact / Chop   •   F: Normal Lights   •   G: Resin Lights   •   I: Inventory   •   M: Toggle Map"
 	controls_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	controls_hint.offset_left = 20.0
 	controls_hint.offset_top = -46.0
@@ -834,9 +1132,9 @@ func _update_player_sprite() -> void:
 		_set_player_sprite_texture(PLAYER_BACK_TEXTURE if facing_direction.y < 0.0 else PLAYER_FRONT_TEXTURE)
 
 func _idle_frames_for_facing() -> Array[Texture2D]:
-	if absf(facing_direction.x) > absf(facing_direction.y):
-		return PLAYER_IDLE_LEFT_FRAMES if facing_direction.x < 0.0 else PLAYER_IDLE_RIGHT_FRAMES
-	return PLAYER_IDLE_BACK_FRAMES if facing_direction.y < 0.0 else PLAYER_IDLE_FRONT_FRAMES
+	if _movement_animation_direction.x != 0.0:
+		return PLAYER_IDLE_LEFT_FRAMES if _movement_animation_direction.x < 0.0 else PLAYER_IDLE_RIGHT_FRAMES
+	return PLAYER_IDLE_BACK_FRAMES if _movement_animation_direction.y < 0.0 else PLAYER_IDLE_FRONT_FRAMES
 
 func _advance_idle_animation(delta: float) -> void:
 	if not player_sprite:
@@ -866,80 +1164,170 @@ func _stop_idle_animation() -> void:
 	_idle_animation_elapsed = 0.0
 	_idle_animation_frame = 0
 
-func _advance_run_animation(delta: float, frames: Array[Texture2D]) -> void:
-	if not player_sprite or frames.is_empty():
-		return
-	if not _run_animation_active or _run_animation_frames != frames:
-		_run_animation_active = true
-		_run_animation_frames = frames
-		_run_animation_elapsed = 0.0
-		_run_animation_frame = 0
-	else:
-		_run_animation_elapsed += delta
-		var frame_duration := 1.0 / maxf(left_run_fps, 1.0)
-		if _run_animation_elapsed >= frame_duration:
-			var frames_to_advance := int(_run_animation_elapsed / frame_duration)
-			_run_animation_elapsed = fmod(_run_animation_elapsed, frame_duration)
-			_run_animation_frame = (_run_animation_frame + frames_to_advance) % frames.size()
+func _advance_run_animation(delta: float, frames: Array[Texture2D]) -> bool:
+	_run_animation_elapsed += delta
+	var frame_duration := 1.0 / maxf(left_run_fps, 1.0)
+	var frames_to_advance := floori(_run_animation_elapsed / frame_duration)
+	var frames_per_step := maxi(1, floori(frames.size() * 0.5))
+	var stepped := not _run_animation_active or frames_to_advance >= frames_per_step - (_run_animation_frame % frames_per_step)
+	_run_animation_active = true
+	if frames_to_advance > 0:
+		_run_animation_elapsed = fmod(_run_animation_elapsed, frame_duration)
+		_run_animation_frame = (_run_animation_frame + frames_to_advance) % frames.size()
 	_set_player_sprite_texture(frames[_run_animation_frame])
 	player_sprite.flip_h = false
+	return stepped
 
 func _stop_run_animation() -> void:
 	_run_animation_active = false
-	_run_animation_frames = []
 	_run_animation_elapsed = 0.0
 	_run_animation_frame = 0
 
 func attack() -> void:
-	if is_attacking or _is_chopping_tree or transitioning:
+	if is_attacking or transitioning or _respawn_pending or _gather_target or not _gather_frames.is_empty():
 		return
+	var movement_input := _read_move_direction()
+	var running := not movement_input.is_zero_approx() or is_dashing()
 	is_attacking = true
 	_swing_direction = facing_direction.normalized()
+	if is_dashing():
+		_swing_direction = _dash_direction
+	elif not movement_input.is_zero_approx():
+		_swing_direction = movement_input
 	_swing_progress = 0.0
-	var attack_frames := _attack_frames_for_direction(_swing_direction)
+	_swing_frames = _attack_frames_for_direction(_swing_direction, running)
 	player_sprite.flip_h = false
-	_set_player_sprite_texture(attack_frames[0])
+	_set_player_sprite_texture(_swing_frames[0])
 	_hit_targets.clear()
 	queue_redraw()
 
 
-func _attack_frames_for_direction(direction: Vector2) -> Array[Texture2D]:
-	if absf(direction.x) > absf(direction.y):
-		return PLAYER_ATTACK_LEFT_FRAMES if direction.x < 0.0 else PLAYER_ATTACK_RIGHT_FRAMES
-	return PLAYER_ATTACK_BACK_FRAMES if direction.y < 0.0 else PLAYER_ATTACK_FRONT_FRAMES
+func _attack_frames_for_direction(direction: Vector2, running: bool) -> Array[Texture2D]:
+	var horizontal := absf(direction.x) > absf(direction.y)
+	if is_equal_approx(absf(direction.x), absf(direction.y)):
+		horizontal = direction.x * _movement_animation_direction.x > 0.0
+	if horizontal:
+		if direction.x < 0.0:
+			return PLAYER_RUN_ATTACK_LEFT_FRAMES if running else PLAYER_ATTACK_LEFT_FRAMES
+		return PLAYER_RUN_ATTACK_RIGHT_FRAMES if running else PLAYER_ATTACK_RIGHT_FRAMES
+	if direction.y < 0.0:
+		return PLAYER_RUN_ATTACK_BACK_FRAMES if running else PLAYER_ATTACK_BACK_FRAMES
+	return PLAYER_RUN_ATTACK_FRONT_FRAMES if running else PLAYER_ATTACK_FRONT_FRAMES
 
 
-func _start_tree_chop_animation() -> void:
-	if is_attacking or transitioning:
+func _start_gather_action(target: Node2D) -> bool:
+	var tree := target as HarvestableTree
+	var rock := target as HarvestableRock
+	var resource_position := target.global_position
+	var side_distance := 86.0
+	var ground_offset := 0.0
+	if tree:
+		side_distance = maxf(side_distance, tree.trunk_collision_radius + tree_collision_radius + absf(tree.trunk_collision_offset.x) + 10.0)
+	elif rock:
+		ground_offset = clampf(rock.art_height * 0.35, 18.0, 54.0)
+	var stand_height := resource_position.y + ground_offset - PLAYER_FEET_OFFSET.y
+	var preferred_side := -1.0 if global_position.x <= resource_position.x else 1.0
+	for side: float in [preferred_side, -preferred_side]:
+		var stand := Vector2(resource_position.x + side * side_distance, stand_height)
+		var interaction_point := stand + PLAYER_FEET_OFFSET if tree else stand
+		if interaction_point.distance_to(resource_position) > float(target.get("interaction_range")):
+			continue
+		if not Rect2(current_area.global_position, current_area.area_size).has_point(stand):
+			continue
+		var route := _route_to_gather_position(stand)
+		if route.is_empty():
+			continue
+		_gather_target = target
+		_gather_waypoints = route
+		_gather_facing = Vector2(-side, 0.0)
+		_walk_velocity = Vector2.ZERO
+		_pending_diagonal_facing = Vector2.ZERO
+		return true
+	_notify_message("There is no room to reach the side.")
+	return false
+
+
+func _route_to_gather_position(stand: Vector2) -> Array[Vector2]:
+	if _is_gather_leg_clear(global_position, stand):
+		return [stand]
+	for corner: Vector2 in [Vector2(stand.x, global_position.y), Vector2(global_position.x, stand.y)]:
+		if _is_gather_leg_clear(global_position, corner) and _is_gather_leg_clear(corner, stand):
+			return [corner, stand]
+	return []
+
+
+func _is_gather_leg_clear(from: Vector2, to: Vector2) -> bool:
+	var samples := maxi(1, ceili(from.distance_to(to) / 12.0))
+	var previous := from
+	for index in range(1, samples + 1):
+		var next := from.lerp(to, float(index) / float(samples))
+		if _tree_blocks_motion(previous, next):
+			return false
+		previous = next
+	return true
+
+
+func _advance_gather_action(delta: float) -> void:
+	if not _gather_hit and (not is_instance_valid(_gather_target) or not _gather_target.is_visible_in_tree() or _gather_target.is_queued_for_deletion()):
+		_cancel_gather_action()
 		return
-	_is_chopping_tree = true
-	_tree_chop_elapsed = 0.0
-	_tree_chop_frame = 0
+	if not _gather_waypoints.is_empty():
+		var previous := global_position
+		var waypoint := _gather_waypoints[0]
+		var step := previous.move_toward(waypoint, GATHER_WALK_SPEED * delta)
+		global_position = _resolve_tree_collisions(step)
+		var motion := global_position - previous
+		_update_depth_order()
+		if global_position.distance_squared_to(waypoint) <= 0.04:
+			_gather_waypoints.pop_front()
+			if _gather_waypoints.is_empty():
+				_begin_gather_swing()
+			return
+		if motion.length_squared() <= 0.0001:
+			_cancel_gather_action()
+			return
+		facing_direction = motion.normalized()
+		_update_movement_facing(facing_direction, delta, false)
+		_update_movement_animation(delta, facing_direction, motion, false)
+		return
+
+	_gather_elapsed += delta
+	var frame := floori(_gather_elapsed * _gather_fps)
+	if not _gather_hit and frame >= GATHER_IMPACT_FRAME:
+		_gather_hit = true
+		_gather_target.call("interact", self)
+	if frame >= _gather_frames.size():
+		_cancel_gather_action()
+		return
+	_set_player_sprite_texture(_gather_frames[frame])
+
+
+func _begin_gather_swing() -> void:
+	facing_direction = _gather_facing
+	_movement_animation_direction = _gather_facing
+	var left := _gather_facing.x < 0.0
+	if _gather_target is HarvestableRock:
+		_gather_frames = PLAYER_MINING_LEFT_FRAMES if left else PLAYER_MINING_RIGHT_FRAMES
+		_gather_fps = mining_animation_fps
+	else:
+		_gather_frames = PLAYER_TREE_CHOP_LEFT_FRAMES if left else PLAYER_TREE_CHOP_RIGHT_FRAMES
+		_gather_fps = tree_chop_animation_fps
 	_stop_run_animation()
 	_stop_idle_animation()
-	if absf(facing_direction.x) > absf(facing_direction.y):
-		_tree_chop_frames = PLAYER_TREE_CHOP_FRAMES
-		player_sprite.flip_h = facing_direction.x > 0.0 if tree_chop_frames_face_left else facing_direction.x < 0.0
-	else:
-		_tree_chop_frames = PLAYER_ATTACK_BACK_FRAMES if facing_direction.y < 0.0 else PLAYER_ATTACK_FRONT_FRAMES
-		player_sprite.flip_h = false
-	_set_player_sprite_texture(_tree_chop_frames[0])
+	# Keep the chopping/mining pose in front of the resource being worked.
+	if is_instance_valid(_gather_target):
+		z_index = maxi(z_index, _gather_target.z_index + 2)
+	player_sprite.flip_h = false
+	_set_player_sprite_texture(_gather_frames[0])
 
 
-func _advance_tree_chop_animation(delta: float) -> void:
-	_tree_chop_elapsed += delta
-	var frame_index := floori(_tree_chop_elapsed * tree_chop_animation_fps)
-	if frame_index >= _tree_chop_frames.size():
-		_is_chopping_tree = false
-		_tree_chop_elapsed = 0.0
-		_tree_chop_frame = -1
-		_tree_chop_frames = []
-		_update_player_sprite()
-		return
-	if frame_index == _tree_chop_frame:
-		return
-	_tree_chop_frame = frame_index
-	_set_player_sprite_texture(_tree_chop_frames[frame_index])
+func _cancel_gather_action() -> void:
+	_gather_target = null
+	_gather_waypoints.clear()
+	_gather_frames = []
+	_gather_elapsed = 0.0
+	_gather_hit = false
+	_update_depth_order()
 
 
 func _advance_swing(delta: float) -> void:
@@ -957,9 +1345,8 @@ func _advance_swing(delta: float) -> void:
 		var progress := lerpf(_swing_progress, next_progress, float(index) / float(samples))
 		_apply_sword_hit(progress)
 	_swing_progress = next_progress
-	var attack_frames := _attack_frames_for_direction(_swing_direction)
-	var frame_index := mini(floori(_swing_progress * attack_frames.size()), attack_frames.size() - 1)
-	_set_player_sprite_texture(attack_frames[frame_index])
+	var frame_index := mini(floori(_swing_progress * _swing_frames.size()), _swing_frames.size() - 1)
+	_set_player_sprite_texture(_swing_frames[frame_index])
 	player_sprite.flip_h = false
 	queue_redraw()
 
@@ -1002,15 +1389,14 @@ func _apply_sword_hit(progress: float) -> void:
 
 
 func _start_dash() -> void:
-	if _dash_cooldown_left > 0.0 or _dash_time_left > 0.0 or transitioning:
+	if _dash_cooldown_left > 0.0 or _dash_time_left > 0.0 or transitioning or _respawn_pending or _gather_target or not _gather_frames.is_empty():
 		return
-	var horizontal := int(Input.is_action_pressed("ui_right") or Input.is_key_pressed(KEY_D)) - int(Input.is_action_pressed("ui_left") or Input.is_key_pressed(KEY_A))
-	var vertical := int(Input.is_action_pressed("ui_down") or Input.is_key_pressed(KEY_S)) - int(Input.is_action_pressed("ui_up") or Input.is_key_pressed(KEY_W))
-	var input_direction := Vector2(horizontal, vertical).normalized()
+	var input_direction := _read_move_direction()
 	_dash_direction = input_direction if not input_direction.is_zero_approx() else facing_direction
 	_dash_time_left = dash_duration
 	_dash_cooldown_left = dash_cooldown
 	_dash_afterimage_elapsed = dash_afterimage_interval
+	_spawn_movement_dust(_dash_direction, PLAYER_MOVEMENT_FX.Dust.DASH_START)
 
 
 func _spawn_dash_afterimage() -> void:
@@ -1030,9 +1416,9 @@ func _spawn_dash_afterimage() -> void:
 	afterimage.texture_filter = player_sprite.texture_filter
 	afterimage.material = null
 	get_tree().current_scene.add_child(afterimage)
-	var fade := afterimage.create_tween()
-	fade.tween_property(afterimage, "self_modulate:a", 0.0, dash_afterimage_duration)
-	fade.tween_callback(afterimage.queue_free)
+	var fade_tween := afterimage.create_tween()
+	fade_tween.tween_property(afterimage, "self_modulate:a", 0.0, dash_afterimage_duration)
+	fade_tween.tween_callback(afterimage.queue_free)
 
 func _on_hitbox_body_entered(_body: Node2D) -> void:
 	# The old rectangular Area2D is kept disabled for existing player scenes.

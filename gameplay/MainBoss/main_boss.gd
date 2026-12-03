@@ -7,6 +7,8 @@ enum Attack { NONE, EYE, SWIPE }
 
 const PlayerController = preload("res://template_player.gd")
 const BossTail = preload("res://gameplay/MainBoss/boss_tail.gd")
+const LIGHT_CORE := preload("res://gameplay/Monsters/monster_light_core.gd")
+const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
 const EYE := 0
 const MOUTH := 1
 const ATTACK_ROTATION := [Attack.EYE, Attack.SWIPE, Attack.SWIPE]
@@ -17,20 +19,22 @@ const EYE_COLOR := Color("78e9e3")
 	set(value):
 		arena = value.abs()
 		queue_redraw()
+@export_group("Reward")
+@export_range(0, 24, 1) var core_light_reward := 6
 @export_group("Tails")
 @export_range(1, 12, 1) var tails_per_side := 3
-@export_range(1, 3000, 1) var tail_health := 240
+@export_range(1.0, 30000.0, 0.01) var boss_health := 3073.28
 @export_range(0.1, 5.0, 0.05) var replacement_delay := 1.15
 @export_group("Attacks")
 @export_range(0.1, 6.0, 0.05) var attack_pause := 1.15
 @export_range(0.1, 5.0, 0.05) var eye_aim_time := 0.62
 @export_range(0.1, 5.0, 0.05) var eye_lock_time := 0.78
 @export_range(24.0, 350.0, 1.0) var eye_radius := 120.0
-@export_range(0.0, 100.0, 1.0) var eye_damage := 20.0
+@export_range(0.0, 1000.0, 1.0) var eye_damage := 150.0
 @export_range(0.1, 5.0, 0.05) var swipe_windup := 0.72
 @export_range(0.2, 6.0, 0.05) var swipe_duration := 1.95
 @export_range(12.0, 160.0, 1.0) var swipe_width := 112.0
-@export_range(0.0, 100.0, 1.0) var swipe_damage := 25.0
+@export_range(0.0, 1000.0, 1.0) var swipe_damage := 150.0
 
 var _player: PlayerController
 var _fighting := false
@@ -99,7 +103,7 @@ func _physics_process(delta: float) -> void:
 		if _replacement_time[side] > 0.0:
 			_replacement_time[side] = maxf(0.0, _replacement_time[side] - delta)
 			if _replacement_time[side] == 0.0:
-				_tails[side].summon(tail_health, side == EYE)
+				_summon_tail(side)
 	_update_tail_count()
 	if _attack == Attack.NONE:
 		_delay = maxf(0.0, _delay - delta)
@@ -116,13 +120,20 @@ func _begin_fight() -> void:
 	for side in range(_tails.size()):
 		_remaining[side] = tails_per_side
 		_replacement_time[side] = 0.0
-		_tails[side].summon(tail_health, side == EYE)
+		_summon_tail(side)
 	_next_attack = 0
 	_next_swipe_side = MOUTH
 	_delay = 1.35
 	_title.text = "The Hollow Fox"
 	_update_tail_count()
 	_panel.show()
+
+
+func _summon_tail(side: int) -> void:
+	# The first tail per side has twice the base share of the boss health pool.
+	var share := boss_health / (2.0 * (tails_per_side + 1))
+	var multiplier := 2.0 if _remaining[side] == tails_per_side else 1.0
+	_tails[side].summon(share * multiplier, side == EYE)
 
 
 func _on_tail_defeated(side: int) -> void:
@@ -284,6 +295,18 @@ func _finish_fight() -> void:
 	_title.text = "The Hollow Fox defeated"
 	_detail.text = "All tails destroyed."
 	_hud_time = 5.0
+	if core_light_reward > 0:
+		var core := LIGHT_CORE.new()
+		core.name = "BossLightCore"
+		core.boss_core = true
+		core.light_amount = core_light_reward
+		core.glow_color = Color("ffe28c")
+		core.position = arena.get_center() + Vector2.UP * 90.0
+		core.z_as_relative = false
+		core.z_index = 256
+		add_child(core)
+		ACTION_FX.burst(self, core.global_position + Vector2.UP * 30.0, ACTION_FX.Kind.LIGHT, 257, Vector2.UP, core.glow_color)
+		_detail.text = "Collect the light left in the arena."
 	fight_won.emit()
 
 

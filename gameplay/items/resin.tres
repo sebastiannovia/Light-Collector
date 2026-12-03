@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://gameplay/item_definition.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://Assets/Resin/resin_goop_03.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = &"resin"
+display_name = "Resin"
+description = "Tapped from resin trees. Used for permanent lights and the beacon."
+max_stack_size = 30
+max_carry_quantity = 90
+world_color = Color(0.97, 0.62, 0.24, 1)
+icon = ExtResource("2_icon")

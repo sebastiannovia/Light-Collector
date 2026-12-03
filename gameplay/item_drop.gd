@@ -19,9 +19,15 @@ func _ready() -> void:
 	queue_redraw()
 
 func _process(_delta: float) -> void:
+	if not is_visible_in_tree():
+		return
 	if quantity <= 0:
 		queue_free()
 		return
+	if not is_instance_valid(_database):
+		_database = get_tree().get_first_node_in_group("item_database") as ItemDatabase
+		if _database:
+			queue_redraw()
 	var definition := _database.get_definition(item_id) if _database else null
 	if not definition:
 		return
@@ -49,7 +55,12 @@ func _draw() -> void:
 	var definition := _database.get_definition(item_id) if _database else null
 	var color := definition.world_color if definition else Color("d69a55")
 	draw_circle(Vector2(0, 8), 17, Color(0, 0, 0, 0.25))
-	draw_circle(Vector2.ZERO, 14, color)
-	draw_arc(Vector2.ZERO, 14, 0.0, TAU, 24, Color("f4f0df"), 2.0)
+	if definition and definition.icon:
+		var icon_size := definition.icon.get_size()
+		var display_size := icon_size * (48.0 / maxf(icon_size.x, icon_size.y))
+		draw_texture_rect(definition.icon, Rect2(-display_size * 0.5, display_size), false)
+	else:
+		draw_circle(Vector2.ZERO, 14, color)
+		draw_arc(Vector2.ZERO, 14, 0.0, TAU, 24, Color("f4f0df"), 2.0)
 	if display_quantity and quantity > 1:
 		draw_string(ThemeDB.fallback_font, Vector2(12, -12), str(quantity), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)

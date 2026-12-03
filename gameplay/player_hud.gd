@@ -7,6 +7,7 @@ var health_max := 100.0
 var sleep := 100.0
 var sleep_max := 100.0
 var lights := 0
+var player_level := 1
 var _clock_text := ""
 var _clock_night := false
 var _notifications: Array[Dictionary] = []
@@ -31,6 +32,10 @@ func set_health(value: float, maximum: float) -> void:
 func set_sleep(value: float, maximum: float) -> void:
 	sleep_max = maxf(maximum, 0.0)
 	sleep = clampf(value, 0.0, sleep_max)
+	queue_redraw()
+
+func set_level(value: int) -> void:
+	player_level = value
 	queue_redraw()
 
 func set_lights(value: int) -> void:
@@ -114,7 +119,7 @@ func _draw_status_hud() -> void:
 	var bar_size := Vector2(bar_width, style.status_bar_size.y)
 	var row_pitch := bar_size.y + style.status_row_spacing + style.status_font_size + 2.0
 	var first_row_y := style.status_position.y + style.status_padding
-	_draw_status_bar(font, style.health_label, health, health_max, style.health_bar_color, first_row_y, bar_size, inner_width)
+	_draw_status_bar(font, "%s  ·  Lv. %d" % [style.health_label, player_level], health, health_max, style.health_bar_color, first_row_y, bar_size, inner_width)
 	_draw_status_bar(font, style.sleep_label, sleep, sleep_max, style.sleep_bar_color, first_row_y + row_pitch, bar_size, inner_width)
 	var light_y := first_row_y + row_pitch * 2.0 + style.status_font_size
 	var left := style.status_position.x + style.status_padding

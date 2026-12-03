@@ -2,6 +2,8 @@
 extends Node2D
 class_name HarvestableRock
 
+const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
+
 signal hit(hit_count: int, hits_required: int)
 signal mined(item_id: StringName, quantity: int)
 
@@ -9,6 +11,12 @@ signal mined(item_id: StringName, quantity: int)
 @export_range(1, 999, 1) var stone_quantity := 3
 @export_range(32.0, 256.0, 1.0) var interaction_range := 176.0
 @export var prompt_text := "[E] Mine Rock"
+@export var yield_item_id: StringName = &"stone"
+@export var deposit_tint := Color.WHITE:
+	set(value):
+		deposit_tint = value
+		if is_node_ready():
+			_apply_deposit_tint()
 
 var hit_count := 0
 var art_height := 0.0
@@ -17,6 +25,7 @@ var _depleted := false
 var _remaining_yield := 0
 
 func _ready() -> void:
+	_apply_deposit_tint()
 	if Engine.is_editor_hint():
 		queue_redraw()
 		return
@@ -26,8 +35,14 @@ func _ready() -> void:
 	_remaining_yield = stone_quantity
 	queue_redraw()
 
+func _apply_deposit_tint() -> void:
+	for child in get_children():
+		if child is CanvasItem:
+			(child as CanvasItem).modulate = deposit_tint
+
+
 func _process(_delta: float) -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or not is_visible_in_tree():
 		return
 	var was_nearby := _nearby_player
 	_nearby_player = false
@@ -47,6 +62,13 @@ func interact(player: Node) -> bool:
 		return false
 	hit_count += 1
 	hit.emit(hit_count, hits_required)
+	var fx_parent := get_parent() as Node2D
+	if fx_parent:
+		var actor := player as Node2D
+		var impact_side := signf(actor.global_position.x - global_position.x) if actor else 0.0
+		var impact := global_position + Vector2(impact_side * 22.0, -minf(24.0, art_height * 0.12))
+		var depth := actor.z_index + 2 if actor else z_index + 2
+		ACTION_FX.burst(fx_parent, impact, ACTION_FX.Kind.STONE, depth, Vector2(impact_side * 0.7, -1.0), Color("bd774d") if yield_item_id == &"clay" else Color.TRANSPARENT)
 	var inventory := _player_inventory(player)
 	if hit_count < hits_required:
 		if inventory:
@@ -58,22 +80,24 @@ func interact(player: Node) -> bool:
 		hit_count = hits_required - 1
 		queue_redraw()
 		return false
-	var collected := inventory.add_item(&"stone", _remaining_yield)
+	var definition := inventory.get_item_definition(yield_item_id)
+	var material_name := definition.display_name if definition else String(yield_item_id)
+	var collected := inventory.add_item(yield_item_id, _remaining_yield)
 	if collected <= 0:
 		hit_count = hits_required - 1
-		inventory.set_feedback("Inventory full. Make room to collect Stone.")
+		inventory.set_feedback("Make room to collect %s." % material_name)
 		queue_redraw()
 		return false
 	_remaining_yield -= collected
-	mined.emit(&"stone", collected)
+	mined.emit(yield_item_id, collected)
 	if _remaining_yield > 0:
 		hit_count = 0
-		inventory.set_feedback("Collected %d Stone. %d remain; make room and mine again." % [collected, _remaining_yield])
+		inventory.set_feedback("Collected %d %s. %d remain." % [collected, material_name, _remaining_yield])
 		queue_redraw()
 		return true
 
 	_depleted = true
-	inventory.set_feedback("Collected %d Stone" % collected)
+	inventory.set_feedback("Collected %d %s" % [collected, material_name])
 	queue_redraw()
 	queue_free()
 	return true
@@ -84,7 +108,7 @@ func _player_inventory(player: Node) -> PlayerInventory:
 	return player.get_node_or_null("PlayerInventory") as PlayerInventory
 
 func _draw() -> void:
-	if art_height > 0.0 and not is_player_nearby():
+	if not Engine.is_editor_hint() and not is_player_nearby():
 		return
 	var prompt_y := -art_height * 0.5 - 12.0 if art_height > 0.0 else -49.0
 	var bar_y := art_height * 0.5 + 8.0 if art_height > 0.0 else 43.0

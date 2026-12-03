@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://bfgn7nyp60v0"]
+
+[ext_resource type="Script" uid="uid://cqo5ahgdcn77d" path="res://gameplay/crafting_bench.gd" id="1_pkee2"]
+
+[node name="CraftingBench" type="Node2D" unique_id=960043829]
+z_index = 270
+script = ExtResource("1_pkee2")

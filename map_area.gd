@@ -26,6 +26,7 @@ const FOREST_PATH_ATLAS := "res://Tiles/Atlases/forest_paths.png"
 @export var allowed_monster_scenes: Array[PackedScene] = []
 
 @export_group("Path Lights")
+@export_range(1.0, 1200.0, 1.0) var normal_path_light_seconds := 180.0
 @export_range(0, 255, 1) var path_tile_source_id := 0
 @export var path_tile_atlas_coords := Vector2i(0, 3)
 @export_range(0.75, 2.0, 0.05) var path_light_repel_tiles := 1.35
@@ -163,8 +164,15 @@ func has_light_pair_for_path(cell: Vector2i) -> bool:
 	return _lit_path_cells.has(cell)
 
 
-func mark_path_lit(cell: Vector2i) -> void:
+func mark_path_lit(cell: Vector2i, markers: Array[LightPlacementMarker], permanent: bool) -> void:
 	_lit_path_cells[cell] = true
+	if permanent:
+		return
+	await get_tree().create_timer(normal_path_light_seconds, false).timeout
+	_lit_path_cells.erase(cell)
+	for marker in markers:
+		if is_instance_valid(marker):
+			marker.burn_out()
 
 
 func get_path_light_exposure(world_point: Vector2) -> float:

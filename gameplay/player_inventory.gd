@@ -122,6 +122,13 @@ func move_item(from_index: int, to_index: int) -> bool:
 	inventory_changed.emit()
 	return true
 
+func use_slot(index: int) -> bool:
+	if index < 0 or index >= _stacks.size() or int(_stacks[index].quantity) <= 0:
+		return false
+	var actor := get_parent()
+	return actor.has_method("consume_inventory_item") and bool(actor.call("consume_inventory_item", _stacks[index].item_id))
+
+
 func get_item_quantity(item_id: StringName) -> int:
 	var total := 0
 	for stack in _stacks:

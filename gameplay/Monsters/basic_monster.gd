@@ -3,6 +3,7 @@ extends CharacterBody2D
 enum AttackPattern { SWIPE, LEAP, CHARGE }
 
 const WORLD_GLOW := preload("res://gameplay/world_glow.gd")
+const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
 const LIGHT_CORE := preload("res://gameplay/Monsters/monster_light_core.gd")
 const LIGHT_LOOK_AHEAD := 64.0
 const AREA_MARGIN := 48.0
@@ -24,7 +25,7 @@ const ATTACK_PATH_STEP := 16.0
 @export_group("Attack")
 @export_range(32.0, 1200.0, 1.0) var sight_range := 320.0
 @export_range(24.0, 1200.0, 1.0) var attack_range := 110.0
-@export_range(0.0, 100.0, 1.0) var attack_damage := 10.0
+@export_range(0.0, 1000.0, 1.0) var attack_damage := 10.0
 @export_range(0.1, 5.0, 0.05) var attack_cooldown := 1.0
 @export_range(0.15, 2.0, 0.01) var attack_windup := 0.48
 @export var attack_pattern: AttackPattern = AttackPattern.SWIPE
@@ -57,6 +58,10 @@ const ATTACK_PATH_STEP := 16.0
 @export var attack_from_you_frames: Array[Texture2D] = []
 @export var attack_to_you_frames: Array[Texture2D] = []
 @export var attack_side_frames_face_left := false
+@export var attack_animation_scale := Vector2.ONE
+@export_range(1, 5, 1) var spinner_min_spin_cycles := 1
+@export_range(1, 5, 1) var spinner_max_spin_cycles := 3
+@export var showroom_preview := false
 
 @export_group("Charge Animation")
 @export var charge_angry_side_frames: Array[Texture2D] = []
@@ -73,7 +78,7 @@ const ATTACK_PATH_STEP := 16.0
 @export_range(0.0, 1.5, 0.01) var glow_intensity := 0.46
 @export_range(0, 24, 1) var core_light_amount := 2
 
-var health := 0
+var health := 0.0
 var is_alive := true
 var target: Node2D
 var _attack_cooldown_left := 0.0
@@ -88,7 +93,11 @@ var _charge_hit := false
 var _charge_preparation_started := false
 var _leap_contact_hit := false
 var _sprite_rest_position := Vector2.ZERO
+var _sprite_rest_scale := Vector2.ONE
 var _body_rest_position := Vector2.ZERO
+var _showroom_mode := "idle"
+var _showroom_origin := Vector2.ZERO
+var _showroom_elapsed := 0.0
 var _knockback_tween: Tween
 var _damage_flash_tween: Tween
 var _idle_texture: Texture2D
@@ -98,6 +107,8 @@ var _animation_frame := 0
 var _attack_animation_frames: Array[Texture2D] = []
 var _attack_animation_elapsed := 0.0
 var _attack_animation_frame := -1
+var _attack_animation_cycles := 1
+var _spinner_damage_cycles_applied := 0
 var _sprite_bounds_cache: Dictionary[Texture2D, Rect2] = {}
 var _cycle: DayNightCycle
 var _area: MapArea
@@ -122,8 +133,11 @@ func _ready() -> void:
 	_rng.randomize()
 	_idle_texture = sprite.texture
 	_sprite_rest_position = sprite.position
+	_sprite_rest_scale = sprite.scale
 	_body_rest_position = body_shape.position
+	_showroom_origin = position
 	_configure_charger_animations()
+	_configure_spinner_animations()
 	if collision_follows_sprite_frame and body_shape.shape is RectangleShape2D:
 		body_shape.shape = body_shape.shape.duplicate()
 		_update_sprite_collision()
@@ -148,6 +162,18 @@ func _ready() -> void:
 	_glow = WORLD_GLOW.make_light(158.0, glow_color, glow_intensity)
 	sprite.add_child(_glow)
 	_update_depth_order()
+	if showroom_preview:
+		_active = true
+		is_alive = true
+		sprite.visible = true
+		_glow.enabled = true
+		body_shape.set_deferred("disabled", true)
+		sight_shape.set_deferred("disabled", true)
+		sight_area.set_deferred("monitoring", false)
+		set_collision_layer(0)
+		set_collision_mask(0)
+		set_physics_process(true)
+		return
 	_apply_active(false)
 	_bind_cycle.call_deferred()
 
@@ -193,6 +219,57 @@ func _load_animation_frames(animation_name: String, frame_count: int) -> Array[T
 		if texture:
 			frames.append(texture)
 	return frames
+
+
+func _load_spinner_frames(animation_name: String, frame_count: int) -> Array[Texture2D]:
+	var frames: Array[Texture2D] = []
+	for index in range(1, frame_count + 1):
+		var texture := load("res://Assets/Animations/spinner/%s_%d.png" % [animation_name, index]) as Texture2D
+		if texture:
+			frames.append(texture)
+	return frames
+
+
+func _choose_spinner_spin_cycles() -> int:
+	if display_name != "Spinner":
+		return 1
+	var minimum := mini(spinner_min_spin_cycles, spinner_max_spin_cycles)
+	var maximum := maxi(spinner_min_spin_cycles, spinner_max_spin_cycles)
+	return _rng.randi_range(minimum, maximum)
+
+
+func _attack_animation_duration() -> float:
+	if _attack_animation_frames.is_empty():
+		return 0.0
+	var frame_count := _attack_animation_frames.size()
+	if display_name == "Spinner" and attack_pattern == AttackPattern.SWIPE:
+		var intro_frames := mini(3, frame_count)
+		var loop_frames := maxi(1, frame_count - intro_frames)
+		frame_count = intro_frames + loop_frames * maxi(_attack_animation_cycles, 1)
+	return float(frame_count) / maxf(attack_animation_fps, 1.0)
+
+
+func _configure_spinner_animations() -> void:
+	if display_name != "Spinner":
+		return
+	attack_pattern = AttackPattern.SWIPE
+	attack_animation_fps = 12.0
+	attack_windup = 0.58
+	attack_range = 88.0
+	attack_animation_scale = _sprite_rest_scale
+	movement_animation_fps = 9.0
+	walk_sideways_frames = _load_spinner_frames("spinner_walking_sideways", 6)
+	walk_backward_frames = _load_spinner_frames("spinner_walking_from_you", 10)
+	walk_forward_frames = _load_spinner_frames("spinner_walking_to_you", 10)
+	sideways_frames_face_left = true
+	var frames: Array[Texture2D] = []
+	for index in range(1, 8):
+		var texture := load("res://Assets/Animations/spinner/spinner_attacking_%d.png" % index) as Texture2D
+		if texture:
+			frames.append(texture)
+	attack_side_frames = frames
+	attack_from_you_frames = frames
+	attack_to_you_frames = frames
 
 
 func _on_night_changed(night: bool) -> void:
@@ -247,6 +324,9 @@ func _apply_active(enabled: bool) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if showroom_preview:
+		_update_showroom_preview(delta)
+		return
 	if not _active:
 		return
 	_attack_cooldown_left = maxf(0.0, _attack_cooldown_left - delta)
@@ -285,6 +365,36 @@ func _physics_process(delta: float) -> void:
 	var distance := offset.length()
 	if distance > attack_range or not _begin_attack(offset):
 		_move_in_direction(_chase_direction(offset.normalized(), distance), delta)
+
+
+func set_showroom_preview(mode: String) -> void:
+	showroom_preview = true
+	_showroom_mode = mode.to_lower()
+
+
+func _update_showroom_preview(delta: float) -> void:
+	_showroom_elapsed += delta
+	_glow_time += delta
+	_glow.energy = glow_intensity * (0.92 + 0.08 * sin(_glow_time * 3.0))
+	match _showroom_mode:
+		"walk":
+			position = _showroom_origin + Vector2(sin(_showroom_elapsed * 1.15) * 55.0, 0.0)
+			sprite.scale = _sprite_rest_scale
+			_update_movement_animation(delta, Vector2.RIGHT)
+		"attack":
+			position = _showroom_origin
+			var preview_duration := _attack_animation_duration()
+			if _attack_animation_frames.is_empty() or _showroom_elapsed >= preview_duration:
+				_attack_animation_cycles = _choose_spinner_spin_cycles()
+				_start_attack_animation(Vector2.RIGHT)
+				_showroom_elapsed = 0.0
+			else:
+				_advance_attack_animation(delta)
+		_:
+			position = _showroom_origin
+			sprite.scale = _sprite_rest_scale
+			_stop_movement_animation()
+	_update_depth_order()
 
 
 func _update_room_target() -> void:
@@ -364,20 +474,24 @@ func _begin_attack(offset: Vector2) -> bool:
 			if _attack_destination.distance_to(target.global_position) > attack_impact_radius:
 				return false
 		AttackPattern.CHARGE:
-			var run_distance := minf(charge_distance, maxf(offset.length() + charge_overshoot, 180.0))
-			_attack_destination = _clear_attack_path(_attack_origin, _attack_origin + _attack_heading * run_distance)
-			if _attack_destination.distance_squared_to(_attack_origin) < ATTACK_PATH_STEP * ATTACK_PATH_STEP:
-				return false
+			pass
 	_attack_target = target
 	_attack_windup_left = attack_windup
 	_attack_recovery_left = 0.0
 	_charge_hit = false
 	_charge_preparation_started = false
 	_leap_contact_hit = false
+	_attack_animation_cycles = 1
+	_spinner_damage_cycles_applied = 0
 	if attack_pattern == AttackPattern.LEAP:
 		_start_attack_animation(_attack_heading)
 	elif attack_pattern == AttackPattern.CHARGE:
 		_start_charge_animation(_attack_heading, false)
+	elif attack_pattern == AttackPattern.SWIPE and display_name == "Spinner":
+		_attack_animation_cycles = _choose_spinner_spin_cycles()
+		_start_attack_animation(_attack_heading)
+		if not _attack_animation_frames.is_empty():
+			_attack_windup_left = _attack_animation_duration()
 	_hold_attack_pose()
 	return true
 
@@ -396,7 +510,9 @@ func _start_attack_animation(direction: Vector2) -> void:
 	else:
 		_attack_animation_frames = attack_to_you_frames
 	if _attack_animation_frames.is_empty():
+		sprite.scale = _sprite_rest_scale
 		return
+	sprite.scale = attack_animation_scale
 	_attack_animation_frame = 0
 	_set_sprite_texture(_attack_animation_frames[0])
 
@@ -405,10 +521,26 @@ func _advance_attack_animation(delta: float) -> void:
 	if _attack_animation_frames.is_empty():
 		return
 	_attack_animation_elapsed += delta
-	var frame_index := mini(
-		floori(_attack_animation_elapsed * attack_animation_fps),
-		_attack_animation_frames.size() - 1
-	)
+	var elapsed_frame := floori(_attack_animation_elapsed * attack_animation_fps)
+	var frame_index: int
+	if display_name == "Spinner" and attack_pattern == AttackPattern.SWIPE:
+		var intro_frames := mini(3, _attack_animation_frames.size())
+		var loop_frames := maxi(1, _attack_animation_frames.size() - intro_frames)
+		var completed_cycles := 0
+		if elapsed_frame < intro_frames:
+			frame_index = elapsed_frame
+		else:
+			var loop_elapsed := elapsed_frame - intro_frames
+			completed_cycles = mini(floori(float(loop_elapsed) / float(loop_frames)), maxi(_attack_animation_cycles, 1))
+			frame_index = intro_frames + (loop_elapsed % loop_frames)
+			frame_index = mini(frame_index, _attack_animation_frames.size() - 1)
+		while _spinner_damage_cycles_applied < completed_cycles:
+			_hit_attack_circle(global_position, attack_range)
+			_spinner_damage_cycles_applied += 1
+	elif display_name == "Charger" and attack_pattern == AttackPattern.CHARGE and _attack_travel_left > 0.0:
+		frame_index = elapsed_frame % _attack_animation_frames.size()
+	else:
+		frame_index = mini(elapsed_frame, _attack_animation_frames.size() - 1)
 	if frame_index != _attack_animation_frame:
 		_attack_animation_frame = frame_index
 		_set_sprite_texture(_attack_animation_frames[_attack_animation_frame])
@@ -456,6 +588,28 @@ func _clear_attack_path(from: Vector2, to: Vector2) -> Vector2:
 	return last_clear
 
 
+func _follow_attack_target() -> void:
+	if not is_instance_valid(_attack_target):
+		velocity = Vector2.ZERO
+		_update_depth_order()
+		return
+	var offset := _attack_target.global_position - global_position
+	var direction := _chase_direction(offset.normalized(), offset.length())
+	velocity = direction * chase_speed
+	if not direction.is_zero_approx():
+		move_and_slide()
+	_update_depth_order()
+
+
+func _lock_charge_destination() -> void:
+	_attack_origin = global_position
+	var offset := _attack_target.global_position - global_position if is_instance_valid(_attack_target) else _attack_heading * charge_distance
+	if not offset.is_zero_approx():
+		_attack_heading = offset.normalized()
+	var run_distance := minf(charge_distance, maxf(offset.length() + charge_overshoot, 180.0))
+	_attack_destination = _clear_attack_path(_attack_origin, _attack_origin + _attack_heading * run_distance)
+
+
 func _hold_attack_pose() -> void:
 	velocity = Vector2.ZERO
 	if _attack_animation_frames.is_empty():
@@ -464,7 +618,10 @@ func _hold_attack_pose() -> void:
 
 
 func _advance_windup(delta: float) -> void:
-	_hold_attack_pose()
+	if attack_pattern == AttackPattern.CHARGE and not _charge_preparation_started:
+		_follow_attack_target()
+	else:
+		_hold_attack_pose()
 	if attack_pattern == AttackPattern.LEAP:
 		_check_leap_player_contact()
 	_attack_windup_left = maxf(0.0, _attack_windup_left - delta)
@@ -472,20 +629,23 @@ func _advance_windup(delta: float) -> void:
 	if attack_pattern == AttackPattern.CHARGE and not _charge_preparation_started and _attack_windup_left > 0.0:
 		var angry_duration := float(_attack_animation_frames.size()) / maxf(attack_animation_fps, 1.0)
 		if _attack_animation_elapsed >= angry_duration:
+			_lock_charge_destination()
 			_charge_preparation_started = true
 			_start_charge_animation(_attack_heading, true)
 	if _attack_windup_left == 0.0:
 		if attack_pattern == AttackPattern.SWIPE:
-			_hit_attack_circle(global_position, attack_range)
+			if display_name != "Spinner":
+				_hit_attack_circle(global_position, attack_range)
 			_finish_attack()
 			return
 		_attack_travel_left = attack_travel_time
+		if attack_pattern == AttackPattern.CHARGE:
+			_start_attack_animation(_attack_heading)
 
 
 func _advance_attack_travel(delta: float) -> void:
 	_attack_travel_left = maxf(0.0, _attack_travel_left - delta)
-	if attack_pattern != AttackPattern.CHARGE:
-		_advance_attack_animation(delta)
+	_advance_attack_animation(delta)
 	var progress := 1.0 - _attack_travel_left / attack_travel_time
 	var previous := global_position
 	var intended := _attack_origin.lerp(_attack_destination, progress)
@@ -619,6 +779,7 @@ func _finish_attack() -> void:
 
 func _clear_attack() -> void:
 	sprite.position = _sprite_rest_position
+	sprite.scale = _sprite_rest_scale
 	body_shape.position = _body_rest_position
 	_attack_target = null
 	_attack_windup_left = 0.0
@@ -627,6 +788,7 @@ func _clear_attack() -> void:
 	_charge_hit = false
 	_charge_preparation_started = false
 	_leap_contact_hit = false
+	_spinner_damage_cycles_applied = 0
 	if not _attack_animation_frames.is_empty():
 		_set_sprite_texture(_idle_texture)
 	_attack_animation_frames = []
@@ -677,6 +839,7 @@ func _inside_area(point: Vector2) -> bool:
 
 
 func _update_movement_animation(delta: float, move_direction: Vector2) -> void:
+	sprite.scale = _sprite_rest_scale
 	if move_direction.is_zero_approx():
 		_stop_movement_animation()
 		return
@@ -722,6 +885,7 @@ func _update_movement_animation(delta: float, move_direction: Vector2) -> void:
 	_update_sprite_collision()
 
 func _stop_movement_animation() -> void:
+	sprite.scale = _sprite_rest_scale
 	_active_animation_frames = []
 	_animation_elapsed = 0.0
 	_animation_frame = 0
@@ -734,23 +898,26 @@ func _set_sprite_texture(texture: Texture2D) -> void:
 	_update_sprite_collision()
 
 
+func _get_sprite_bounds(texture: Texture2D) -> Rect2:
+	if _sprite_bounds_cache.has(texture):
+		return _sprite_bounds_cache[texture]
+	var bounds := Rect2(Vector2.ZERO, texture.get_size())
+	var image := texture.get_image()
+	if image and image.detect_alpha():
+		var used := image.get_used_rect()
+		if used.has_area():
+			bounds = Rect2(used)
+	_sprite_bounds_cache[texture] = bounds
+	return bounds
+
+
 func _update_sprite_collision() -> void:
 	if not collision_follows_sprite_frame or not is_instance_valid(body_shape) or not body_shape.shape is RectangleShape2D:
 		return
 	var texture := sprite.texture
 	if not texture:
 		return
-	var bounds: Rect2
-	if _sprite_bounds_cache.has(texture):
-		bounds = _sprite_bounds_cache[texture]
-	else:
-		var image := texture.get_image()
-		bounds = Rect2(Vector2.ZERO, texture.get_size())
-		if image and image.detect_alpha():
-			var used := image.get_used_rect()
-			if used.has_area():
-				bounds = Rect2(used)
-		_sprite_bounds_cache[texture] = bounds
+	var bounds := _get_sprite_bounds(texture)
 	var rectangle := body_shape.shape as RectangleShape2D
 	var sprite_scale := sprite.scale.abs()
 	rectangle.size = bounds.size * sprite_scale + collision_frame_padding
@@ -759,13 +926,18 @@ func _update_sprite_collision() -> void:
 		center_offset.x = -center_offset.x
 	body_shape.position = _body_rest_position + sprite.position + center_offset * sprite_scale
 
-func take_damage(damage: int, attacker_position: Vector2) -> void:
-	if not _active or not is_alive or damage <= 0:
+func take_damage(damage: float, attacker_position: Vector2) -> void:
+	if showroom_preview or not _active or not is_alive or damage <= 0:
 		return
 	_clear_attack()
-	health = maxi(0, health - damage)
+	health = maxf(0.0, health - damage)
 	_show_damage_feedback(damage)
 	_play_damage_flash()
+	var fx_parent := _area if _area else get_parent() as Node2D
+	if fx_parent:
+		var impact_side := (attacker_position - global_position).normalized()
+		var impact := sprite.global_position + impact_side * 32.0
+		ACTION_FX.burst(fx_parent, impact, ACTION_FX.Kind.HIT, z_index + 2, impact_side + Vector2.UP * 0.5)
 	if health == 0:
 		_die()
 		return
@@ -782,10 +954,10 @@ func take_damage(damage: int, attacker_position: Vector2) -> void:
 	_knockback_tween.tween_property(self, "global_position", global_position + direction * knockback_force, knockback_duration)
 
 
-func _show_damage_feedback(damage: int) -> void:
+func _show_damage_feedback(damage: float) -> void:
 	var popup := Label.new()
 	popup.name = "DamageNumber"
-	popup.text = str(damage)
+	popup.text = String.num(damage, 2)
 	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	popup.add_theme_font_size_override("font_size", 30)
 	popup.add_theme_color_override("font_color", Color("fff0bd"))
@@ -795,8 +967,8 @@ func _show_damage_feedback(damage: int) -> void:
 	popup.z_index = 350
 	var popup_offset := sprite.texture.get_height() * sprite.scale.y * 0.45
 	if collision_follows_sprite_frame and sprite.texture:
-		var visible: Rect2 = _sprite_bounds_cache.get(sprite.texture, Rect2(Vector2.ZERO, sprite.texture.get_size()))
-		popup_offset = (sprite.texture.get_height() * 0.5 - visible.position.y) * sprite.scale.y + 24.0
+		var visible_rect: Rect2 = _sprite_bounds_cache.get(sprite.texture, Rect2(Vector2.ZERO, sprite.texture.get_size()))
+		popup_offset = (sprite.texture.get_height() * 0.5 - visible_rect.position.y) * sprite.scale.y + 24.0
 	popup.position = global_position + Vector2(-36.0, -popup_offset)
 	get_tree().current_scene.add_child(popup)
 	var tween := popup.create_tween()
@@ -847,10 +1019,10 @@ func _on_sight_body_exited(body: Node2D) -> void:
 		_stop_movement_animation()
 
 func _update_depth_order() -> void:
-	var sprite_bottom := _sprite_rest_position.y + sprite.texture.get_height() * sprite.scale.y * 0.5
-	if collision_follows_sprite_frame and sprite.texture:
-		var visible: Rect2 = _sprite_bounds_cache.get(sprite.texture, Rect2(Vector2.ZERO, sprite.texture.get_size()))
-		sprite_bottom = sprite.position.y + (visible.end.y - sprite.texture.get_height() * 0.5) * sprite.scale.y
+	var sprite_bottom := _sprite_rest_position.y
+	if sprite.texture:
+		var visible_rect := _get_sprite_bounds(sprite.texture)
+		sprite_bottom = sprite.position.y + (visible_rect.end.y - sprite.texture.get_height() * 0.5) * sprite.scale.y
 	var sort_y := global_position.y + sprite_bottom
 	if _area:
 		sort_y -= _area.global_position.y

@@ -1,0 +1,127 @@
+[gd_resource type="Resource" script_class="ConstructionConfig" format=3]
+
+[ext_resource type="Script" path="res://gameplay/construction_config.gd" id="1_config"]
+[ext_resource type="Script" path="res://gameplay/construction_stage.gd" id="2_stage"]
+[ext_resource type="Script" path="res://gameplay/item_requirement.gd" id="3_requirement"]
+[ext_resource type="Texture2D" path="res://Assets/Main_Base/step_1.PNG" id="art_1"]
+[ext_resource type="Texture2D" path="res://Assets/Main_Base/step_2.PNG" id="art_2"]
+[ext_resource type="Texture2D" path="res://Assets/Main_Base/step_3.PNG" id="art_3"]
+[ext_resource type="Texture2D" path="res://Assets/Main_Base/step_4.PNG" id="art_4"]
+[ext_resource type="Texture2D" path="res://Assets/Main_Base/step_5.PNG" id="art_5"]
+[ext_resource type="Texture2D" path="res://Assets/Main_Base/step_final.PNG" id="art_final"]
+
+[sub_resource type="Resource" id="clay_1"]
+script = ExtResource("3_requirement")
+item_id = &"clay"
+quantity = 6
+
+[sub_resource type="Resource" id="stone_1"]
+script = ExtResource("3_requirement")
+item_id = &"stone"
+quantity = 3
+
+[sub_resource type="Resource" id="wood_1"]
+script = ExtResource("3_requirement")
+item_id = &"wood"
+quantity = 3
+
+[sub_resource type="Resource" id="Stage_1"]
+script = ExtResource("2_stage")
+stage_name = "Foundation"
+requirements = Array[ExtResource("3_requirement")]([SubResource("clay_1"), SubResource("stone_1"), SubResource("wood_1")])
+visual_texture = ExtResource("art_1")
+
+[sub_resource type="Resource" id="clay_2"]
+script = ExtResource("3_requirement")
+item_id = &"clay"
+quantity = 12
+
+[sub_resource type="Resource" id="stone_2"]
+script = ExtResource("3_requirement")
+item_id = &"stone"
+quantity = 6
+
+[sub_resource type="Resource" id="wood_2"]
+script = ExtResource("3_requirement")
+item_id = &"wood"
+quantity = 6
+
+[sub_resource type="Resource" id="Stage_2"]
+script = ExtResource("2_stage")
+stage_name = "Scaffolding"
+requirements = Array[ExtResource("3_requirement")]([SubResource("clay_2"), SubResource("stone_2"), SubResource("wood_2")])
+visual_texture = ExtResource("art_2")
+
+[sub_resource type="Resource" id="clay_3"]
+script = ExtResource("3_requirement")
+item_id = &"clay"
+quantity = 18
+
+[sub_resource type="Resource" id="stone_3"]
+script = ExtResource("3_requirement")
+item_id = &"stone"
+quantity = 9
+
+[sub_resource type="Resource" id="wood_3"]
+script = ExtResource("3_requirement")
+item_id = &"wood"
+quantity = 9
+
+[sub_resource type="Resource" id="Stage_3"]
+script = ExtResource("2_stage")
+stage_name = "Stonework"
+requirements = Array[ExtResource("3_requirement")]([SubResource("clay_3"), SubResource("stone_3"), SubResource("wood_3")])
+visual_texture = ExtResource("art_3")
+
+[sub_resource type="Resource" id="clay_4"]
+script = ExtResource("3_requirement")
+item_id = &"clay"
+quantity = 24
+
+[sub_resource type="Resource" id="stone_4"]
+script = ExtResource("3_requirement")
+item_id = &"stone"
+quantity = 12
+
+[sub_resource type="Resource" id="wood_4"]
+script = ExtResource("3_requirement")
+item_id = &"wood"
+quantity = 12
+
+[sub_resource type="Resource" id="Stage_4"]
+script = ExtResource("2_stage")
+stage_name = "Upper frame"
+requirements = Array[ExtResource("3_requirement")]([SubResource("clay_4"), SubResource("stone_4"), SubResource("wood_4")])
+visual_texture = ExtResource("art_4")
+
+[sub_resource type="Resource" id="clay_5"]
+script = ExtResource("3_requirement")
+item_id = &"clay"
+quantity = 30
+
+[sub_resource type="Resource" id="stone_5"]
+script = ExtResource("3_requirement")
+item_id = &"stone"
+quantity = 15
+
+[sub_resource type="Resource" id="wood_5"]
+script = ExtResource("3_requirement")
+item_id = &"wood"
+quantity = 15
+
+[sub_resource type="Resource" id="resin_5"]
+script = ExtResource("3_requirement")
+item_id = &"resin"
+quantity = 15
+
+[sub_resource type="Resource" id="Stage_5"]
+script = ExtResource("2_stage")
+stage_name = "Beacon mount"
+requirements = Array[ExtResource("3_requirement")]([SubResource("clay_5"), SubResource("stone_5"), SubResource("wood_5"), SubResource("resin_5")])
+visual_texture = ExtResource("art_5")
+
+[resource]
+script = ExtResource("1_config")
+stages = Array[ExtResource("2_stage")]([SubResource("Stage_1"), SubResource("Stage_2"), SubResource("Stage_3"), SubResource("Stage_4"), SubResource("Stage_5")])
+completed_texture = ExtResource("art_final")
+visual_scale = 0.34

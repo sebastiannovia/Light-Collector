@@ -2,6 +2,8 @@
 extends Node2D
 class_name HarvestableTree
 
+const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
+
 const TREE_OCCLUSION_SHADER := preload("res://gameplay/Gatherables/tree_occlusion.gdshader")
 const DEFAULT_STUMP := preload("res://Assets/Stumps/forest_treestump_01.png")
 const STUMPS_BY_TREE := {
@@ -60,6 +62,9 @@ static var _used_texture_rects: Dictionary[Texture2D, Rect2] = {}
 @export_range(32.0, 256.0, 1.0) var interaction_range := 176.0
 @export_range(-1.0, 1.0, 0.05) var front_facing_dot_threshold := 0.62
 @export var prompt_text := "[E] Cut Tree"
+@export var resin_overlay: Texture2D
+@export_range(1, 999, 1) var resin_quantity := 3
+@export_range(1.0, 1200.0, 1.0) var resin_regrow_seconds := 240.0
 
 @export_group("Hit Animation")
 @export_range(0.0, 24.0, 0.5) var hit_shake_distance := 4.0
@@ -117,7 +122,7 @@ func _ready() -> void:
 	add_to_group("e_interactables")
 	hits_required = maxi(1, hits_required)
 	wood_quantity = maxi(1, wood_quantity)
-	_remaining_yield = wood_quantity
+	_remaining_yield = resin_quantity if resin_overlay else wood_quantity
 	queue_redraw()
 
 func blocks_player_motion(from_position: Vector2, to_position: Vector2, player_radius: float) -> bool:
@@ -174,7 +179,9 @@ func _process(delta: float) -> void:
 
 
 func _update_occlusion() -> void:
-	if not is_instance_valid(_player_sprite) or not _player_sprite.texture or not _is_player_behind_tree():
+	var drained := resin_overlay != null and _remaining_yield == 0
+	var behind := is_instance_valid(_player_sprite) and _player_sprite.texture != null and _is_player_behind_tree()
+	if not behind and not drained:
 		if material:
 			material = null
 		return
@@ -182,6 +189,11 @@ func _update_occlusion() -> void:
 		_occlusion_material = ShaderMaterial.new()
 		_occlusion_material.shader = TREE_OCCLUSION_SHADER
 		_occlusion_material.set_shader_parameter("occluded_opacity", occluded_opacity_percent / 100.0)
+	_occlusion_material.set_shader_parameter("remove_resin", drained)
+	_occlusion_material.set_shader_parameter("occlusion_enabled", behind)
+	if not behind:
+		material = _occlusion_material
+		return
 	var sprite_rect := _player_sprite.get_rect()
 	var to_sprite := _player_sprite.global_transform.affine_inverse()
 	# Project each tree fragment into the current player frame's texture.
@@ -243,7 +255,7 @@ func is_player_nearby() -> bool:
 
 
 func is_in_front_of_player(player: Node) -> bool:
-	if _depleted or not is_instance_valid(player) or not player is Node2D:
+	if _depleted or (resin_overlay and _remaining_yield <= 0) or not is_instance_valid(player) or not player is Node2D:
 		return false
 	var player_node := player as Node2D
 	var player_point := player_node.global_position
@@ -263,10 +275,17 @@ func interact(player: Node) -> bool:
 	hit_count += 1
 	hit.emit(hit_count, hits_required)
 	_play_chop_shake()
+	var impact_side := signf((player as Node2D).global_position.x - global_position.x)
+	var impact := global_position + trunk_collision_offset + Vector2(impact_side * trunk_collision_radius * 0.55, -66.0)
+	var fx_parent := get_parent() as Node2D
+	if fx_parent:
+		ACTION_FX.burst(fx_parent, impact, ACTION_FX.Kind.WOOD, z_index + 2, Vector2(impact_side, -0.75), Color("eab04d") if resin_overlay else Color.TRANSPARENT)
 	var inventory := _player_inventory(player)
+	var material_name := "Resin" if resin_overlay else "Wood"
+	var item_id: StringName = &"resin" if resin_overlay else &"wood"
 	if hit_count < hits_required:
 		if inventory:
-			inventory.set_feedback("Tree chopped %d / %d" % [hit_count, hits_required])
+			inventory.set_feedback("%s gathered %d / %d" % [material_name, hit_count, hits_required])
 		queue_redraw()
 		return true
 
@@ -274,18 +293,27 @@ func interact(player: Node) -> bool:
 		hit_count = hits_required - 1
 		queue_redraw()
 		return false
-	var collected := inventory.add_item(&"wood", _remaining_yield)
+	var collected := inventory.add_item(item_id, _remaining_yield)
 	if collected <= 0:
 		hit_count = hits_required - 1
-		inventory.set_feedback("Inventory full. Make room to collect Wood.")
+		inventory.set_feedback("Make room to collect %s." % material_name)
 		queue_redraw()
 		return false
 	_remaining_yield -= collected
-	mined.emit(&"wood", collected)
+	mined.emit(item_id, collected)
 	if _remaining_yield > 0:
 		hit_count = 0
-		inventory.set_feedback("Collected %d Wood. %d remain; make room and chop again." % [collected, _remaining_yield])
+		inventory.set_feedback("Collected %d %s. %d remain." % [collected, material_name, _remaining_yield])
 		queue_redraw()
+		return true
+
+	if resin_overlay:
+		hit_count = 0
+		_nearby_player = false
+		remove_from_group("e_interactables")
+		inventory.set_feedback("Collected %d Resin" % collected)
+		queue_redraw()
+		_regrow_resin()
 		return true
 
 	_depleted = true
@@ -297,6 +325,13 @@ func interact(player: Node) -> bool:
 	else:
 		_show_stump()
 	return true
+
+func _regrow_resin() -> void:
+	await get_tree().create_timer(resin_regrow_seconds, false).timeout
+	_remaining_yield = resin_quantity
+	add_to_group("e_interactables")
+	queue_redraw()
+
 
 func _play_chop_shake() -> void:
 	if _shake_tween and _shake_tween.is_running():
@@ -348,6 +383,11 @@ func _draw() -> void:
 		draw_texture_rect(_selected_tree_texture, Rect2(top_left, drawn_size), false)
 	else:
 		_draw_placeholder_tree()
+	if resin_overlay and (_remaining_yield > 0 or Engine.is_editor_hint()):
+		var region := get_used_texture_rect(resin_overlay)
+		var size := region.size * tree_scale * 0.44
+		var point := texture_offset + Vector2(29, -70) * tree_scale
+		draw_texture_rect_region(resin_overlay, Rect2(point - size * 0.5, size), region)
 	if _has_hollow_eyes and not HOLLOW_EYE_FRAMES.is_empty():
 		var eye_texture := HOLLOW_EYE_FRAMES[_eye_frame_index]
 		var eye_offset := Vector2(4.5, -123.0) if _selected_tree_texture.resource_path.contains("withhole_01") else Vector2(-12.5, -65.0)

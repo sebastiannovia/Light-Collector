@@ -1,0 +1,383 @@
+extends Node2D
+
+const MONSTER_SHOWCASES := [
+	{"name": "Jumper", "scene": preload("res://gameplay/Monsters/Jumper.tscn")},
+	{"name": "Charger", "scene": preload("res://gameplay/Monsters/Charger.tscn")},
+	{"name": "Spinner", "scene": preload("res://gameplay/Monsters/Spinner.tscn")},
+]
+const TREE_SCENE := preload("res://gameplay/Gatherables/harvestable_tree.tscn")
+const ROCK_SCENE := preload("res://gameplay/Gatherables/harvestable_rock.tscn")
+const CONSTRUCTION_SCENE := preload("res://gameplay/construction/main_base_construction.tscn")
+const PATH_TILESET := preload("res://Tiles/Forest Tiles/ForestMapTiles.tres")
+const PATH_LIGHT := preload("res://light_placement_marker.gd")
+const LIGHT_CORE := preload("res://gameplay/Monsters/monster_light_core.gd")
+const CRAFTING_BENCH := preload("res://gameplay/crafting_bench.tscn")
+const RESIN_TREE := preload("res://Assets/Resin/resin_tree_5.png")
+const RESIN_GOOP := preload("res://Assets/Resin/resin_goop_05.png")
+const ITEM_DROP_SCENE := preload("res://gameplay/item_drop.tscn")
+const SHOWROOM_WIDTH := 4096.0
+const GALLERY_TOP := 3600.0
+const GALLERY_COLUMNS := 8
+const GALLERY_CELL := Vector2(480.0, 260.0)
+const GALLERY_IMAGE_MAX := Vector2(176.0, 150.0)
+
+var _showroom_area: MapArea
+
+
+func _ready() -> void:
+	_showroom_area = get_node_or_null("MapAreas/Showroom") as MapArea
+	if not _showroom_area:
+		push_error("Showroom area is missing from the scene.")
+		return
+
+	var spawn_director := get_node_or_null("MonsterSpawnDirector")
+	if spawn_director:
+		spawn_director.process_mode = Node.PROCESS_MODE_DISABLED
+	var day_night := get_node_or_null("DayNight") as CanvasModulate
+	if day_night:
+		day_night.process_mode = Node.PROCESS_MODE_DISABLED
+		day_night.color = Color.WHITE
+
+	_build_showroom_ground()
+	_add_intro_sign()
+	_add_monster_gallery()
+	_add_mechanics_playground()
+	_build_asset_gallery()
+	_add_hud_hint()
+
+
+func _input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	match event.keycode:
+		KEY_F1:
+			get_viewport().set_input_as_handled()
+			get_tree().paused = false
+			get_tree().change_scene_to_file("res://gameplay/main_menu/main_menu.tscn")
+		KEY_F6:
+			var player := get_node_or_null("Player")
+			if player and not get_tree().paused:
+				get_viewport().set_input_as_handled()
+				player.call("preview_faint_sequence")
+
+
+func _build_showroom_ground() -> void:
+	var background := Polygon2D.new()
+	background.name = "ShowroomGround"
+	background.polygon = PackedVector2Array([
+		Vector2.ZERO,
+		Vector2(SHOWROOM_WIDTH, 0.0),
+		Vector2(SHOWROOM_WIDTH, _showroom_area.area_size.y),
+		Vector2(0.0, _showroom_area.area_size.y),
+	])
+	background.color = Color("536f3b")
+	background.z_index = -100
+	_showroom_area.add_child(background)
+
+
+
+func _add_intro_sign() -> void:
+	_add_world_label(
+		"LIGHT COLLECTOR  •  SHOWROOM",
+		Vector2(90.0, 125.0),
+		Vector2(1320.0, 74.0),
+		36,
+		Color("fff0bd"),
+	)
+	_add_world_label(
+		"Safe Monsters  •  Gathering  •  Inventory  •  Construction  •  Lights",
+		Vector2(90.0, 205.0),
+		Vector2(1800.0, 42.0),
+		20,
+		Color("d8e6c6"),
+	)
+	_add_world_label(
+		"ASSET WALKWAY",
+		Vector2(90.0, GALLERY_TOP - 98.0),
+		Vector2(1200.0, 50.0),
+		27,
+		Color("fff0bd"),
+	)
+
+
+func _add_monster_gallery() -> void:
+	var state_names := ["IDLE", "WALKING", "ATTACKING"]
+	var row_y := [520.0, 1260.0, 1990.0]
+	var column_x := [650.0, 2048.0, 3446.0]
+	for column in MONSTER_SHOWCASES.size():
+		var entry: Dictionary = MONSTER_SHOWCASES[column]
+		_add_world_label(
+			str(entry["name"]).to_upper(),
+			Vector2(column_x[column] - 290.0, 300.0),
+			Vector2(580.0, 44.0),
+			23,
+			Color("ffd166"),
+		)
+		for row in state_names.size():
+			var monster := (entry["scene"] as PackedScene).instantiate() as Node2D
+			monster.name = "%s_%s" % [entry["name"], state_names[row].to_lower()]
+			monster.position = Vector2(column_x[column], row_y[row])
+			monster.call("set_showroom_preview", ["idle", "walk", "attack"][row])
+			_showroom_area.add_child(monster)
+			_add_world_label(
+				"ATTACKING • RANDOM 1-3 SPINS" if entry["name"] == "Spinner" and row == 2 else state_names[row],
+				Vector2(column_x[column] - 210.0, row_y[row] + 190.0),
+				Vector2(420.0, 34.0),
+				16,
+				Color("d8e6c6"),
+			)
+
+
+func _add_mechanics_playground() -> void:
+	_add_world_label(
+		"TRY THE GAMEPLAY SYSTEMS  •  Walk along the display and press E at each station",
+		Vector2(100.0, 2320.0),
+		Vector2(3400.0, 44.0),
+		20,
+		Color("fff0bd"),
+	)
+
+	var player := get_node_or_null("Player")
+	if player:
+		var inventory := player.get_node_or_null("PlayerInventory")
+		if inventory:
+			inventory.call("add_item", &"wood", 45)
+			inventory.call("add_item", &"stone", 45)
+			inventory.call("add_item", &"clay", 90)
+			inventory.call("add_item", &"resin", 22)
+
+	var rock := ROCK_SCENE.instantiate() as Node2D
+	rock.name = "ShowroomRock"
+	rock.position = Vector2(780.0, 2600.0)
+	_showroom_area.add_child(rock)
+	_add_world_label("ROCK  •  Press E to mine stone", Vector2(525.0, 2660.0), Vector2(510.0, 36.0), 16, Color("fff0bd"))
+
+	var tree := TREE_SCENE.instantiate() as Node2D
+	tree.name = "ShowroomTree"
+	tree.position = Vector2(1570.0, 2600.0)
+	_showroom_area.add_child(tree)
+	_add_world_label("TREE  •  Press E to chop and collect wood", Vector2(1240.0, 2765.0), Vector2(660.0, 36.0), 16, Color("fff0bd"))
+
+	var construction := CONSTRUCTION_SCENE.instantiate() as Node2D
+	construction.name = "ShowroomConstruction"
+	construction.position = Vector2(2730.0, 2600.0)
+	_showroom_area.add_child(construction)
+	_add_world_label("CONSTRUCTION  •  Press E to deposit resources", Vector2(2320.0, 2765.0), Vector2(850.0, 36.0), 16, Color("fff0bd"))
+
+	_spawn_drop(&"wood", 4, Vector2(2110.0, 2600.0))
+	_spawn_drop(&"stone", 3, Vector2(2200.0, 2600.0))
+	_add_light_playground()
+	_add_material_playground()
+
+
+func _add_material_playground() -> void:
+	var bench := CRAFTING_BENCH.instantiate() as Node2D
+	bench.position = Vector2(3210, 2770)
+	_showroom_area.add_child(bench)
+
+	var resin_tree := TREE_SCENE.instantiate() as HarvestableTree
+	resin_tree.name = "ShowroomResinTree"
+	resin_tree.position = Vector2(2110, 3000)
+	resin_tree.tree_textures = [RESIN_TREE]
+	resin_tree.resin_overlay = RESIN_GOOP
+	resin_tree.tree_scale = 0.62
+	resin_tree.prompt_text = "[E] Tap Resin"
+	resin_tree.hits_required = 2
+	_showroom_area.add_child(resin_tree)
+	_add_world_label("RESIN TREE  •  Press E to tap", Vector2(1840, 3040), Vector2(540, 36), 16, Color("fff0bd"))
+
+	var clay := ROCK_SCENE.instantiate() as HarvestableRock
+	clay.name = "ShowroomClay"
+	clay.position = Vector2(365, 2795)
+	clay.yield_item_id = &"clay"
+	clay.prompt_text = "[E] Dig Clay"
+	clay.deposit_tint = Color("e6a483")
+	clay.hits_required = 1
+	_showroom_area.add_child(clay)
+
+	_spawn_drop(&"forest_mushroom", 3, Vector2(610, 2880))
+	_spawn_drop(&"flower", 3, Vector2(900, 2880))
+	_add_world_label("CONSUMABLES  •  Right-click to use", Vector2(515, 2930), Vector2(480, 36), 16, Color("fff0bd"))
+
+
+func _add_light_playground() -> void:
+	var ground := TileMapLayer.new()
+	ground.name = "GroundArt"
+	ground.tile_set = PATH_TILESET
+	_showroom_area.add_child(ground)
+	for column in range(12, 15):
+		ground.set_cell(Vector2i(column, 12), 5, Vector2i(1, 0))
+	_add_world_label("PATH LIGHTS  •  F Normal  •  G Resin", Vector2(2970, 3370), Vector2(1000, 35), 16, Color("fff0bd"))
+
+	_add_world_label("Path Light", Vector2(440, 3220), Vector2(230, 32), 16, Color("fff0bd"))
+	_add_world_label("Resin Path Light", Vector2(790, 3220), Vector2(230, 32), 16, Color("ffd092"))
+	_add_world_label("Monster Core", Vector2(1140, 3220), Vector2(230, 32), 16, Color("fff0bd"))
+	_add_world_label("Boss Core", Vector2(1490, 3220), Vector2(230, 32), 16, Color("fff0bd"))
+	for index in range(2):
+		var marker := PATH_LIGHT.new()
+		marker.name = "ResinLightExample" if index == 1 else "PathLightExample"
+		marker.position = Vector2(555.0 + index * 350.0, 3150.0)
+		marker.use_resin = index == 1
+		marker.z_index = 180
+		_showroom_area.add_child(marker)
+	for index in range(2):
+		var core := LIGHT_CORE.new()
+		core.name = "BossCoreExample" if index == 1 else "MonsterCoreExample"
+		core.position = Vector2(1255.0 + index * 350.0, 3150.0)
+		core.boss_core = index == 1
+		core.light_amount = 6 if core.boss_core else 2
+		core.glow_color = Color("ffe28c") if core.boss_core else Color("83f1de")
+		core.z_index = 180
+		_showroom_area.add_child(core)
+
+
+func _spawn_drop(item_id: StringName, amount: int, at: Vector2) -> void:
+	var drop := ITEM_DROP_SCENE.instantiate() as Node2D
+	drop.name = "%s_Drop" % String(item_id).capitalize()
+	drop.set("item_id", item_id)
+	drop.set("quantity", amount)
+	drop.position = at
+	_showroom_area.add_child(drop)
+
+
+func _build_asset_gallery() -> void:
+	var paths: Array[String] = []
+	_collect_images("res://Assets", paths)
+	_collect_images("res://Tiles", paths)
+	paths.sort()
+
+	var column := 0
+	var row := 0
+	var previous_group := ""
+	for path in paths:
+		var group_name := path.get_base_dir().trim_prefix("res://")
+		if group_name != previous_group:
+			if column > 0:
+				row += 1
+				column = 0
+			_add_world_label(
+				group_name.to_upper(),
+				Vector2(100.0, GALLERY_TOP + row * GALLERY_CELL.y),
+				Vector2(3600.0, 42.0),
+				20,
+				Color("ffd166"),
+			)
+			row += 1
+			previous_group = group_name
+		if column >= GALLERY_COLUMNS:
+			row += 1
+			column = 0
+
+		var texture := load(path) as Texture2D
+		if texture:
+			_add_gallery_image(texture, path, column, row)
+			column += 1
+
+	if column > 0:
+		row += 1
+	_showroom_area.area_size = Vector2(SHOWROOM_WIDTH, maxf(25000.0, GALLERY_TOP + row * GALLERY_CELL.y + 220.0))
+	var background := _showroom_area.get_node_or_null("ShowroomGround") as Polygon2D
+	if background:
+		background.polygon = PackedVector2Array([
+			Vector2.ZERO,
+			Vector2(SHOWROOM_WIDTH, 0.0),
+			Vector2(SHOWROOM_WIDTH, _showroom_area.area_size.y),
+			Vector2(0.0, _showroom_area.area_size.y),
+		])
+
+
+func _collect_images(directory_path: String, result: Array[String]) -> void:
+	var directory := DirAccess.open(directory_path)
+	if not directory:
+		return
+	directory.list_dir_begin()
+	var entry := directory.get_next()
+	while not entry.is_empty():
+		if entry == "." or entry == "..":
+			entry = directory.get_next()
+			continue
+		var full_path := directory_path.path_join(entry)
+		if directory.current_is_dir():
+			_collect_images(full_path, result)
+		elif entry.get_extension().to_lower() in ["png", "jpg", "jpeg", "webp", "svg"]:
+			result.append(full_path)
+		entry = directory.get_next()
+	directory.list_dir_end()
+
+
+func _add_gallery_image(texture: Texture2D, path: String, column: int, row: int) -> void:
+	var sprite := Sprite2D.new()
+	sprite.name = path.get_file().get_basename().to_pascal_case()
+	sprite.texture = texture
+	sprite.centered = true
+	var image := texture.get_image()
+	var used := Rect2i(Vector2i.ZERO, Vector2i(texture.get_size()))
+	if image:
+		if image.is_compressed():
+			image.decompress()
+		var used_rect := image.get_used_rect()
+		if used_rect.has_area():
+			used = used_rect
+	sprite.region_enabled = true
+	sprite.region_rect = Rect2(Vector2(used.position), Vector2(used.size))
+	var visible_size := Vector2(used.size)
+	sprite.scale = Vector2.ONE * minf(GALLERY_IMAGE_MAX.x / visible_size.x, GALLERY_IMAGE_MAX.y / visible_size.y)
+	sprite.position = Vector2(320.0 + column * GALLERY_CELL.x, GALLERY_TOP + row * GALLERY_CELL.y + 108.0)
+	sprite.z_index = 2
+	_showroom_area.add_child(sprite)
+
+	var caption := path.get_file().get_basename().replace("_", " ")
+	_add_world_label(
+		caption,
+		Vector2(90.0 + column * GALLERY_CELL.x, GALLERY_TOP + row * GALLERY_CELL.y + 190.0),
+		Vector2(460.0, 46.0),
+		13,
+		Color("e4eadc"),
+	)
+
+
+func _add_world_label(
+	text: String,
+	at: Vector2,
+	label_size: Vector2,
+	font_size: int,
+	tint: Color
+) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.position = at
+	label.size = label_size
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", tint)
+	label.add_theme_color_override("font_outline_color", Color("1b271d"))
+	label.add_theme_constant_override("outline_size", 4)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.z_index = 12
+	_showroom_area.add_child(label)
+	return label
+
+
+func _add_hud_hint() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "ShowroomHintLayer"
+	layer.layer = 15
+	add_child(layer)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	panel.offset_left = 12.0
+	panel.offset_top = 12.0
+	panel.offset_right = -12.0
+	panel.offset_bottom = 54.0
+	layer.add_child(panel)
+
+	var label := Label.new()
+	label.text = "SHOWROOM  •  WASD Move  •  E Interact  •  F Normal Lights  •  G Resin Lights  •  I Inventory  •  F6 Preview Fainting  •  F1 Main Menu"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_color", Color("fff0bd"))
+	label.add_theme_font_size_override("font_size", 16)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(label)

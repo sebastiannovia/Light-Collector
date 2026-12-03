@@ -4,8 +4,11 @@
 [ext_resource type="Script" uid="uid://uuvmbdqdao0s" path="res://map_layout_template.gd" id="1_dldcj"]
 [ext_resource type="TileSet" uid="uid://dvkc5vo4yeadp" path="res://MapTiles.tres" id="3_tiles"]
 [ext_resource type="Script" uid="uid://duuh6yrs0nu3r" path="res://map_path_guides.gd" id="4_guides"]
+[ext_resource type="PackedScene" uid="uid://cc2wru5ie6qxb" path="res://gameplay/construction/main_base_construction.tscn" id="4_mbyll"]
 [ext_resource type="TileSet" uid="uid://50a0mf1ud86" path="res://Tiles/Forest Tiles/ForestMapTiles.tres" id="4_o2kl1"]
+[ext_resource type="PackedScene" uid="uid://bfgn7nyp60v0" path="res://gameplay/crafting_bench.tscn" id="5_e444q"]
 [ext_resource type="Script" uid="uid://nqw440if4rn0" path="res://gameplay/item_database.gd" id="7_qb0cc"]
+[ext_resource type="TileSet" uid="uid://vtkncliqmu2k" path="res://Tiles/Atlases/AdditionalTiles.tres" id="11_ao5h1"]
 [ext_resource type="PackedScene" uid="uid://bqqj6cqav77ir" path="res://gameplay/Player/Player.tscn" id="11_qb0cc"]
 [ext_resource type="Script" uid="uid://di04kv5oky753" path="res://gameplay/Gatherables/catacomb_scenery_spawner.gd" id="12_j44rn"]
 [ext_resource type="TileSet" uid="uid://qxa2bk8ldu46" path="res://Tiles/Atlases/CatacombFloorTiles.tres" id="12_pw20k"]
@@ -37,16 +40,28 @@
 [ext_resource type="Texture2D" uid="uid://4lv381ymrn6" path="res://Assets/Plants/forest_plant_02.png" id="38_013ji"]
 [ext_resource type="Texture2D" uid="uid://llxu0ijbhgns" path="res://Assets/Plants/forest_plant_01.png" id="39_xvvfh"]
 [ext_resource type="Texture2D" uid="uid://tjsul6enmmej" path="res://Assets/Cloverpatch/forest_cloverpatch_big_01.png" id="40_4x5pm"]
+[ext_resource type="PackedScene" uid="uid://c7taihxsb0gs0" path="res://gameplay/item_drop.tscn" id="41_ao5h1"]
 [ext_resource type="Texture2D" uid="uid://bivi2ofrl8lb2" path="res://Assets/Cloverpatch/forest_cloverpatch_01.png" id="41_strum"]
 [ext_resource type="Texture2D" uid="uid://cua6yc181spnh" path="res://Assets/Trees/forest_sprucetree_01.png" id="42_fukxq"]
 [ext_resource type="Texture2D" uid="uid://csfknr5uf68qq" path="res://Assets/Trees/forest_tree_02.png" id="43_ib4yl"]
 [ext_resource type="Texture2D" uid="uid://itkue8upvhq0" path="res://Assets/Stumps/forest_sprucetreestump_01.png" id="44_0dvws"]
+[ext_resource type="Texture2D" uid="uid://3ke0dt3sansc" path="res://Assets/Resin/resin_tree_1.png" id="44_acc2v"]
 [ext_resource type="Texture2D" uid="uid://brk7g4jydsbma" path="res://Assets/Stumps/forest_treestump_02.png" id="45_p8nbv"]
+[ext_resource type="Texture2D" uid="uid://c3r7vd2p4ikt8" path="res://Assets/Resin/resin_goop_01.png" id="45_rh2o0"]
 [ext_resource type="Texture2D" uid="uid://cna4siy3g2mmx" path="res://Assets/Stumps/forest_talltreestump_01.png" id="46_4ml28"]
+[ext_resource type="Texture2D" uid="uid://b0gvrlgulqrg4" path="res://Assets/Resin/resin_tree_2.png" id="46_hglkh"]
+[ext_resource type="Texture2D" uid="uid://c025ftiruhpsh" path="res://Assets/Resin/resin_goop_02.png" id="47_ef5yl"]
 [ext_resource type="Texture2D" uid="uid://cbf4e4aun4mqq" path="res://Assets/Stumps/forest_treestump_03.png" id="47_o1hsi"]
+[ext_resource type="Texture2D" uid="uid://c1xil55fbq03m" path="res://Assets/Resin/resin_tree_3.png" id="48_rjc6e"]
 [ext_resource type="PackedScene" uid="uid://cwq35dgypnyyl" path="res://gameplay/MainBoss/MainBoss.tscn" id="48_uo6d2"]
+[ext_resource type="Texture2D" uid="uid://b5dmn3f0k8iow" path="res://Assets/Resin/resin_goop_03.png" id="49_d3bp1"]
 [ext_resource type="Script" uid="uid://ckl76wnd1kiqc" path="res://gameplay/day_night_cycle.gd" id="50_1xpl3"]
+[ext_resource type="Texture2D" uid="uid://ks5fxi115j1w" path="res://Assets/Resin/resin_tree_4.png" id="50_6ur1i"]
+[ext_resource type="Texture2D" uid="uid://bxxftn8o1rkib" path="res://Assets/Resin/resin_goop_04.png" id="51_a45pp"]
+[ext_resource type="Texture2D" uid="uid://d007nyqhy6bac" path="res://Assets/Resin/resin_tree_5.png" id="52_481v6"]
 [ext_resource type="Script" uid="uid://c1mgwkvwmxfta" path="res://gameplay/Monsters/monster_spawn_director.gd" id="52_pw20k"]
+[ext_resource type="Texture2D" uid="uid://bkl6dtcytnvdh" path="res://Assets/Resin/resin_goop_05.png" id="53_013ji"]
+[ext_resource type="PackedScene" uid="uid://boih35ylxd15h" path="res://gameplay/Gatherables/harvestable_rock.tscn" id="57_xvvfh"]
 
 [node name="MapLayoutTemplate" type="Node2D" unique_id=1163969500]
 script = ExtResource("1_dldcj")
@@ -73,6 +88,13 @@ tile_set = ExtResource("4_o2kl1")
 y_sort_enabled = true
 tile_map_data = PackedByteArray("AAAAAAAABwAAAAAAAAAAAAEAAwACAAAAAAAAAAIAAwABAAAAAAAAAAMAAwAAAAAAAAAAAAUAAwADAAAAAAAAAAYAAwACAAAAAAAAAAcAAwABAAAAAAAAAAgABgAAAAAAAAABAAAAAgABAAAAAAABAAgABAABAAEAAAACAAAAAgACAAAAAAACAAgABAABAAAAAAADAAAAAgAAAAEAAAADAAgABAACAAAAAAAEAAAAAgABAAAAAAAEAAgABAAAAAAAAAAFAAAAAgACAAEAAAAFAAgABAACAAAAAAAGAAAAAgAAAAAAAAAGAAgABAAAAAAAAAAHAAAAAgABAAEAAAAHAAgABAAAAAEAAAAIAAAAAgACAAEAAAAIAAgABAABAAAAAAAJAAAAAgAAAAEAAAAJAAgABAACAAAAAAAKAAAAAgABAAAAAAAKAAgABAAAAAAAAAALAAAAAgACAAAAAAALAAgABAABAAAAAAAMAAAAAgAAAAAAAAAMAAgABAACAAEAAAANAAAAAgABAAAAAAANAAgABAACAAEAAAAOAAAACQAAAAAAAAAOAAEAAwACAAEAAAAOAAIAAwABAAEAAAAOAAMAAwAAAAEAAAAOAAUAAwADAAEAAAAOAAYAAwACAAEAAAAOAAcAAwABAAEAAAAOAAgACAAAAAAAAAA=")
 tile_set = ExtResource("4_o2kl1")
+
+[node name="MainBaseBeacon" parent="MapAreas/Main Base" unique_id=1373347986 instance=ExtResource("4_mbyll")]
+position = Vector2(1920, 1383)
+scale = Vector2(0.69, 0.69)
+
+[node name="CraftingBench" parent="MapAreas/Main Base" unique_id=960043829 instance=ExtResource("5_e444q")]
+position = Vector2(2360, 900)
 
 [node name="Catacomb Entry" type="Node2D" parent="MapAreas" unique_id=1336652256 groups=["map_areas"]]
 position = Vector2(7680, 0)
@@ -202,15 +224,15 @@ random_seed = 42383
 [node name="Cave 3_1" type="Node2D" parent="MapAreas" unique_id=683209010 groups=["map_areas"]]
 position = Vector2(-7680, -4320)
 script = ExtResource("1_area")
-area_label = "Cave 2_3"
+area_label = "Cave 3_1"
 minimap_color = Color(0.5176471, 0.5254902, 0.5568628, 1)
 path_light_repel_tiles = 0.9
 path_north = true
 path_south = true
 
 [node name="GroundArt" type="TileMapLayer" parent="MapAreas/Cave 3_1" unique_id=746598928]
-tile_map_data = PackedByteArray("AAAAAAcAAAADAAAAAAAAAAgAAAADAAAAAAABAAcAAAADAAAAAAABAAgAAAADAAAAAAACAAcAAAADAAAAAAAHAAQAAAAAAAMAAAAGAAMAAAADAAAAAAAIAAQAAAADAAAAAAAOAAgAAAADAAAAAAANAAgAAAADAAAAAAAMAAgAAAADAAAAAAALAAgAAAADAAAAAAAKAAgAAAADAAAAAAAJAAgAAAADAAAAAAAIAAgAAAADAAAAAAAHAAgAAAAAAAMAAAAGAAgAAAADAAAAAAAFAAgAAAADAAAAAAAEAAgAAAADAAAAAAADAAgAAAADAAAAAAACAAgAAAADAAAAAAADAAcAAAADAAAAAAAEAAcAAAADAAAAAAAFAAcAAAADAAAAAAAGAAcAAAADAAAAAAAHAAcAAAAAAAMAAAAIAAcAAAADAAAAAAAJAAcAAAADAAAAAAAKAAcAAAADAAAAAAALAAcAAAADAAAAAAAMAAcAAAADAAAAAAANAAcAAAADAAAAAAAOAAcAAAADAAAAAAAOAAYAAAADAAAAAAANAAYAAAADAAAAAAAMAAYAAAADAAAAAAALAAYAAAADAAAAAAAKAAYAAAADAAAAAAAJAAYAAAADAAAAAAAIAAYAAAADAAAAAAAHAAYAAAAAAAMAAAAGAAYAAAADAAAAAAAFAAYAAAADAAAAAAAEAAYAAAADAAAAAAADAAYAAAADAAAAAAACAAYAAAADAAAAAAABAAYAAAADAAAAAAAAAAYAAAADAAAAAAAAAAUAAAADAAAAAAABAAUAAAADAAAAAAACAAUAAAADAAAAAAADAAUAAAADAAAAAAAEAAUAAAADAAAAAAAFAAUAAAADAAAAAAAGAAUAAAADAAAAAAAHAAUAAAAAAAMAAAAIAAUAAAADAAAAAAAJAAUAAAADAAAAAAAKAAUAAAADAAAAAAALAAUAAAADAAAAAAAMAAUAAAADAAAAAAANAAUAAAADAAAAAAAOAAUAAAADAAAAAAAOAAQAAAADAAAAAAANAAQAAAADAAAAAAAMAAQAAAADAAAAAAALAAQAAAADAAAAAAAKAAQAAAADAAAAAAAJAAQAAAADAAAAAAAGAAQAAAADAAAAAAAFAAQAAAADAAAAAAAEAAQAAAADAAAAAAADAAQAAAADAAAAAAACAAQAAAADAAAAAAABAAQAAAADAAAAAAAAAAQAAAADAAAAAAAAAAMAAAADAAAAAAABAAMAAAADAAAAAAACAAMAAAADAAAAAAADAAMAAAADAAAAAAAEAAMAAAADAAAAAAAFAAMAAAADAAAAAAAHAAMAAAAAAAMAAAAIAAMAAAADAAAAAAAJAAMAAAADAAAAAAAKAAMAAAADAAAAAAALAAMAAAADAAAAAAAMAAMAAAADAAAAAAANAAMAAAADAAAAAAAOAAMAAAADAAAAAAAOAAIAAAADAAAAAAANAAIAAAADAAAAAAAMAAIAAAADAAAAAAALAAIAAAADAAAAAAAKAAIAAAADAAAAAAAJAAIAAAADAAAAAAAIAAIAAAADAAAAAAAHAAIAAAAAAAMAAAAGAAIAAAADAAAAAAAFAAIAAAADAAAAAAAEAAIAAAADAAAAAAADAAIAAAADAAAAAAACAAIAAAADAAAAAAABAAIAAAADAAAAAAAAAAIAAAADAAAAAAAAAAEAAAADAAAAAAABAAEAAAADAAAAAAACAAEAAAADAAAAAAADAAEAAAADAAAAAAAEAAEAAAADAAAAAAAFAAEAAAADAAAAAAAGAAEAAAADAAAAAAAHAAEAAAAAAAMAAAAIAAEAAAADAAAAAAAJAAEAAAADAAAAAAAKAAEAAAADAAAAAAALAAEAAAADAAAAAAAMAAEAAAADAAAAAAANAAEAAAADAAAAAAAOAAEAAAADAAAAAAAOAAAAAAADAAAAAAANAAAAAAADAAAAAAAMAAAAAAADAAAAAAALAAAAAAADAAAAAAAKAAAAAAADAAAAAAAJAAAAAAADAAAAAAAIAAAAAAADAAAAAAAHAAAAAAAAAAMAAAAGAAAAAAADAAAAAAAFAAAAAAADAAAAAAAEAAAAAAADAAAAAAADAAAAAAADAAAAAAACAAAAAAADAAAAAAABAAAAAAADAAAAAAAAAAAAAAADAAAAAAA=")
-tile_set = ExtResource("3_tiles")
+tile_map_data = PackedByteArray("AAAAAAcABQABAAEAAAAAAAgABAAAAAAAAAABAAcABgAEAAAAAAABAAgAAwAAAAAAAAACAAcABgAEAAEAAAAHAAQAAQABAAAAAAAGAAMABgACAAIAAAAIAAQABgAEAAAAAAAOAAgAAwAAAAAAAAANAAgAAwACAAAAAAAMAAgAAwABAAAAAAALAAgAAwABAAAAAAAKAAgAAwACAAAAAAAJAAgAAwAAAAAAAAAIAAgAAwACAAEAAAAHAAgAAQACAAAAAAAGAAgAAwAAAAAAAAAFAAgAAwACAAAAAAAEAAgAAwACAAEAAAADAAgAAwACAAEAAAACAAgAAwAAAAAAAAADAAcABgAEAAEAAAAEAAcABgAEAAIAAAAFAAcABgAEAAIAAAAGAAcABgAEAAAAAAAHAAcAAQABAAAAAAAIAAcABgAEAAEAAAAJAAcABgAEAAIAAAAKAAcABgAEAAIAAAALAAcABgAEAAAAAAAMAAcABgAEAAEAAAANAAcABgAEAAEAAAAOAAcACAABAAAAAAAOAAYACAABAAAAAAANAAYABgAEAAEAAAAMAAYABgAAAAEAAAALAAYABgABAAAAAAAKAAYABgACAAIAAAAJAAYABgADAAIAAAAIAAYABgAEAAEAAAAHAAYAAQAAAAAAAAAGAAYABgABAAAAAAAFAAYABgACAAIAAAAEAAYABgADAAIAAAADAAYABgAEAAEAAAACAAYABgAAAAEAAAABAAYABgABAAAAAAAAAAYABQABAAEAAAAAAAUABQAAAAAAAAABAAUABgADAAIAAAACAAUABgABAAAAAAADAAUABgAEAAAAAAAEAAUABgACAAEAAAAFAAUABgAAAAIAAAAGAAUABgADAAIAAAAHAAUAAQACAAAAAAAIAAUABgAEAAAAAAAJAAUABgACAAEAAAAKAAUABgAAAAIAAAALAAUABgADAAIAAAAMAAUABgABAAAAAAANAAUABgAEAAAAAAAOAAUACAABAAAAAAAOAAQACAACAAAAAAANAAQABgAEAAAAAAAMAAQABgACAAAAAAALAAQABgAAAAAAAAAKAAQABgADAAEAAAAJAAQABgABAAEAAAAGAAQABgAAAAAAAAAFAAQABgADAAEAAAAEAAQABgABAAEAAAADAAQABgAEAAAAAAACAAQABgACAAAAAAABAAQABgAAAAAAAAAAAAQABQACAAEAAAAAAAMABQAAAAAAAAABAAMABgACAAIAAAACAAMABgADAAIAAAADAAMABgAEAAAAAAAEAAMABgAAAAEAAAAFAAMABgABAAEAAAAHAAMAAQACAAAAAAAIAAMABgAEAAAAAAAJAAMABgAAAAEAAAAKAAMABgABAAEAAAALAAMABgACAAIAAAAMAAMABgADAAIAAAANAAMABgAEAAAAAAAOAAMACAAAAAAAAAAOAAIACAAAAAAAAAANAAIABgAEAAIAAAAMAAIABgAEAAIAAAALAAIABgAEAAEAAAAKAAIABgAEAAAAAAAJAAIABgAEAAAAAAAIAAIABgAEAAIAAAAHAAIAAQADAAAAAAAGAAIABgAEAAEAAAAFAAIABgAEAAAAAAAEAAIABgAEAAAAAAADAAIABgAEAAIAAAACAAIABgAEAAIAAAABAAIABgAEAAEAAAAAAAIABQAAAAEAAAAAAAEABQACAAEAAAABAAEABgABAAEAAAACAAEABgAAAAIAAAADAAEABgAEAAIAAAAEAAEABgADAAAAAAAFAAEABgACAAAAAAAGAAEABgABAAEAAAAHAAEAAQACAAAAAAAIAAEABgAEAAIAAAAJAAEABgADAAAAAAAKAAEABgACAAAAAAALAAEABgABAAEAAAAMAAEABgAAAAIAAAANAAEABgAEAAIAAAAOAAEACAACAAAAAAAOAAAABwACAAEAAAANAAAACQAAAAAAAAAMAAAACQADAAEAAAALAAAACQACAAEAAAAKAAAACQABAAAAAAAJAAAACQACAAAAAAAIAAAACQACAAEAAAAHAAAAAQAEAAAAAAAGAAAACQABAAEAAAAFAAAACQACAAAAAAAEAAAACQAAAAAAAAADAAAACQABAAEAAAACAAAACQAAAAEAAAABAAAACQABAAAAAAAAAAAABAAAAAEAAAA=")
+tile_set = ExtResource("11_ao5h1")
 
 [node name="WorldArt" type="TileMapLayer" parent="MapAreas/Cave 3_1" unique_id=237378322]
 y_sort_enabled = true
@@ -229,8 +251,8 @@ path_light_repel_tiles = 0.9
 path_south = true
 
 [node name="GroundArt" type="TileMapLayer" parent="MapAreas/Cave 3_2" unique_id=741906695]
-tile_map_data = PackedByteArray("AAAAAAcAAAADAAAAAAAAAAgAAAADAAAAAAABAAcAAAADAAAAAAABAAgAAAADAAAAAAACAAcAAAADAAAAAAAHAAQAAAAAAAMAAAAGAAMAAAADAAAAAAAIAAQAAAADAAAAAAAOAAgAAAADAAAAAAANAAgAAAADAAAAAAAMAAgAAAADAAAAAAALAAgAAAADAAAAAAAKAAgAAAADAAAAAAAJAAgAAAADAAAAAAAIAAgAAAADAAAAAAAHAAgAAAAAAAMAAAAGAAgAAAADAAAAAAAFAAgAAAADAAAAAAAEAAgAAAADAAAAAAADAAgAAAADAAAAAAACAAgAAAADAAAAAAADAAcAAAADAAAAAAAEAAcAAAADAAAAAAAFAAcAAAADAAAAAAAGAAcAAAADAAAAAAAHAAcAAAAAAAMAAAAIAAcAAAADAAAAAAAJAAcAAAADAAAAAAAKAAcAAAADAAAAAAALAAcAAAADAAAAAAAMAAcAAAADAAAAAAANAAcAAAADAAAAAAAOAAcAAAADAAAAAAAOAAYAAAADAAAAAAANAAYAAAADAAAAAAAMAAYAAAADAAAAAAALAAYAAAADAAAAAAAKAAYAAAADAAAAAAAJAAYAAAADAAAAAAAIAAYAAAADAAAAAAAHAAYAAAAAAAMAAAAGAAYAAAADAAAAAAAFAAYAAAADAAAAAAAEAAYAAAADAAAAAAADAAYAAAADAAAAAAACAAYAAAADAAAAAAABAAYAAAADAAAAAAAAAAYAAAADAAAAAAAAAAUAAAADAAAAAAABAAUAAAADAAAAAAACAAUAAAADAAAAAAADAAUAAAADAAAAAAAEAAUAAAADAAAAAAAFAAUAAAADAAAAAAAGAAUAAAADAAAAAAAHAAUAAAAAAAMAAAAIAAUAAAADAAAAAAAJAAUAAAADAAAAAAAKAAUAAAADAAAAAAALAAUAAAADAAAAAAAMAAUAAAADAAAAAAANAAUAAAADAAAAAAAOAAUAAAADAAAAAAAOAAQAAAADAAAAAAANAAQAAAADAAAAAAAMAAQAAAADAAAAAAALAAQAAAADAAAAAAAKAAQAAAADAAAAAAAJAAQAAAADAAAAAAAGAAQAAAADAAAAAAAFAAQAAAADAAAAAAAEAAQAAAADAAAAAAADAAQAAAADAAAAAAACAAQAAAADAAAAAAABAAQAAAADAAAAAAAAAAQAAAADAAAAAAAAAAMAAAADAAAAAAABAAMAAAADAAAAAAACAAMAAAADAAAAAAADAAMAAAADAAAAAAAEAAMAAAADAAAAAAAFAAMAAAADAAAAAAAHAAMAAAAAAAMAAAAIAAMAAAADAAAAAAAJAAMAAAADAAAAAAAKAAMAAAADAAAAAAALAAMAAAADAAAAAAAMAAMAAAADAAAAAAANAAMAAAADAAAAAAAOAAMAAAADAAAAAAAOAAIAAAADAAAAAAANAAIAAAADAAAAAAAMAAIAAAADAAAAAAALAAIAAAADAAAAAAAKAAIAAAADAAAAAAAJAAIAAAADAAAAAAAIAAIAAAADAAAAAAAHAAIAAAAAAAMAAAAGAAIAAAADAAAAAAAFAAIAAAADAAAAAAAEAAIAAAADAAAAAAADAAIAAAADAAAAAAACAAIAAAADAAAAAAABAAIAAAADAAAAAAAAAAIAAAADAAAAAAAAAAEAAAADAAAAAAABAAEAAAADAAAAAAACAAEAAAADAAAAAAADAAEAAAADAAAAAAAEAAEAAAADAAAAAAAFAAEAAAADAAAAAAAGAAEAAAADAAAAAAAHAAEAAAAAAAMAAAAIAAEAAAADAAAAAAAJAAEAAAADAAAAAAAKAAEAAAADAAAAAAALAAEAAAADAAAAAAAMAAEAAAADAAAAAAANAAEAAAADAAAAAAAOAAEAAAADAAAAAAAOAAAAAAADAAAAAAANAAAAAAADAAAAAAAMAAAAAAADAAAAAAALAAAAAAADAAAAAAAKAAAAAAADAAAAAAAJAAAAAAADAAAAAAAIAAAAAAADAAAAAAAHAAAAAAAAAAMAAAAGAAAAAAADAAAAAAAFAAAAAAADAAAAAAAEAAAAAAADAAAAAAADAAAAAAADAAAAAAACAAAAAAADAAAAAAABAAAAAAADAAAAAAAAAAAAAAADAAAAAAA=")
-tile_set = ExtResource("3_tiles")
+tile_map_data = PackedByteArray("AAAAAAcABQABAAAAAAAAAAgABAAAAAAAAAABAAcABgAEAAAAAAABAAgAAwAAAAAAAAACAAcABgAEAAEAAAAHAAQAAQACAAAAAAAGAAMABgACAAIAAAAIAAQABgAEAAAAAAAOAAgABwAAAAAAAAANAAgAAwABAAAAAAAMAAgAAwACAAAAAAALAAgAAwABAAEAAAAKAAgAAwABAAEAAAAJAAgAAwAAAAEAAAAIAAgAAwACAAEAAAAHAAgAAwACAAEAAAAGAAgAAwABAAAAAAAFAAgAAwAAAAEAAAAEAAgAAwACAAAAAAADAAgAAwAAAAEAAAACAAgAAwAAAAAAAAADAAcABgAEAAEAAAAEAAcABgAEAAIAAAAFAAcABgAEAAIAAAAGAAcABgAEAAAAAAAHAAcAAQAAAAAAAAAIAAcABgAEAAEAAAAJAAcABgAEAAIAAAAKAAcABgAEAAIAAAALAAcABgAEAAAAAAAMAAcABgAEAAEAAAANAAcABgAEAAEAAAAOAAcACAACAAAAAAAOAAYACAABAAAAAAANAAYABgAEAAEAAAAMAAYABgAAAAEAAAALAAYABgABAAAAAAAKAAYABgACAAIAAAAJAAYABgADAAIAAAAIAAYABgAEAAEAAAAHAAYAAQABAAAAAAAGAAYABgABAAAAAAAFAAYABgACAAIAAAAEAAYABgADAAIAAAADAAYABgAEAAEAAAACAAYABgAAAAEAAAABAAYABgABAAAAAAAAAAYABQAAAAAAAAAAAAUABQACAAAAAAABAAUABgADAAIAAAACAAUABgABAAAAAAADAAUABgAEAAAAAAAEAAUABgACAAEAAAAFAAUABgAAAAIAAAAGAAUABgADAAIAAAAHAAUAAQADAAAAAAAIAAUABgAEAAAAAAAJAAUABgACAAEAAAAKAAUABgAAAAIAAAALAAUABgADAAIAAAAMAAUABgABAAAAAAANAAUABgAEAAAAAAAOAAUACAABAAAAAAAOAAQACAACAAEAAAANAAQABgAEAAAAAAAMAAQABgACAAAAAAALAAQABgAAAAAAAAAKAAQABgADAAEAAAAJAAQABgABAAEAAAAGAAQABgAAAAAAAAAFAAQABgADAAEAAAAEAAQABgABAAEAAAADAAQABgAEAAAAAAACAAQABgACAAAAAAABAAQABgAAAAAAAAAAAAQABQABAAEAAAAAAAMABQACAAEAAAABAAMABgACAAIAAAACAAMABgADAAIAAAADAAMABgAEAAAAAAAEAAMABgAAAAEAAAAFAAMABgABAAEAAAAHAAMAAQADAAAAAAAIAAMABgAEAAAAAAAJAAMABgAAAAEAAAAKAAMABgABAAEAAAALAAMABgACAAIAAAAMAAMABgADAAIAAAANAAMABgAEAAAAAAAOAAMACAACAAEAAAAOAAIACAABAAAAAAANAAIABgAEAAIAAAAMAAIABgAEAAIAAAALAAIABgAEAAEAAAAKAAIABgAEAAAAAAAJAAIABgAEAAAAAAAIAAIABgAEAAIAAAAHAAIAAQABAAAAAAAGAAIABgAEAAEAAAAFAAIABgAEAAAAAAAEAAIABgAEAAAAAAADAAIABgAEAAIAAAACAAIABgAEAAIAAAABAAIABgAEAAEAAAAAAAIABQAAAAEAAAAAAAEABQABAAAAAAABAAEABgABAAEAAAACAAEABgAAAAIAAAADAAEABgAEAAIAAAAEAAEABgADAAAAAAAFAAEABgACAAAAAAAGAAEABgABAAEAAAAHAAEAAQAEAAAAAAAIAAEABgAEAAIAAAAJAAEABgADAAAAAAAKAAEABgACAAAAAAALAAEABgABAAEAAAAMAAEABgAAAAIAAAANAAEABgAEAAIAAAAOAAEACAAAAAEAAAAOAAAABwABAAEAAAANAAAACQAAAAEAAAAMAAAACQADAAEAAAALAAAACQADAAEAAAAKAAAACQADAAAAAAAJAAAACQADAAEAAAAIAAAACQABAAEAAAAHAAAACQABAAAAAAAGAAAACQADAAAAAAAFAAAACQACAAAAAAAEAAAACQADAAAAAAADAAAACQADAAEAAAACAAAACQAAAAEAAAABAAAACQABAAAAAAAAAAAABAACAAEAAAA=")
+tile_set = ExtResource("11_ao5h1")
 
 [node name="WorldArt" type="TileMapLayer" parent="MapAreas/Cave 3_2" unique_id=380870801]
 y_sort_enabled = true
@@ -2140,6 +2162,18 @@ position = Vector2(1428.1533, 1381.8074)
 scale = Vector2(0.85181415, 0.85181415)
 texture = ExtResource("45_p8nbv")
 offset = Vector2(0, -156)
+
+[node name="ForestMushroom1" parent="MapAreas/Forest3" unique_id=1832542464 instance=ExtResource("41_ao5h1")]
+z_index = 100
+position = Vector2(950, 850)
+item_id = &"forest_mushroom"
+display_quantity = false
+
+[node name="ForestMushroom2" parent="MapAreas/Forest3" unique_id=780206165 instance=ExtResource("41_ao5h1")]
+z_index = 100
+position = Vector2(2670, 1270)
+item_id = &"forest_mushroom"
+display_quantity = false
 
 [node name="Forest6" type="Node2D" parent="MapAreas" unique_id=65833708 groups=["map_areas"]]
 position = Vector2(3840, 0)
@@ -5904,16 +5938,113 @@ path_south = true
 path_west = true
 
 [node name="GroundArt" type="TileMapLayer" parent="MapAreas/Resin" unique_id=1078507634]
-tile_map_data = PackedByteArray("AAAAAAcAAAACAAIAAAAAAAgAAAACAAIAAAABAAcAAAACAAIAAAABAAgAAAACAAIAAAACAAcAAAACAAIAAAAHAAQAAAAAAAMAAAAGAAMAAAACAAIAAAAIAAQAAAAAAAMAAAAOAAgAAAACAAIAAAANAAgAAAACAAIAAAAMAAgAAAACAAIAAAALAAgAAAACAAIAAAAKAAgAAAACAAIAAAAJAAgAAAACAAIAAAAIAAgAAAACAAIAAAAHAAgAAAAAAAMAAAAGAAgAAAACAAIAAAAFAAgAAAACAAIAAAAEAAgAAAACAAIAAAADAAgAAAACAAIAAAACAAgAAAACAAIAAAADAAcAAAACAAIAAAAEAAcAAAACAAIAAAAFAAcAAAACAAIAAAAGAAcAAAACAAIAAAAHAAcAAAAAAAMAAAAIAAcAAAACAAIAAAAJAAcAAAACAAIAAAAKAAcAAAACAAIAAAALAAcAAAACAAIAAAAMAAcAAAACAAIAAAANAAcAAAACAAIAAAAOAAcAAAACAAIAAAAOAAYAAAACAAIAAAANAAYAAAACAAIAAAAMAAYAAAACAAIAAAALAAYAAAACAAIAAAAKAAYAAAACAAIAAAAJAAYAAAACAAIAAAAIAAYAAAACAAIAAAAHAAYAAAAAAAMAAAAGAAYAAAACAAIAAAAFAAYAAAACAAIAAAAEAAYAAAACAAIAAAADAAYAAAACAAIAAAACAAYAAAACAAIAAAABAAYAAAACAAIAAAAAAAYAAAACAAIAAAAAAAUAAAACAAIAAAABAAUAAAACAAIAAAACAAUAAAACAAIAAAADAAUAAAACAAIAAAAEAAUAAAACAAIAAAAFAAUAAAACAAIAAAAGAAUAAAACAAIAAAAHAAUAAAAAAAMAAAAIAAUAAAACAAIAAAAJAAUAAAACAAIAAAAKAAUAAAACAAIAAAALAAUAAAACAAIAAAAMAAUAAAACAAIAAAANAAUAAAACAAIAAAAOAAUAAAACAAIAAAAOAAQAAAAAAAMAAAANAAQAAAAAAAMAAAAMAAQAAAAAAAMAAAALAAQAAAAAAAMAAAAKAAQAAAAAAAMAAAAJAAQAAAAAAAMAAAAGAAQAAAAAAAMAAAAFAAQAAAAAAAMAAAAEAAQAAAAAAAMAAAADAAQAAAAAAAMAAAACAAQAAAAAAAMAAAABAAQAAAAAAAMAAAAAAAQAAAAAAAMAAAAAAAMAAAACAAIAAAABAAMAAAACAAIAAAACAAMAAAACAAIAAAADAAMAAAACAAIAAAAEAAMAAAACAAIAAAAFAAMAAAACAAIAAAAHAAMAAAAAAAMAAAAIAAMAAAACAAIAAAAJAAMAAAACAAIAAAAKAAMAAAACAAIAAAALAAMAAAACAAIAAAAMAAMAAAACAAIAAAANAAMAAAACAAIAAAAOAAMAAAACAAIAAAAOAAIAAAACAAIAAAANAAIAAAACAAIAAAAMAAIAAAACAAIAAAALAAIAAAACAAIAAAAKAAIAAAACAAIAAAAJAAIAAAACAAIAAAAIAAIAAAACAAIAAAAHAAIAAAAAAAMAAAAGAAIAAAACAAIAAAAFAAIAAAACAAIAAAAEAAIAAAACAAIAAAADAAIAAAACAAIAAAACAAIAAAACAAIAAAABAAIAAAACAAIAAAAAAAIAAAACAAIAAAAAAAEAAAACAAIAAAABAAEAAAACAAIAAAACAAEAAAACAAIAAAADAAEAAAACAAIAAAAEAAEAAAACAAIAAAAFAAEAAAACAAIAAAAGAAEAAAACAAIAAAAHAAEAAAAAAAMAAAAIAAEAAAACAAIAAAAJAAEAAAACAAIAAAAKAAEAAAACAAIAAAALAAEAAAACAAIAAAAMAAEAAAACAAIAAAANAAEAAAACAAIAAAAOAAEAAAACAAIAAAAOAAAAAAACAAIAAAANAAAAAAACAAIAAAAMAAAAAAACAAIAAAALAAAAAAACAAIAAAAKAAAAAAACAAIAAAAJAAAAAAACAAIAAAAIAAAAAAACAAIAAAAHAAAAAAAAAAMAAAAGAAAAAAACAAIAAAAFAAAAAAACAAIAAAAEAAAAAAACAAIAAAADAAAAAAACAAIAAAACAAAAAAACAAIAAAABAAAAAAACAAIAAAAAAAAAAAACAAIAAAA=")
-tile_set = ExtResource("3_tiles")
+tile_map_data = PackedByteArray("AAAAAAcAAQAAAAIAAAAAAAgAAQABAAIAAAABAAcAAQABAAAAAAABAAgAAQAAAAAAAAACAAcAAQAAAAEAAAAHAAQACgAAAAAAAAAGAAMAAQACAAAAAAAIAAQACwAAAAAAAAAOAAgAAQAAAAAAAAANAAgAAQAAAAEAAAAMAAgAAQACAAIAAAALAAgAAQADAAAAAAAKAAgAAQADAAEAAAAJAAgAAQADAAIAAAAIAAgAAQACAAIAAAAHAAgADAAAAAAAAAAGAAgAAQACAAAAAAAFAAgAAQABAAAAAAAEAAgAAQACAAAAAAADAAgAAQACAAEAAAACAAgAAQABAAEAAAADAAcAAQABAAEAAAAEAAcAAQADAAEAAAAFAAcAAQABAAAAAAAGAAcAAQADAAEAAAAHAAcADAAAAAAAAAAIAAcAAQACAAEAAAAJAAcAAQACAAAAAAAKAAcAAQAAAAIAAAALAAcAAQAAAAAAAAAMAAcAAQACAAIAAAANAAcAAQABAAIAAAAOAAcAAQADAAEAAAAOAAYAAQAAAAEAAAANAAYAAQADAAIAAAAMAAYAAQADAAAAAAALAAYAAQADAAIAAAAKAAYAAQADAAEAAAAJAAYAAQAAAAIAAAAIAAYAAQAAAAEAAAAHAAYADAAAAAAAAAAGAAYAAQAAAAIAAAAFAAYAAQAAAAAAAAAEAAYAAQACAAAAAAADAAYAAQABAAEAAAACAAYAAQACAAAAAAABAAYAAQAAAAEAAAAAAAYAAQACAAIAAAAAAAUAAQABAAIAAAABAAUAAQABAAEAAAACAAUAAQACAAEAAAADAAUAAQAAAAAAAAAEAAUAAQAAAAAAAAAFAAUAAQAAAAIAAAAGAAUAAQADAAEAAAAHAAUADAAAAAAAAAAIAAUAAQABAAAAAAAJAAUAAQACAAAAAAAKAAUAAQADAAAAAAALAAUAAQACAAEAAAAMAAUAAQABAAAAAAANAAUAAQABAAAAAAAOAAUAAQABAAIAAAAOAAQACwAAAAAAAAANAAQACwAAAAAAAAAMAAQACwAAAAAAAAALAAQACwAAAAAAAAAKAAQACwAAAAAAAAAJAAQACwAAAAAAAAAGAAQACwAAAAAAAAAFAAQACwAAAAAAAAAEAAQACwAAAAAAAAADAAQACwAAAAAAAAACAAQACwAAAAAAAAABAAQACwAAAAAAAAAAAAQACwAAAAAAAAAAAAMAAQAAAAIAAAABAAMAAQAAAAIAAAACAAMAAQADAAIAAAADAAMAAQACAAAAAAAEAAMAAQADAAIAAAAFAAMAAQACAAIAAAAHAAMADAAAAAAAAAAIAAMAAQACAAIAAAAJAAMAAQACAAAAAAAKAAMAAQABAAEAAAALAAMAAQABAAAAAAAMAAMAAQAAAAIAAAANAAMAAQADAAIAAAAOAAMAAQAAAAIAAAAOAAIAAQABAAIAAAANAAIAAQACAAAAAAAMAAIAAQACAAAAAAALAAIAAQACAAIAAAAKAAIAAQADAAAAAAAJAAIAAQACAAEAAAAIAAIAAQACAAAAAAAHAAIADAAAAAAAAAAGAAIAAQABAAAAAAAFAAIAAQAAAAEAAAAEAAIAAQADAAAAAAADAAIAAQACAAIAAAACAAIAAQAAAAAAAAABAAIAAQADAAAAAAAAAAIAAQADAAIAAAAAAAEAAQACAAIAAAABAAEAAQADAAEAAAACAAEAAQAAAAIAAAADAAEAAQABAAAAAAAEAAEAAQADAAAAAAAFAAEAAQADAAEAAAAGAAEAAQACAAEAAAAHAAEADAAAAAAAAAAIAAEAAQABAAEAAAAJAAEAAQACAAIAAAAKAAEAAQADAAAAAAALAAEAAQABAAAAAAAMAAEAAQACAAAAAAANAAEAAQACAAIAAAAOAAEAAQAAAAEAAAAOAAAAAQABAAAAAAANAAAAAQABAAAAAAAMAAAAAQAAAAEAAAALAAAAAQADAAAAAAAKAAAAAQABAAIAAAAJAAAAAQADAAEAAAAIAAAAAQAAAAAAAAAHAAAADAAAAAAAAAAGAAAAAQADAAEAAAAFAAAAAQACAAAAAAAEAAAAAQACAAEAAAADAAAAAQABAAEAAAACAAAAAQADAAEAAAABAAAAAQADAAIAAAAAAAAAAQACAAEAAAA=")
+tile_set = ExtResource("4_o2kl1")
 
 [node name="WorldArt" type="TileMapLayer" parent="MapAreas/Resin" unique_id=269518895]
 y_sort_enabled = true
-tile_set = ExtResource("3_tiles")
+tile_map_data = PackedByteArray("AAAAAAAABwAAAAAAAAAAAAEAAwACAAAAAAAAAAIAAwABAAAAAAAAAAMAAwAAAAAAAAAAAAUAAwADAAAAAAAAAAYAAwACAAAAAAAAAAcAAwABAAAAAAAAAAgABgAAAAAAAAABAAAAAgABAAAAAAABAAgABAABAAEAAAACAAAAAgACAAAAAAACAAgABAABAAAAAAADAAAAAgAAAAEAAAADAAgABAACAAAAAAAEAAAAAgABAAAAAAAEAAgABAAAAAAAAAAFAAAAAgACAAEAAAAFAAgABAACAAAAAAAGAAAAAgAAAAAAAAAGAAgABAAAAAAAAAAHAAAAAgABAAEAAAAHAAgABAAAAAEAAAAIAAAAAgACAAEAAAAIAAgABAABAAAAAAAJAAAAAgAAAAEAAAAJAAgABAACAAAAAAAKAAAAAgABAAAAAAAKAAgABAAAAAAAAAALAAAAAgACAAAAAAALAAgABAABAAAAAAAMAAAAAgAAAAAAAAAMAAgABAACAAEAAAANAAAAAgABAAAAAAANAAgABAACAAEAAAAOAAAACQAAAAAAAAAOAAEAAwACAAEAAAAOAAIAAwABAAEAAAAOAAMAAwAAAAEAAAAOAAUAAwADAAEAAAAOAAYAAwACAAEAAAAOAAcAAwABAAEAAAAOAAgACAAAAAAAAAA=")
+tile_set = ExtResource("4_o2kl1")
 
 [node name="PathGuides" type="Node2D" parent="MapAreas/Resin" unique_id=639965491]
 z_index = 10
 script = ExtResource("4_guides")
+
+[node name="ResinTree01" parent="MapAreas/Resin" unique_id=706319894 instance=ExtResource("15_m5tih")]
+position = Vector2(1350, 780)
+tree_textures = Array[Texture2D]([ExtResource("44_acc2v")])
+tree_scale = 0.68
+hits_required = 2
+prompt_text = "[E] Tap Resin"
+resin_overlay = ExtResource("45_rh2o0")
+
+[node name="ResinTree02" parent="MapAreas/Resin" unique_id=1507277585 instance=ExtResource("15_m5tih")]
+position = Vector2(880, 720)
+tree_textures = Array[Texture2D]([ExtResource("46_hglkh")])
+tree_scale = 0.68
+hits_required = 2
+prompt_text = "[E] Tap Resin"
+resin_overlay = ExtResource("47_ef5yl")
+
+[node name="ResinTree03" parent="MapAreas/Resin" unique_id=416566004 instance=ExtResource("15_m5tih")]
+position = Vector2(510, 1280)
+tree_textures = Array[Texture2D]([ExtResource("48_rjc6e")])
+tree_scale = 0.76
+hits_required = 2
+prompt_text = "[E] Tap Resin"
+resin_overlay = ExtResource("49_d3bp1")
+
+[node name="ResinTree04" parent="MapAreas/Resin" unique_id=1461476220 instance=ExtResource("15_m5tih")]
+position = Vector2(1080, 1490)
+tree_textures = Array[Texture2D]([ExtResource("50_6ur1i")])
+tree_scale = 0.68
+hits_required = 2
+prompt_text = "[E] Tap Resin"
+resin_overlay = ExtResource("51_a45pp")
+
+[node name="ResinTree05" parent="MapAreas/Resin" unique_id=300374112 instance=ExtResource("15_m5tih")]
+position = Vector2(1520, 1660)
+tree_textures = Array[Texture2D]([ExtResource("52_481v6")])
+tree_scale = 0.76
+hits_required = 2
+prompt_text = "[E] Tap Resin"
+resin_overlay = ExtResource("53_013ji")
+
+[node name="ResinTree06" parent="MapAreas/Resin" unique_id=1218315718 instance=ExtResource("15_m5tih")]
+position = Vector2(2220, 710)
+tree_textures = Array[Texture2D]([ExtResource("44_acc2v")])
+tree_scale = 0.68
+hits_required = 2
+prompt_text = "[E] Tap Resin"
+resin_overlay = ExtResource("45_rh2o0")
+
+[node name="ResinTree07" parent="MapAreas/Resin" unique_id=1818304440 instance=ExtResource("15_m5tih")]
+position = Vector2(2630, 790)
+tree_textures = Array[Texture2D]([ExtResource("46_hglkh")])
+tree_scale = 0.76
+hits_required = 2
+prompt_text = "[E] Tap Resin"
+resin_overlay = ExtResource("47_ef5yl")
+
+[node name="ResinTree08" parent="MapAreas/Resin" unique_id=1085982253 instance=ExtResource("15_m5tih")]
+position = Vector2(3220, 650)
+tree_textures = Array[Texture2D]([ExtResource("48_rjc6e")])
+tree_scale = 0.68
+hits_required = 2
+prompt_text = "[E] Tap Resin"
+resin_overlay = ExtResource("49_d3bp1")
+
+[node name="ResinTree09" parent="MapAreas/Resin" unique_id=656403472 instance=ExtResource("15_m5tih")]
+position = Vector2(3130, 1350)
+tree_textures = Array[Texture2D]([ExtResource("50_6ur1i")])
+tree_scale = 0.76
+hits_required = 2
+prompt_text = "[E] Tap Resin"
+resin_overlay = ExtResource("51_a45pp")
+
+[node name="ResinTree10" parent="MapAreas/Resin" unique_id=772614549 instance=ExtResource("15_m5tih")]
+position = Vector2(2770, 1570)
+tree_textures = Array[Texture2D]([ExtResource("52_481v6")])
+tree_scale = 0.68
+hits_required = 2
+prompt_text = "[E] Tap Resin"
+resin_overlay = ExtResource("53_013ji")
+
+[node name="ResinTree11" parent="MapAreas/Resin" unique_id=638863096 instance=ExtResource("15_m5tih")]
+position = Vector2(2300, 1660)
+tree_textures = Array[Texture2D]([ExtResource("44_acc2v")])
+tree_scale = 0.76
+hits_required = 2
+prompt_text = "[E] Tap Resin"
+resin_overlay = ExtResource("45_rh2o0")
+
+[node name="ResinTree12" parent="MapAreas/Resin" unique_id=727682219 instance=ExtResource("15_m5tih")]
+position = Vector2(3430, 1530)
+tree_textures = Array[Texture2D]([ExtResource("46_hglkh")])
+tree_scale = 0.68
+hits_required = 2
+prompt_text = "[E] Tap Resin"
+resin_overlay = ExtResource("47_ef5yl")
 
 [node name="Forest4" type="Node2D" parent="MapAreas" unique_id=1576630931 groups=["map_areas"]]
 position = Vector2(-3840, -2160)
@@ -7816,6 +7947,18 @@ scale = Vector2(0.85181415, 0.85181415)
 texture = ExtResource("45_p8nbv")
 offset = Vector2(0, -156)
 
+[node name="ForestMushroom1" parent="MapAreas/Forest4" unique_id=1774535947 instance=ExtResource("41_ao5h1")]
+z_index = 100
+position = Vector2(1460, 840)
+item_id = &"forest_mushroom"
+display_quantity = false
+
+[node name="ForestMushroom2" parent="MapAreas/Forest4" unique_id=2117933785 instance=ExtResource("41_ao5h1")]
+z_index = 100
+position = Vector2(2260, 1290)
+item_id = &"forest_mushroom"
+display_quantity = false
+
 [node name="Bridge" type="Node2D" parent="MapAreas" unique_id=2145541727 groups=["map_areas"]]
 position = Vector2(0, 4320)
 script = ExtResource("1_area")
@@ -7860,6 +8003,42 @@ tile_set = ExtResource("3_tiles")
 z_index = 10
 script = ExtResource("4_guides")
 
+[node name="HealingFlower1" parent="MapAreas/Flower" unique_id=2130120555 instance=ExtResource("41_ao5h1")]
+z_index = 100
+position = Vector2(680, 780)
+item_id = &"flower"
+display_quantity = false
+
+[node name="HealingFlower2" parent="MapAreas/Flower" unique_id=1567887310 instance=ExtResource("41_ao5h1")]
+z_index = 100
+position = Vector2(1510, 720)
+item_id = &"flower"
+display_quantity = false
+
+[node name="HealingFlower3" parent="MapAreas/Flower" unique_id=340243033 instance=ExtResource("41_ao5h1")]
+z_index = 100
+position = Vector2(2230, 1330)
+item_id = &"flower"
+display_quantity = false
+
+[node name="HealingFlower4" parent="MapAreas/Flower" unique_id=684302572 instance=ExtResource("41_ao5h1")]
+z_index = 100
+position = Vector2(3060, 1490)
+item_id = &"flower"
+display_quantity = false
+
+[node name="HealingFlower5" parent="MapAreas/Flower" unique_id=809195113 instance=ExtResource("41_ao5h1")]
+z_index = 100
+position = Vector2(2870, 720)
+item_id = &"flower"
+display_quantity = false
+
+[node name="HealingFlower6" parent="MapAreas/Flower" unique_id=1886458014 instance=ExtResource("41_ao5h1")]
+z_index = 100
+position = Vector2(970, 1460)
+item_id = &"flower"
+display_quantity = false
+
 [node name="Flower2" type="Node2D" parent="MapAreas" unique_id=1234828215 groups=["map_areas"]]
 position = Vector2(3840, 6480)
 script = ExtResource("1_area")
@@ -7881,6 +8060,30 @@ tile_set = ExtResource("3_tiles")
 [node name="PathGuides" type="Node2D" parent="MapAreas/Flower2" unique_id=1726429414]
 z_index = 10
 script = ExtResource("4_guides")
+
+[node name="HealingFlower1" parent="MapAreas/Flower2" unique_id=2058372757 instance=ExtResource("41_ao5h1")]
+z_index = 100
+position = Vector2(950, 790)
+item_id = &"flower"
+display_quantity = false
+
+[node name="HealingFlower2" parent="MapAreas/Flower2" unique_id=507233467 instance=ExtResource("41_ao5h1")]
+z_index = 100
+position = Vector2(1550, 1510)
+item_id = &"flower"
+display_quantity = false
+
+[node name="HealingFlower3" parent="MapAreas/Flower2" unique_id=2072244822 instance=ExtResource("41_ao5h1")]
+z_index = 100
+position = Vector2(2720, 790)
+item_id = &"flower"
+display_quantity = false
+
+[node name="HealingFlower4" parent="MapAreas/Flower2" unique_id=378375712 instance=ExtResource("41_ao5h1")]
+z_index = 100
+position = Vector2(2980, 1310)
+item_id = &"flower"
+display_quantity = false
 
 [node name="Settlement1" type="Node2D" parent="MapAreas" unique_id=1269689560 groups=["map_areas"]]
 position = Vector2(7680, 5400)
@@ -7926,6 +8129,8 @@ script = ExtResource("4_guides")
 
 [node name="MainBoss" parent="MapAreas/Boss Cave" unique_id=1082814814 instance=ExtResource("48_uo6d2")]
 position = Vector2(5760, 5200)
+eye_damage = 20.0
+swipe_damage = 25.0
 
 [node name="Forest5" type="Node2D" parent="MapAreas" unique_id=1291190922 groups=["map_areas"]]
 position = Vector2(-11520, -2160)
@@ -9896,6 +10101,18 @@ scale = Vector2(0.75813985, 0.75813985)
 texture = ExtResource("47_o1hsi")
 offset = Vector2(0, -154)
 
+[node name="ForestMushroom1" parent="MapAreas/Forest5" unique_id=1653204392 instance=ExtResource("41_ao5h1")]
+z_index = 100
+position = Vector2(980, 1270)
+item_id = &"forest_mushroom"
+display_quantity = false
+
+[node name="ForestMushroom2" parent="MapAreas/Forest5" unique_id=1231676749 instance=ExtResource("41_ao5h1")]
+z_index = 100
+position = Vector2(2670, 850)
+item_id = &"forest_mushroom"
+display_quantity = false
+
 [node name="Start" type="Node2D" parent="MapAreas" unique_id=876413846 groups=["map_areas"]]
 position = Vector2(-11520, 0)
 script = ExtResource("1_area")
@@ -9961,6 +10178,90 @@ tile_set = ExtResource("3_tiles")
 z_index = 10
 script = ExtResource("4_guides")
 
+[node name="ClayDeposit01" parent="MapAreas/River" unique_id=1385109095 instance=ExtResource("57_xvvfh")]
+position = Vector2(480, 730)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit02" parent="MapAreas/River" unique_id=1395921679 instance=ExtResource("57_xvvfh")]
+position = Vector2(820, 590)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit03" parent="MapAreas/River" unique_id=916751069 instance=ExtResource("57_xvvfh")]
+position = Vector2(1140, 760)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit04" parent="MapAreas/River" unique_id=1814018227 instance=ExtResource("57_xvvfh")]
+position = Vector2(1430, 659)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit05" parent="MapAreas/River" unique_id=1732732639 instance=ExtResource("57_xvvfh")]
+position = Vector2(2300, 760)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit06" parent="MapAreas/River" unique_id=793556088 instance=ExtResource("57_xvvfh")]
+position = Vector2(2650, 610)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit07" parent="MapAreas/River" unique_id=812783597 instance=ExtResource("57_xvvfh")]
+position = Vector2(2990, 780)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit08" parent="MapAreas/River" unique_id=1233692467 instance=ExtResource("57_xvvfh")]
+position = Vector2(3370, 655)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit09" parent="MapAreas/River" unique_id=2036741308 instance=ExtResource("57_xvvfh")]
+position = Vector2(630, 1300)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit10" parent="MapAreas/River" unique_id=287570205 instance=ExtResource("57_xvvfh")]
+position = Vector2(1090, 1405)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit11" parent="MapAreas/River" unique_id=1219665766 instance=ExtResource("57_xvvfh")]
+position = Vector2(2490, 1470)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit12" parent="MapAreas/River" unique_id=1138901952 instance=ExtResource("57_xvvfh")]
+position = Vector2(3150, 1370)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
 [node name="River2" type="Node2D" parent="MapAreas" unique_id=779694237 groups=["map_areas"]]
 position = Vector2(-7680, 2160)
 script = ExtResource("1_area")
@@ -9981,6 +10282,90 @@ tile_set = ExtResource("3_tiles")
 [node name="PathGuides" type="Node2D" parent="MapAreas/River2" unique_id=1920417299]
 z_index = 10
 script = ExtResource("4_guides")
+
+[node name="ClayDeposit01" parent="MapAreas/River2" unique_id=1072868863 instance=ExtResource("57_xvvfh")]
+position = Vector2(405, 854)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit02" parent="MapAreas/River2" unique_id=752570296 instance=ExtResource("57_xvvfh")]
+position = Vector2(745, 714)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit03" parent="MapAreas/River2" unique_id=434158990 instance=ExtResource("57_xvvfh")]
+position = Vector2(1065, 884)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit04" parent="MapAreas/River2" unique_id=1524672779 instance=ExtResource("57_xvvfh")]
+position = Vector2(1355, 783)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit05" parent="MapAreas/River2" unique_id=477049974 instance=ExtResource("57_xvvfh")]
+position = Vector2(2225, 884)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit06" parent="MapAreas/River2" unique_id=1046797084 instance=ExtResource("57_xvvfh")]
+position = Vector2(2575, 734)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit07" parent="MapAreas/River2" unique_id=1624844108 instance=ExtResource("57_xvvfh")]
+position = Vector2(2915, 904)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit08" parent="MapAreas/River2" unique_id=483414957 instance=ExtResource("57_xvvfh")]
+position = Vector2(3295, 779)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit09" parent="MapAreas/River2" unique_id=627156749 instance=ExtResource("57_xvvfh")]
+position = Vector2(555, 1424)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit10" parent="MapAreas/River2" unique_id=530126452 instance=ExtResource("57_xvvfh")]
+position = Vector2(1015, 1529)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit11" parent="MapAreas/River2" unique_id=612774397 instance=ExtResource("57_xvvfh")]
+position = Vector2(2415, 1594)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit12" parent="MapAreas/River2" unique_id=1388100758 instance=ExtResource("57_xvvfh")]
+position = Vector2(3075, 1494)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
 
 [node name="Lake" type="Node2D" parent="MapAreas" unique_id=884911889 groups=["map_areas"]]
 position = Vector2(-3840, 2160)
@@ -10006,6 +10391,90 @@ tile_set = ExtResource("3_tiles")
 z_index = 10
 script = ExtResource("4_guides")
 
+[node name="ClayDeposit01" parent="MapAreas/Lake" unique_id=1025274969 instance=ExtResource("57_xvvfh")]
+position = Vector2(2970, 730)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit02" parent="MapAreas/Lake" unique_id=88059547 instance=ExtResource("57_xvvfh")]
+position = Vector2(3310, 590)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit03" parent="MapAreas/Lake" unique_id=1788746787 instance=ExtResource("57_xvvfh")]
+position = Vector2(3630, 760)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit04" parent="MapAreas/Lake" unique_id=257147498 instance=ExtResource("57_xvvfh")]
+position = Vector2(3920, 659)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit05" parent="MapAreas/Lake" unique_id=150878315 instance=ExtResource("57_xvvfh")]
+position = Vector2(4790, 760)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit06" parent="MapAreas/Lake" unique_id=1120627104 instance=ExtResource("57_xvvfh")]
+position = Vector2(5140, 610)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit07" parent="MapAreas/Lake" unique_id=1938611839 instance=ExtResource("57_xvvfh")]
+position = Vector2(5480, 780)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit08" parent="MapAreas/Lake" unique_id=1054370035 instance=ExtResource("57_xvvfh")]
+position = Vector2(5860, 655)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit09" parent="MapAreas/Lake" unique_id=1641908035 instance=ExtResource("57_xvvfh")]
+position = Vector2(3120, 1300)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit10" parent="MapAreas/Lake" unique_id=184860226 instance=ExtResource("57_xvvfh")]
+position = Vector2(3580, 1405)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit11" parent="MapAreas/Lake" unique_id=126701385 instance=ExtResource("57_xvvfh")]
+position = Vector2(4980, 1470)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
+[node name="ClayDeposit12" parent="MapAreas/Lake" unique_id=373533147 instance=ExtResource("57_xvvfh")]
+position = Vector2(5640, 1370)
+hits_required = 1
+prompt_text = "[E] Dig Clay"
+yield_item_id = &"clay"
+deposit_tint = Color(0.9019608, 0.6431373, 0.5137255, 1)
+
 [node name="TransitionOverlay" type="CanvasLayer" parent="." unique_id=1070179766]
 layer = 10
 visible = false
@@ -10022,10 +10491,10 @@ color = Color(0, 0, 0, 1)
 
 [node name="ItemDatabase" type="Node" parent="." unique_id=310480571]
 script = ExtResource("7_qb0cc")
-definition_paths = Array[String](["res://gameplay/items/wood.tres", "res://gameplay/items/stone.tres", "res://gameplay/items/iron.tres"])
+definition_paths = Array[String](["res://gameplay/items/wood.tres", "res://gameplay/items/stone.tres", "res://gameplay/items/iron.tres", "res://gameplay/items/clay.tres", "res://gameplay/items/resin.tres", "res://gameplay/items/resin_light.tres", "res://gameplay/items/forest_mushroom.tres", "res://gameplay/items/flower.tres"])
 
 [node name="Player" parent="." unique_id=163405111 instance=ExtResource("11_qb0cc")]
-position = Vector2(1950, 1120)
+position = Vector2(317, 1136)
 
 [node name="DayNight" type="CanvasModulate" parent="." unique_id=241110692]
 script = ExtResource("50_1xpl3")

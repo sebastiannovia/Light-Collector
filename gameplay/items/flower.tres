@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://gameplay/item_definition.gd" id="1_item"]
+
+[ext_resource type="Texture2D" path="res://Assets/Plants/healing_flower.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = &"flower"
+display_name = "Healing Flower"
+description = "Right-click to restore up to 50 Health."
+max_stack_size = 20
+max_carry_quantity = 60
+world_color = Color(0.93, 0.44, 0.62, 1)
+icon = ExtResource("2_icon")
+restore_health = 50.0
