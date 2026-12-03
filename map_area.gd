@@ -119,17 +119,65 @@ const MAJOR_GRID_EVERY := 4
 var _snapping := false
 var _lit_path_cells: Dictionary[Vector2i, bool] = {}
 
+enum WaterSurface { DRY, SHORE, DEEP }
+
+
+func water_surface_at(world_point: Vector2) -> WaterSurface:
+	var surface := WaterSurface.DRY
+	for layer_path in [^"BridgeArt", ^"WorldArt", ^"GroundArt"]:
+		var layer := get_node_or_null(layer_path) as TileMapLayer
+		if not layer or not layer.enabled or not layer.visible or not layer.tile_set:
+			continue
+		var type_layer := layer.tile_set.get_custom_data_layer_by_name("tile_type")
+		if type_layer < 0:
+			continue
+		var local_point := layer.to_local(world_point)
+		var cell := layer.local_to_map(local_point)
+		var tile := layer.get_cell_tile_data(cell)
+		if not tile:
+			continue
+		var tile_type := str(tile.get_custom_data_by_layer_id(type_layer))
+		if tile_type.begins_with("bridge_"):
+			var offset := (local_point - layer.map_to_local(cell)) / Vector2(layer.tile_set.tile_size)
+			if _bridge_covers_point(tile_type, offset):
+				return WaterSurface.DRY
+		elif tile_type == "water":
+			surface = WaterSurface.DEEP
+		elif tile_type == "shore" and surface != WaterSurface.DEEP:
+			surface = WaterSurface.SHORE
+	return surface
+
+
+func _bridge_covers_point(tile_type: String, offset: Vector2) -> bool:
+	# The deck is narrower than its tile. Stairs cover only the painted end.
+	match tile_type:
+		"bridge_vertical":
+			return absf(offset.x) <= 0.24
+		"bridge_top":
+			return absf(offset.x) <= 0.24 and offset.y <= -0.08
+		"bridge_bottom":
+			return absf(offset.x) <= 0.24 and offset.y >= 0.13
+		"bridge_horizontal":
+			return absf(offset.y) <= 0.24
+		"bridge_left":
+			return absf(offset.y) <= 0.24 and offset.x <= -0.09
+		"bridge_right":
+			return absf(offset.y) <= 0.24 and offset.x >= 0.09
+	return false
+
+
 func is_path_tile(cell: Vector2i) -> bool:
 	var ground := get_node_or_null("GroundArt") as TileMapLayer
 	if not ground:
 		return false
 	if _is_path_on_layer(ground, cell):
 		return true
-	var overlay := get_node_or_null("WorldArt") as TileMapLayer
-	if not overlay:
-		return false
 	var center := ground.to_global(ground.map_to_local(cell))
-	return _is_path_on_layer(overlay, overlay.local_to_map(overlay.to_local(center)))
+	for layer_path in [^"WorldArt", ^"BridgeArt"]:
+		var overlay := get_node_or_null(layer_path) as TileMapLayer
+		if overlay and _is_path_on_layer(overlay, overlay.local_to_map(overlay.to_local(center))):
+			return true
+	return false
 
 
 func _is_path_on_layer(layer: TileMapLayer, cell: Vector2i) -> bool:

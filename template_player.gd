@@ -281,6 +281,7 @@ var _gather_hit := false
 var _hit_targets: Dictionary = {}
 var facing_direction := Vector2.DOWN
 var _walk_velocity := Vector2.ZERO
+var _shore_step_distance := 0.0
 var _movement_animation_direction := Vector2.DOWN
 var _move_press_order: Array[Vector2] = []
 var _pending_diagonal_facing := Vector2.ZERO
@@ -410,9 +411,10 @@ func _process(delta: float) -> void:
 		destination.y = current_area.global_position.y + current_area.area_size.y - 0.1
 
 	var previous_position := global_position
-	global_position = _resolve_tree_collisions(destination)
+	global_position = _resolve_ground_collisions(destination)
 	var motion := global_position - previous_position
 	_update_depth_order()
+	_update_shore_splash(motion)
 	_update_movement_animation(delta, movement, motion, dashing)
 	if dashing and motion.length_squared() > 0.01:
 		_dash_afterimage_elapsed += delta
@@ -502,12 +504,27 @@ func _spawn_movement_dust(heading: Vector2, kind: PLAYER_MOVEMENT_FX.Dust) -> vo
 	if not movement_dust_enabled or not current_area:
 		return
 	var feet := global_position + PLAYER_FEET_OFFSET - Vector2(0.0, 7.0)
+	if current_area.water_surface_at(global_position + PLAYER_FEET_OFFSET) == MapArea.WaterSurface.SHORE:
+		return
 	var dust_position := feet - heading * 12.0
 	var tint := Color("d8c295ee")
 	var ground := current_area.get_node_or_null("GroundArt") as TileMapLayer
 	if ground and current_area.is_path_tile(ground.local_to_map(ground.to_local(feet))):
 		tint = Color("ffdda5f7")
 	PLAYER_MOVEMENT_FX.dust(current_area, dust_position, heading, z_index - 2, tint, kind)
+
+func _update_shore_splash(motion: Vector2) -> void:
+	var feet := global_position + PLAYER_FEET_OFFSET
+	if current_area.water_surface_at(feet) != MapArea.WaterSurface.SHORE:
+		_shore_step_distance = 0.0
+		return
+	if motion.length_squared() <= 0.01:
+		return
+	if _shore_step_distance == 0.0 or _shore_step_distance + motion.length() >= 58.0:
+		PLAYER_MOVEMENT_FX.splash(current_area, feet, motion.normalized(), z_index + 1)
+		_shore_step_distance = 0.01
+	else:
+		_shore_step_distance += motion.length()
 
 func _physics_process(delta: float) -> void:
 	if is_attacking:
@@ -526,13 +543,13 @@ func _update_depth_order() -> void:
 		sort_y -= area.global_position.y
 	z_index = clampi(roundi(sort_y / 8.0), 1, 256)
 
-func _resolve_tree_collisions(destination: Vector2) -> Vector2:
-	if not _tree_blocks_motion(global_position, destination):
+func _resolve_ground_collisions(destination: Vector2) -> Vector2:
+	if not _ground_blocks_motion(global_position, destination):
 		return destination
 	var horizontal_step := Vector2(destination.x, global_position.y)
 	var vertical_step := Vector2(global_position.x, destination.y)
-	var horizontal_blocked := _tree_blocks_motion(global_position, horizontal_step)
-	var vertical_blocked := _tree_blocks_motion(global_position, vertical_step)
+	var horizontal_blocked := _ground_blocks_motion(global_position, horizontal_step)
+	var vertical_blocked := _ground_blocks_motion(global_position, vertical_step)
 	if not horizontal_blocked and not vertical_blocked:
 		return horizontal_step if absf(destination.x - global_position.x) >= absf(destination.y - global_position.y) else vertical_step
 	if not horizontal_blocked:
@@ -541,9 +558,14 @@ func _resolve_tree_collisions(destination: Vector2) -> Vector2:
 		return vertical_step
 	return global_position
 
-func _tree_blocks_motion(from_position: Vector2, to_position: Vector2) -> bool:
+func _ground_blocks_motion(from_position: Vector2, to_position: Vector2) -> bool:
 	var feet_from := from_position + PLAYER_FEET_OFFSET
 	var feet_to := to_position + PLAYER_FEET_OFFSET
+	var samples := ceili(feet_from.distance_to(feet_to) / 8.0)
+	for step in range(1, samples + 1):
+		var point := feet_from.lerp(feet_to, float(step) / samples)
+		if current_area.water_surface_at(point) == MapArea.WaterSurface.DEEP:
+			return true
 	for tree in get_tree().get_nodes_in_group("solid_tree_obstacles"):
 		if tree.has_method("blocks_player_motion") and tree.call("blocks_player_motion", feet_from, feet_to, tree_collision_radius):
 			return true
@@ -943,7 +965,10 @@ func _neighbor_for_exit(area: MapArea, direction: String, crossing_point: Vector
 		for neighbor_center in neighbor_centers:
 			if not is_equal_approx(own_center, neighbor_center):
 				continue
-			if absf(crossing_coordinate - neighbor_center) <= neighbor.path_width * 0.5:
+			if absf(crossing_coordinate - neighbor_center) > neighbor.path_width * 0.5:
+				continue
+			var entry_feet := _entry_position(neighbor, direction, crossing_point) + PLAYER_FEET_OFFSET
+			if not _ground_blocks_motion(global_position, crossing_point) and neighbor.water_surface_at(entry_feet) != MapArea.WaterSurface.DEEP:
 				return neighbor
 	return null
 
@@ -1261,7 +1286,7 @@ func _is_gather_leg_clear(from: Vector2, to: Vector2) -> bool:
 	var previous := from
 	for index in range(1, samples + 1):
 		var next := from.lerp(to, float(index) / float(samples))
-		if _tree_blocks_motion(previous, next):
+		if _ground_blocks_motion(previous, next):
 			return false
 		previous = next
 	return true
@@ -1275,9 +1300,10 @@ func _advance_gather_action(delta: float) -> void:
 		var previous := global_position
 		var waypoint := _gather_waypoints[0]
 		var step := previous.move_toward(waypoint, GATHER_WALK_SPEED * delta)
-		global_position = _resolve_tree_collisions(step)
+		global_position = _resolve_ground_collisions(step)
 		var motion := global_position - previous
 		_update_depth_order()
+		_update_shore_splash(motion)
 		if global_position.distance_squared_to(waypoint) <= 0.04:
 			_gather_waypoints.pop_front()
 			if _gather_waypoints.is_empty():

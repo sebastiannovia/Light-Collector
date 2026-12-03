@@ -8,11 +8,23 @@
 [ext_resource type="Texture2D" uid="uid://bd1pe8r11k4xp" path="res://Tiles/Atlases/forest_walls_sides.png" id="4_wa5g2"]
 [ext_resource type="Texture2D" uid="uid://ca4epxpo8rvx0" path="res://Tiles/Atlases/forest_walls_bottom.png" id="5_0aqnp"]
 [ext_resource type="Texture2D" uid="uid://cin456qtrq0hf" path="res://Tiles/Paths/path_crossing_upanddown.png" id="5_l8axx"]
+[ext_resource type="Texture2D" uid="uid://112lxss8omsr" path="res://Tiles/Paths/path_downtoleft.png" id="6_2n7mt"]
 [ext_resource type="Texture2D" uid="uid://j24papdb6slu" path="res://Tiles/Atlases/forest_paths.png" id="6_emvd7"]
 [ext_resource type="Texture2D" uid="uid://8ff6mlo0c02x" path="res://Tiles/Forest corners/forest_edge_corner_leftbottom.png" id="7_42yu0"]
+[ext_resource type="Texture2D" uid="uid://di8clp4se32cu" path="res://Tiles/Paths/path_downtoright.png" id="7_uthof"]
 [ext_resource type="Texture2D" uid="uid://c4saup715gsga" path="res://Tiles/Forest corners/forest_edge_corner_lefttop.png" id="8_tubx6"]
+[ext_resource type="Texture2D" uid="uid://dljka4mkq352y" path="res://Tiles/Paths/path_lefttotop.png" id="8_ysf61"]
 [ext_resource type="Texture2D" uid="uid://dcux6hhqa3s6o" path="res://Tiles/Forest corners/forest_edge_corner_rightbottom.png" id="9_8g6vd"]
+[ext_resource type="Texture2D" uid="uid://bpu44miidlon0" path="res://Tiles/Paths/path_righttoup.png" id="9_x2mjf"]
 [ext_resource type="Texture2D" uid="uid://s7g0q8k1evl8" path="res://Tiles/Forest corners/forest_edge_corner_righttop.png" id="10_apq5k"]
+[ext_resource type="Texture2D" uid="uid://ba5211eyhmlsl" path="res://Tiles/Paths/path_up_t.png" id="10_r8dvl"]
+[ext_resource type="Texture2D" uid="uid://cxkcusa7pmv7j" path="res://Tiles/Bridges/bridge_01.png" id="11_a2cqr"]
+[ext_resource type="Texture2D" uid="uid://cm11kaqenykhe" path="res://Tiles/Bridges/bridge_hole.png" id="12_eebgh"]
+[ext_resource type="Texture2D" uid="uid://dvmwcq6sq1ua0" path="res://Tiles/Bridges/bridge_stairs_top.png" id="14_bxkym"]
+[ext_resource type="Texture2D" uid="uid://dmbckq0mongnw" path="res://Tiles/Bridges/bridge_stairs_bottom.png" id="15_lcojp"]
+[ext_resource type="Texture2D" uid="uid://g6omvd1a7yec" path="res://Tiles/Bridges/river_bridge_01.png" id="16_om0rg"]
+[ext_resource type="Texture2D" uid="uid://bw2uh5wwsbwd1" path="res://Tiles/Bridges/river_bridge_leftside_steps.png" id="17_geyuw"]
+[ext_resource type="Texture2D" uid="uid://b4utcwq8awcjk" path="res://Tiles/Bridges/river_bridge_rightside_steps.png" id="18_lx4jg"]
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_nycyh"]
 tile_data = PackedInt32Array(0, 7, 0, 65536, 131075, 0, 131072, 65539, 0, 196608, 3, 0, 327680, 196611, 0, 393216, 131075, 0, 458752, 65539, 0, 524288, 6, 0, 1, 65538, 0, 524289, 65540, 1, 2, 131074, 0, 524290, 65540, 0, 3, 2, 1, 524291, 131076, 0, 4, 65538, 0, 524292, 4, 0, 5, 131074, 1, 524293, 131076, 0, 6, 2, 0, 524294, 4, 0, 7, 65538, 1, 524295, 4, 1, 8, 131074, 1, 524296, 65540, 0, 9, 2, 1, 524297, 131076, 0, 10, 65538, 0, 524298, 4, 0, 11, 131074, 0, 524299, 65540, 0, 12, 2, 0, 524300, 131076, 1, 13, 65538, 0, 524301, 131076, 1, 14, 9, 0, 65550, 131075, 1, 131086, 65539, 1, 196622, 3, 1, 327694, 196611, 1, 393230, 131075, 1, 458766, 65539, 1, 524302, 8, 0)
@@ -83,6 +95,48 @@ texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
 0:0/0/custom_data_1 = "path"
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_xd36e"]
+texture = ExtResource("6_2n7mt")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_1 = "path"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_gda0o"]
+texture = ExtResource("7_uthof")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_1 = "path"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_a2cqr"]
+texture = ExtResource("8_ysf61")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_1 = "path"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_eebgh"]
+texture = ExtResource("9_x2mjf")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_1 = "path"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_bxkym"]
+texture = ExtResource("10_r8dvl")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_1 = "path"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ehrla"]
+texture = ExtResource("11_a2cqr")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_1 = "bridge_vertical"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_8dles"]
+texture = ExtResource("12_eebgh")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_1 = "bridge_broken"
+
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_42yu0"]
 texture = ExtResource("3_kucjf")
 texture_region_size = Vector2i(256, 256)
@@ -92,6 +146,36 @@ texture_region_size = Vector2i(256, 256)
 0:1/0 = 0
 1:1/0 = 0
 2:1/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2ttq5"]
+texture = ExtResource("14_bxkym")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_1 = "bridge_top"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_koxdt"]
+texture = ExtResource("15_lcojp")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_1 = "bridge_bottom"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ncq3g"]
+texture = ExtResource("16_om0rg")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_1 = "bridge_horizontal"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_do631"]
+texture = ExtResource("17_geyuw")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_1 = "bridge_left"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_di48b"]
+texture = ExtResource("18_lx4jg")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_1 = "bridge_right"
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_tubx6"]
 texture = ExtResource("4_wa5g2")
@@ -161,4 +245,16 @@ sources/9 = SubResource("TileSetAtlasSource_2n7mt")
 sources/10 = SubResource("TileSetAtlasSource_uthof")
 sources/11 = SubResource("TileSetAtlasSource_ysf61")
 sources/12 = SubResource("TileSetAtlasSource_x2mjf")
+sources/13 = SubResource("TileSetAtlasSource_xd36e")
+sources/14 = SubResource("TileSetAtlasSource_gda0o")
+sources/15 = SubResource("TileSetAtlasSource_a2cqr")
+sources/16 = SubResource("TileSetAtlasSource_eebgh")
+sources/17 = SubResource("TileSetAtlasSource_bxkym")
+sources/18 = SubResource("TileSetAtlasSource_ehrla")
+sources/19 = SubResource("TileSetAtlasSource_8dles")
+sources/20 = SubResource("TileSetAtlasSource_2ttq5")
+sources/21 = SubResource("TileSetAtlasSource_koxdt")
+sources/22 = SubResource("TileSetAtlasSource_ncq3g")
+sources/23 = SubResource("TileSetAtlasSource_do631")
+sources/24 = SubResource("TileSetAtlasSource_di48b")
 pattern_0 = SubResource("TileMapPattern_nycyh")

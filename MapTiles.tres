@@ -3,7 +3,24 @@
 [ext_resource type="Texture2D" uid="uid://xle82014ubon" path="res://placeholder_tiles.svg" id="1_placeholder"]
 [ext_resource type="Texture2D" uid="uid://drrof36otc1kf" path="res://Tiles/Paths/path_crossing.png" id="2_gqhy7"]
 [ext_resource type="Texture2D" uid="uid://dum05gbaf3lve" path="res://Tiles/Paths/path_crossing_sideways.png" id="3_i8ie5"]
+[ext_resource type="Texture2D" uid="uid://dljka4mkq352y" path="res://Tiles/Paths/path_lefttotop.png" id="3_oqlix"]
+[ext_resource type="Texture2D" uid="uid://bpu44miidlon0" path="res://Tiles/Paths/path_righttoup.png" id="4_bd65a"]
 [ext_resource type="Texture2D" uid="uid://cin456qtrq0hf" path="res://Tiles/Paths/path_crossing_upanddown.png" id="4_p3s4v"]
+[ext_resource type="Texture2D" uid="uid://ba5211eyhmlsl" path="res://Tiles/Paths/path_up_t.png" id="5_0niep"]
+[ext_resource type="Texture2D" uid="uid://dqmu3ey3psrbj" path="res://Tiles/Atlases/water_animated_atlas.png" id="5_4nc2k"]
+[ext_resource type="Texture2D" uid="uid://bbhv8mchs13um" path="res://Tiles/Atlases/river_edges_animated_atlas.png" id="6_axxkj"]
+[ext_resource type="Texture2D" uid="uid://cxkcusa7pmv7j" path="res://Tiles/Bridges/bridge_01.png" id="6_rlcef"]
+[ext_resource type="Texture2D" uid="uid://cm11kaqenykhe" path="res://Tiles/Bridges/bridge_hole.png" id="7_2pmma"]
+[ext_resource type="Texture2D" uid="uid://cv02f467qe7cc" path="res://Tiles/Atlases/river_corners_animated_atlas.png" id="7_to6um"]
+[ext_resource type="Texture2D" uid="uid://bnbkxjby13fs7" path="res://Tiles/Forest Tiles/forest_atlas.png" id="8_axxkj"]
+[ext_resource type="Texture2D" uid="uid://dvmwcq6sq1ua0" path="res://Tiles/Bridges/bridge_stairs_top.png" id="8_hwi52"]
+[ext_resource type="Texture2D" uid="uid://dmbckq0mongnw" path="res://Tiles/Bridges/bridge_stairs_bottom.png" id="9_iveaa"]
+[ext_resource type="Texture2D" uid="uid://g6omvd1a7yec" path="res://Tiles/Bridges/river_bridge_01.png" id="10_e1tsf"]
+[ext_resource type="Texture2D" uid="uid://bw2uh5wwsbwd1" path="res://Tiles/Bridges/river_bridge_leftside_steps.png" id="11_f3b0u"]
+[ext_resource type="Texture2D" uid="uid://b4utcwq8awcjk" path="res://Tiles/Bridges/river_bridge_rightside_steps.png" id="12_cpy1x"]
+[ext_resource type="Texture2D" uid="uid://112lxss8omsr" path="res://Tiles/Paths/path_downtoleft.png" id="12_fkhsd"]
+[ext_resource type="Texture2D" uid="uid://di8clp4se32cu" path="res://Tiles/Paths/path_downtoright.png" id="13_yvh51"]
+[ext_resource type="Texture2D" uid="uid://cl621ynlwhx1x" path="res://Tiles/Atlases/river_upper_corners_animated_atlas.png" id="14_2pmma"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_placeholder"]
 texture = ExtResource("1_placeholder")
@@ -31,14 +48,487 @@ texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
 0:0/0/custom_data_0 = "path"
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ccbp3"]
+texture = ExtResource("3_oqlix")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_0 = "path"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_l578y"]
+texture = ExtResource("4_bd65a")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_0 = "path"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_rlcef"]
+texture = ExtResource("5_0niep")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_0 = "path"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_nki75"]
+texture = ExtResource("6_rlcef")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_0 = "bridge_vertical"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_cdv03"]
+texture = ExtResource("7_2pmma")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_0 = "bridge_broken"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_x6x8c"]
+texture = ExtResource("8_hwi52")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_0 = "bridge_top"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_7e6ob"]
+texture = ExtResource("9_iveaa")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_0 = "bridge_bottom"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_s4lwa"]
+texture = ExtResource("10_e1tsf")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_0 = "bridge_horizontal"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_7xmf2"]
+texture = ExtResource("11_f3b0u")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_0 = "bridge_left"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ahiu0"]
+texture = ExtResource("12_cpy1x")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_0 = "bridge_right"
+
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_axxkj"]
 texture = ExtResource("3_i8ie5")
 texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
 0:0/0/custom_data_0 = "path"
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_iveaa"]
+texture = ExtResource("14_2pmma")
+texture_region_size = Vector2i(256, 256)
+0:0/animation_columns = 22
+0:0/animation_frame_0/duration = 0.075
+0:0/animation_frame_1/duration = 0.075
+0:0/animation_frame_2/duration = 0.075
+0:0/animation_frame_3/duration = 0.075
+0:0/animation_frame_4/duration = 0.075
+0:0/animation_frame_5/duration = 0.075
+0:0/animation_frame_6/duration = 0.075
+0:0/animation_frame_7/duration = 0.075
+0:0/animation_frame_8/duration = 0.075
+0:0/animation_frame_9/duration = 0.075
+0:0/animation_frame_10/duration = 0.075
+0:0/animation_frame_11/duration = 0.075
+0:0/animation_frame_12/duration = 0.075
+0:0/animation_frame_13/duration = 0.075
+0:0/animation_frame_14/duration = 0.075
+0:0/animation_frame_15/duration = 0.075
+0:0/animation_frame_16/duration = 0.075
+0:0/animation_frame_17/duration = 0.075
+0:0/animation_frame_18/duration = 0.075
+0:0/animation_frame_19/duration = 0.075
+0:0/animation_frame_20/duration = 0.075
+0:0/animation_frame_21/duration = 0.075
+0:0/0 = 0
+0:0/0/custom_data_0 = "shore"
+0:1/animation_columns = 22
+0:1/animation_frame_0/duration = 0.075
+0:1/animation_frame_1/duration = 0.075
+0:1/animation_frame_2/duration = 0.075
+0:1/animation_frame_3/duration = 0.075
+0:1/animation_frame_4/duration = 0.075
+0:1/animation_frame_5/duration = 0.075
+0:1/animation_frame_6/duration = 0.075
+0:1/animation_frame_7/duration = 0.075
+0:1/animation_frame_8/duration = 0.075
+0:1/animation_frame_9/duration = 0.075
+0:1/animation_frame_10/duration = 0.075
+0:1/animation_frame_11/duration = 0.075
+0:1/animation_frame_12/duration = 0.075
+0:1/animation_frame_13/duration = 0.075
+0:1/animation_frame_14/duration = 0.075
+0:1/animation_frame_15/duration = 0.075
+0:1/animation_frame_16/duration = 0.075
+0:1/animation_frame_17/duration = 0.075
+0:1/animation_frame_18/duration = 0.075
+0:1/animation_frame_19/duration = 0.075
+0:1/animation_frame_20/duration = 0.075
+0:1/animation_frame_21/duration = 0.075
+0:1/0 = 0
+0:1/0/custom_data_0 = "shore"
+
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_to6um"]
 texture = ExtResource("4_p3s4v")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_0 = "path"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_27au1"]
+texture = ExtResource("5_4nc2k")
+texture_region_size = Vector2i(256, 256)
+0:0/animation_columns = 22
+0:0/animation_frame_0/duration = 0.075
+0:0/animation_frame_1/duration = 0.075
+0:0/animation_frame_2/duration = 0.075
+0:0/animation_frame_3/duration = 0.075
+0:0/animation_frame_4/duration = 0.075
+0:0/animation_frame_5/duration = 0.075
+0:0/animation_frame_6/duration = 0.075
+0:0/animation_frame_7/duration = 0.075
+0:0/animation_frame_8/duration = 0.075
+0:0/animation_frame_9/duration = 0.075
+0:0/animation_frame_10/duration = 0.075
+0:0/animation_frame_11/duration = 0.075
+0:0/animation_frame_12/duration = 0.075
+0:0/animation_frame_13/duration = 0.075
+0:0/animation_frame_14/duration = 0.075
+0:0/animation_frame_15/duration = 0.075
+0:0/animation_frame_16/duration = 0.075
+0:0/animation_frame_17/duration = 0.075
+0:0/animation_frame_18/duration = 0.075
+0:0/animation_frame_19/duration = 0.075
+0:0/animation_frame_20/duration = 0.075
+0:0/animation_frame_21/duration = 0.075
+0:0/0 = 0
+0:0/0/custom_data_0 = "water"
+0:1/animation_columns = 22
+0:1/animation_frame_0/duration = 0.075
+0:1/animation_frame_1/duration = 0.075
+0:1/animation_frame_2/duration = 0.075
+0:1/animation_frame_3/duration = 0.075
+0:1/animation_frame_4/duration = 0.075
+0:1/animation_frame_5/duration = 0.075
+0:1/animation_frame_6/duration = 0.075
+0:1/animation_frame_7/duration = 0.075
+0:1/animation_frame_8/duration = 0.075
+0:1/animation_frame_9/duration = 0.075
+0:1/animation_frame_10/duration = 0.075
+0:1/animation_frame_11/duration = 0.075
+0:1/animation_frame_12/duration = 0.075
+0:1/animation_frame_13/duration = 0.075
+0:1/animation_frame_14/duration = 0.075
+0:1/animation_frame_15/duration = 0.075
+0:1/animation_frame_16/duration = 0.075
+0:1/animation_frame_17/duration = 0.075
+0:1/animation_frame_18/duration = 0.075
+0:1/animation_frame_19/duration = 0.075
+0:1/animation_frame_20/duration = 0.075
+0:1/animation_frame_21/duration = 0.075
+0:1/animation_frame_22/duration = 0.075
+0:1/animation_frame_23/duration = 0.075
+0:1/animation_frame_24/duration = 0.075
+0:1/animation_frame_25/duration = 0.075
+0:1/animation_frame_26/duration = 0.075
+0:1/animation_frame_27/duration = 0.075
+0:1/animation_frame_28/duration = 0.075
+0:1/animation_frame_29/duration = 0.075
+0:1/animation_frame_30/duration = 0.075
+0:1/animation_frame_31/duration = 0.075
+0:1/animation_frame_32/duration = 0.075
+0:1/animation_frame_33/duration = 0.075
+0:1/animation_frame_34/duration = 0.075
+0:1/animation_frame_35/duration = 0.075
+0:1/animation_frame_36/duration = 0.075
+0:1/animation_frame_37/duration = 0.075
+0:1/animation_frame_38/duration = 0.075
+0:1/animation_frame_39/duration = 0.075
+0:1/animation_frame_40/duration = 0.075
+0:1/animation_frame_41/duration = 0.075
+0:1/animation_frame_42/duration = 0.075
+0:1/animation_frame_43/duration = 0.075
+0:1/0 = 0
+0:1/0/custom_data_0 = "shore"
+0:3/animation_columns = 22
+0:3/animation_frame_0/duration = 0.075
+0:3/animation_frame_1/duration = 0.075
+0:3/animation_frame_2/duration = 0.075
+0:3/animation_frame_3/duration = 0.075
+0:3/animation_frame_4/duration = 0.075
+0:3/animation_frame_5/duration = 0.075
+0:3/animation_frame_6/duration = 0.075
+0:3/animation_frame_7/duration = 0.075
+0:3/animation_frame_8/duration = 0.075
+0:3/animation_frame_9/duration = 0.075
+0:3/animation_frame_10/duration = 0.075
+0:3/animation_frame_11/duration = 0.075
+0:3/animation_frame_12/duration = 0.075
+0:3/animation_frame_13/duration = 0.075
+0:3/animation_frame_14/duration = 0.075
+0:3/animation_frame_15/duration = 0.075
+0:3/animation_frame_16/duration = 0.075
+0:3/animation_frame_17/duration = 0.075
+0:3/animation_frame_18/duration = 0.075
+0:3/animation_frame_19/duration = 0.075
+0:3/animation_frame_20/duration = 0.075
+0:3/animation_frame_21/duration = 0.075
+0:3/animation_frame_22/duration = 0.075
+0:3/animation_frame_23/duration = 0.075
+0:3/animation_frame_24/duration = 0.075
+0:3/animation_frame_25/duration = 0.075
+0:3/animation_frame_26/duration = 0.075
+0:3/animation_frame_27/duration = 0.075
+0:3/animation_frame_28/duration = 0.075
+0:3/animation_frame_29/duration = 0.075
+0:3/animation_frame_30/duration = 0.075
+0:3/animation_frame_31/duration = 0.075
+0:3/animation_frame_32/duration = 0.075
+0:3/animation_frame_33/duration = 0.075
+0:3/animation_frame_34/duration = 0.075
+0:3/animation_frame_35/duration = 0.075
+0:3/animation_frame_36/duration = 0.075
+0:3/animation_frame_37/duration = 0.075
+0:3/animation_frame_38/duration = 0.075
+0:3/animation_frame_39/duration = 0.075
+0:3/animation_frame_40/duration = 0.075
+0:3/animation_frame_41/duration = 0.075
+0:3/animation_frame_42/duration = 0.075
+0:3/animation_frame_43/duration = 0.075
+0:3/0 = 0
+0:3/0/custom_data_0 = "shore"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_adbt7"]
+texture = ExtResource("6_axxkj")
+texture_region_size = Vector2i(256, 256)
+0:0/animation_columns = 22
+0:0/animation_frame_0/duration = 0.075
+0:0/animation_frame_1/duration = 0.075
+0:0/animation_frame_2/duration = 0.075
+0:0/animation_frame_3/duration = 0.075
+0:0/animation_frame_4/duration = 0.075
+0:0/animation_frame_5/duration = 0.075
+0:0/animation_frame_6/duration = 0.075
+0:0/animation_frame_7/duration = 0.075
+0:0/animation_frame_8/duration = 0.075
+0:0/animation_frame_9/duration = 0.075
+0:0/animation_frame_10/duration = 0.075
+0:0/animation_frame_11/duration = 0.075
+0:0/animation_frame_12/duration = 0.075
+0:0/animation_frame_13/duration = 0.075
+0:0/animation_frame_14/duration = 0.075
+0:0/animation_frame_15/duration = 0.075
+0:0/animation_frame_16/duration = 0.075
+0:0/animation_frame_17/duration = 0.075
+0:0/animation_frame_18/duration = 0.075
+0:0/animation_frame_19/duration = 0.075
+0:0/animation_frame_20/duration = 0.075
+0:0/animation_frame_21/duration = 0.075
+0:0/0 = 0
+0:0/0/custom_data_0 = "shore"
+0:1/animation_columns = 22
+0:1/animation_frame_0/duration = 0.075
+0:1/animation_frame_1/duration = 0.075
+0:1/animation_frame_2/duration = 0.075
+0:1/animation_frame_3/duration = 0.075
+0:1/animation_frame_4/duration = 0.075
+0:1/animation_frame_5/duration = 0.075
+0:1/animation_frame_6/duration = 0.075
+0:1/animation_frame_7/duration = 0.075
+0:1/animation_frame_8/duration = 0.075
+0:1/animation_frame_9/duration = 0.075
+0:1/animation_frame_10/duration = 0.075
+0:1/animation_frame_11/duration = 0.075
+0:1/animation_frame_12/duration = 0.075
+0:1/animation_frame_13/duration = 0.075
+0:1/animation_frame_14/duration = 0.075
+0:1/animation_frame_15/duration = 0.075
+0:1/animation_frame_16/duration = 0.075
+0:1/animation_frame_17/duration = 0.075
+0:1/animation_frame_18/duration = 0.075
+0:1/animation_frame_19/duration = 0.075
+0:1/animation_frame_20/duration = 0.075
+0:1/animation_frame_21/duration = 0.075
+0:1/0 = 0
+0:1/0/custom_data_0 = "shore"
+0:2/animation_columns = 22
+0:2/animation_frame_0/duration = 0.075
+0:2/animation_frame_1/duration = 0.075
+0:2/animation_frame_2/duration = 0.075
+0:2/animation_frame_3/duration = 0.075
+0:2/animation_frame_4/duration = 0.075
+0:2/animation_frame_5/duration = 0.075
+0:2/animation_frame_6/duration = 0.075
+0:2/animation_frame_7/duration = 0.075
+0:2/animation_frame_8/duration = 0.075
+0:2/animation_frame_9/duration = 0.075
+0:2/animation_frame_10/duration = 0.075
+0:2/animation_frame_11/duration = 0.075
+0:2/animation_frame_12/duration = 0.075
+0:2/animation_frame_13/duration = 0.075
+0:2/animation_frame_14/duration = 0.075
+0:2/animation_frame_15/duration = 0.075
+0:2/animation_frame_16/duration = 0.075
+0:2/animation_frame_17/duration = 0.075
+0:2/animation_frame_18/duration = 0.075
+0:2/animation_frame_19/duration = 0.075
+0:2/animation_frame_20/duration = 0.075
+0:2/animation_frame_21/duration = 0.075
+0:2/0 = 0
+0:2/0/custom_data_0 = "shore"
+0:3/animation_columns = 22
+0:3/animation_frame_0/duration = 0.075
+0:3/animation_frame_1/duration = 0.075
+0:3/animation_frame_2/duration = 0.075
+0:3/animation_frame_3/duration = 0.075
+0:3/animation_frame_4/duration = 0.075
+0:3/animation_frame_5/duration = 0.075
+0:3/animation_frame_6/duration = 0.075
+0:3/animation_frame_7/duration = 0.075
+0:3/animation_frame_8/duration = 0.075
+0:3/animation_frame_9/duration = 0.075
+0:3/animation_frame_10/duration = 0.075
+0:3/animation_frame_11/duration = 0.075
+0:3/animation_frame_12/duration = 0.075
+0:3/animation_frame_13/duration = 0.075
+0:3/animation_frame_14/duration = 0.075
+0:3/animation_frame_15/duration = 0.075
+0:3/animation_frame_16/duration = 0.075
+0:3/animation_frame_17/duration = 0.075
+0:3/animation_frame_18/duration = 0.075
+0:3/animation_frame_19/duration = 0.075
+0:3/animation_frame_20/duration = 0.075
+0:3/animation_frame_21/duration = 0.075
+0:3/0 = 0
+0:3/0/custom_data_0 = "shore"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_imhp7"]
+texture = ExtResource("7_to6um")
+texture_region_size = Vector2i(256, 256)
+0:0/animation_columns = 22
+0:0/animation_frame_0/duration = 0.075
+0:0/animation_frame_1/duration = 0.075
+0:0/animation_frame_2/duration = 0.075
+0:0/animation_frame_3/duration = 0.075
+0:0/animation_frame_4/duration = 0.075
+0:0/animation_frame_5/duration = 0.075
+0:0/animation_frame_6/duration = 0.075
+0:0/animation_frame_7/duration = 0.075
+0:0/animation_frame_8/duration = 0.075
+0:0/animation_frame_9/duration = 0.075
+0:0/animation_frame_10/duration = 0.075
+0:0/animation_frame_11/duration = 0.075
+0:0/animation_frame_12/duration = 0.075
+0:0/animation_frame_13/duration = 0.075
+0:0/animation_frame_14/duration = 0.075
+0:0/animation_frame_15/duration = 0.075
+0:0/animation_frame_16/duration = 0.075
+0:0/animation_frame_17/duration = 0.075
+0:0/animation_frame_18/duration = 0.075
+0:0/animation_frame_19/duration = 0.075
+0:0/animation_frame_20/duration = 0.075
+0:0/animation_frame_21/duration = 0.075
+0:0/0 = 0
+0:0/0/custom_data_0 = "shore"
+0:1/animation_columns = 22
+0:1/animation_frame_0/duration = 0.075
+0:1/animation_frame_1/duration = 0.075
+0:1/animation_frame_2/duration = 0.075
+0:1/animation_frame_3/duration = 0.075
+0:1/animation_frame_4/duration = 0.075
+0:1/animation_frame_5/duration = 0.075
+0:1/animation_frame_6/duration = 0.075
+0:1/animation_frame_7/duration = 0.075
+0:1/animation_frame_8/duration = 0.075
+0:1/animation_frame_9/duration = 0.075
+0:1/animation_frame_10/duration = 0.075
+0:1/animation_frame_11/duration = 0.075
+0:1/animation_frame_12/duration = 0.075
+0:1/animation_frame_13/duration = 0.075
+0:1/animation_frame_14/duration = 0.075
+0:1/animation_frame_15/duration = 0.075
+0:1/animation_frame_16/duration = 0.075
+0:1/animation_frame_17/duration = 0.075
+0:1/animation_frame_18/duration = 0.075
+0:1/animation_frame_19/duration = 0.075
+0:1/animation_frame_20/duration = 0.075
+0:1/animation_frame_21/duration = 0.075
+0:1/0 = 0
+0:1/0/custom_data_0 = "shore"
+0:2/animation_columns = 22
+0:2/animation_frame_0/duration = 0.075
+0:2/animation_frame_1/duration = 0.075
+0:2/animation_frame_2/duration = 0.075
+0:2/animation_frame_3/duration = 0.075
+0:2/animation_frame_4/duration = 0.075
+0:2/animation_frame_5/duration = 0.075
+0:2/animation_frame_6/duration = 0.075
+0:2/animation_frame_7/duration = 0.075
+0:2/animation_frame_8/duration = 0.075
+0:2/animation_frame_9/duration = 0.075
+0:2/animation_frame_10/duration = 0.075
+0:2/animation_frame_11/duration = 0.075
+0:2/animation_frame_12/duration = 0.075
+0:2/animation_frame_13/duration = 0.075
+0:2/animation_frame_14/duration = 0.075
+0:2/animation_frame_15/duration = 0.075
+0:2/animation_frame_16/duration = 0.075
+0:2/animation_frame_17/duration = 0.075
+0:2/animation_frame_18/duration = 0.075
+0:2/animation_frame_19/duration = 0.075
+0:2/animation_frame_20/duration = 0.075
+0:2/animation_frame_21/duration = 0.075
+0:2/0 = 0
+0:2/0/custom_data_0 = "shore"
+0:3/animation_columns = 22
+0:3/animation_frame_0/duration = 0.075
+0:3/animation_frame_1/duration = 0.075
+0:3/animation_frame_2/duration = 0.075
+0:3/animation_frame_3/duration = 0.075
+0:3/animation_frame_4/duration = 0.075
+0:3/animation_frame_5/duration = 0.075
+0:3/animation_frame_6/duration = 0.075
+0:3/animation_frame_7/duration = 0.075
+0:3/animation_frame_8/duration = 0.075
+0:3/animation_frame_9/duration = 0.075
+0:3/animation_frame_10/duration = 0.075
+0:3/animation_frame_11/duration = 0.075
+0:3/animation_frame_12/duration = 0.075
+0:3/animation_frame_13/duration = 0.075
+0:3/animation_frame_14/duration = 0.075
+0:3/animation_frame_15/duration = 0.075
+0:3/animation_frame_16/duration = 0.075
+0:3/animation_frame_17/duration = 0.075
+0:3/animation_frame_18/duration = 0.075
+0:3/animation_frame_19/duration = 0.075
+0:3/animation_frame_20/duration = 0.075
+0:3/animation_frame_21/duration = 0.075
+0:3/0 = 0
+0:3/0/custom_data_0 = "shore"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_oqlix"]
+texture = ExtResource("8_axxkj")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+3:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+3:2/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2pmma"]
+texture = ExtResource("12_fkhsd")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/custom_data_0 = "path"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_hwi52"]
+texture = ExtResource("13_yvh51")
 texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
 0:0/0/custom_data_0 = "path"
@@ -51,3 +541,20 @@ sources/0 = SubResource("TileSetAtlasSource_placeholder")
 sources/1 = SubResource("TileSetAtlasSource_4nc2k")
 sources/2 = SubResource("TileSetAtlasSource_axxkj")
 sources/3 = SubResource("TileSetAtlasSource_to6um")
+sources/4 = SubResource("TileSetAtlasSource_27au1")
+sources/5 = SubResource("TileSetAtlasSource_adbt7")
+sources/6 = SubResource("TileSetAtlasSource_imhp7")
+sources/7 = SubResource("TileSetAtlasSource_oqlix")
+sources/8 = SubResource("TileSetAtlasSource_2pmma")
+sources/9 = SubResource("TileSetAtlasSource_hwi52")
+sources/10 = SubResource("TileSetAtlasSource_ccbp3")
+sources/11 = SubResource("TileSetAtlasSource_l578y")
+sources/12 = SubResource("TileSetAtlasSource_rlcef")
+sources/13 = SubResource("TileSetAtlasSource_nki75")
+sources/14 = SubResource("TileSetAtlasSource_cdv03")
+sources/15 = SubResource("TileSetAtlasSource_x6x8c")
+sources/16 = SubResource("TileSetAtlasSource_7e6ob")
+sources/17 = SubResource("TileSetAtlasSource_s4lwa")
+sources/18 = SubResource("TileSetAtlasSource_7xmf2")
+sources/19 = SubResource("TileSetAtlasSource_ahiu0")
+sources/20 = SubResource("TileSetAtlasSource_iveaa")
