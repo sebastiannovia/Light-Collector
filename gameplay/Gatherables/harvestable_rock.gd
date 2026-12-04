@@ -12,6 +12,11 @@ signal mined(item_id: StringName, quantity: int)
 @export_range(32.0, 256.0, 1.0) var interaction_range := 176.0
 @export var prompt_text := "[E] Mine Rock"
 @export var yield_item_id: StringName = &"stone"
+@export var rock_texture: Texture2D:
+	set(value):
+		rock_texture = value
+		if is_node_ready():
+			_update_rock_art()
 @export var deposit_tint := Color.WHITE:
 	set(value):
 		deposit_tint = value
@@ -21,10 +26,17 @@ signal mined(item_id: StringName, quantity: int)
 var hit_count := 0
 var art_height := 0.0
 var _nearby_player := false
+var prompt_visible := true:
+	set(value):
+		prompt_visible = value
+		queue_redraw()
+
 var _depleted := false
 var _remaining_yield := 0
+var _rock_art: Sprite2D
 
 func _ready() -> void:
+	_update_rock_art()
 	_apply_deposit_tint()
 	if Engine.is_editor_hint():
 		queue_redraw()
@@ -33,6 +45,23 @@ func _ready() -> void:
 	hits_required = maxi(1, hits_required)
 	stone_quantity = maxi(1, stone_quantity)
 	_remaining_yield = stone_quantity
+	queue_redraw()
+
+func _update_rock_art() -> void:
+	# Keep existing deposits compatible with their scene art.
+	if not rock_texture and not _rock_art:
+		return
+	if not _rock_art:
+		_rock_art = Sprite2D.new()
+		add_child(_rock_art)
+	for child in get_children():
+		if child is Polygon2D or child is Line2D:
+			child.visible = not rock_texture
+	_rock_art.texture = rock_texture
+	_rock_art.modulate = deposit_tint
+	var opaque := HarvestableTree.get_used_texture_rect(rock_texture) if rock_texture else Rect2()
+	_rock_art.offset = rock_texture.get_size() * 0.5 - opaque.get_center() if rock_texture else Vector2.ZERO
+	art_height = opaque.size.y
 	queue_redraw()
 
 func _apply_deposit_tint() -> void:
@@ -108,7 +137,7 @@ func _player_inventory(player: Node) -> PlayerInventory:
 	return player.get_node_or_null("PlayerInventory") as PlayerInventory
 
 func _draw() -> void:
-	if not Engine.is_editor_hint() and not is_player_nearby():
+	if not prompt_visible or (not Engine.is_editor_hint() and not is_player_nearby()):
 		return
 	var prompt_y := -art_height * 0.5 - 12.0 if art_height > 0.0 else -49.0
 	var bar_y := art_height * 0.5 + 8.0 if art_height > 0.0 else 43.0

@@ -1,9 +1,10 @@
 extends Node2D
 
+const OPENING_TUTORIAL := preload("res://gameplay/opening_tutorial.gd")
 
-# Called when the node enters the scene tree for the first time.
+
 func _ready() -> void:
-	pass # Replace with function body.
-
-
-	
+	var tutorial := OPENING_TUTORIAL.new()
+	tutorial.name = "OpeningTutorial"
+	add_child(tutorial)
+	tutorial.setup($Player, $"MapAreas/Start", $"MapAreas/Main Base")

@@ -164,6 +164,10 @@ func get_feedback() -> String:
 func set_feedback(message: String) -> void:
 	_message = message
 
+func is_ui_visible() -> bool:
+	return is_instance_valid(_ui) and _ui.is_visible_in_tree()
+
+
 func toggle_ui(minimap: Control = null) -> void:
 	if not _ui:
 		_create_ui(minimap)
@@ -197,4 +201,3 @@ func _create_ui(minimap: Control) -> void:
 	_ui.visible = false
 	layer.add_child(_ui)
 	_ui.call("configure", self, minimap)
-

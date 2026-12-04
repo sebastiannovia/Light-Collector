@@ -1,5 +1,8 @@
 extends CharacterBody2D
 
+signal attack_finished
+signal defeated
+
 enum AttackPattern { SWIPE, LEAP, CHARGE }
 
 const WORLD_GLOW := preload("res://gameplay/world_glow.gd")
@@ -77,6 +80,8 @@ const ATTACK_PATH_STEP := 16.0
 @export var glow_color := Color("83f1de")
 @export_range(0.0, 1.5, 0.01) var glow_intensity := 0.46
 @export_range(0, 24, 1) var core_light_amount := 2
+var scripted_encounter := false
+var scripted_vulnerable := false
 
 var health := 0.0
 var is_alive := true
@@ -162,6 +167,9 @@ func _ready() -> void:
 	_glow = WORLD_GLOW.make_light(158.0, glow_color, glow_intensity)
 	sprite.add_child(_glow)
 	_update_depth_order()
+	if scripted_encounter:
+		_apply_active(true)
+		return
 	if showroom_preview:
 		_active = true
 		is_alive = true
@@ -332,6 +340,15 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _active:
 		return
+	if scripted_encounter:
+		if _attack_windup_left > 0.0:
+			_advance_windup(delta)
+		elif _attack_travel_left > 0.0:
+			_advance_attack_travel(delta)
+		elif _attack_recovery_left > 0.0:
+			_advance_attack_recovery(delta)
+
+		return
 	_attack_cooldown_left = maxf(0.0, _attack_cooldown_left - delta)
 	_glow_time += delta
 	_glow.energy = glow_intensity * (0.92 + 0.08 * sin(_glow_time * 3.0))
@@ -465,6 +482,19 @@ func _choose_roam_destination() -> void:
 
 func _random_roam_pause() -> float:
 	return _rng.randf_range(roaming_pause_min, maxf(roaming_pause_min, roaming_pause_max))
+
+
+func start_scripted_attack(player: Node2D) -> bool:
+	if not scripted_encounter or not _active or not is_alive:
+		return false
+	target = player
+	return _begin_attack(player.global_position - global_position)
+
+
+func lock_scripted_leap(point: Vector2) -> Vector2:
+	if scripted_encounter and attack_pattern == AttackPattern.LEAP and _attack_windup_left > 0.0:
+		_attack_destination = _clear_attack_path(_attack_origin, point)
+	return _attack_destination
 
 
 func _begin_attack(offset: Vector2) -> bool:
@@ -784,6 +814,7 @@ func _finish_attack() -> void:
 	_stop_movement_animation()
 	_attack_cooldown_left = attack_cooldown
 	_update_depth_order()
+	attack_finished.emit()
 
 
 func _clear_attack() -> void:
@@ -948,6 +979,8 @@ func _update_sprite_collision() -> void:
 func take_damage(damage: float, attacker_position: Vector2) -> void:
 	if showroom_preview or not _active or not is_alive or damage <= 0:
 		return
+	if scripted_encounter and not scripted_vulnerable:
+		return
 	_clear_attack()
 	health = maxf(0.0, health - damage)
 	_show_damage_feedback(damage)
@@ -1011,6 +1044,7 @@ func _play_damage_flash() -> void:
 func _die() -> void:
 	is_alive = false
 	_apply_active(false)
+	defeated.emit()
 	if core_light_amount <= 0:
 		return
 	var core := LIGHT_CORE.new()

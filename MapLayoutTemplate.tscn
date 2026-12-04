@@ -7,14 +7,24 @@
 [ext_resource type="PackedScene" uid="uid://cc2wru5ie6qxb" path="res://gameplay/construction/main_base_construction.tscn" id="4_mbyll"]
 [ext_resource type="TileSet" uid="uid://50a0mf1ud86" path="res://Tiles/Forest Tiles/ForestMapTiles.tres" id="4_o2kl1"]
 [ext_resource type="PackedScene" uid="uid://bfgn7nyp60v0" path="res://gameplay/crafting_bench.tscn" id="5_e444q"]
+[ext_resource type="PackedScene" uid="uid://boih35ylxd15h" path="res://gameplay/Gatherables/harvestable_rock.tscn" id="7_481v6"]
 [ext_resource type="Script" uid="uid://nqw440if4rn0" path="res://gameplay/item_database.gd" id="7_qb0cc"]
+[ext_resource type="Texture2D" uid="uid://bworwl4v8mcti" path="res://Assets/Rocks/rock_03.png" id="8_013ji"]
+[ext_resource type="Texture2D" uid="uid://bff5ohu35uoqa" path="res://Assets/Rocks/rock_04.png" id="9_xvvfh"]
+[ext_resource type="Texture2D" uid="uid://c2kj834lfbhjw" path="res://Assets/Rocks/rock_05.png" id="10_4x5pm"]
 [ext_resource type="TileSet" uid="uid://vtkncliqmu2k" path="res://Tiles/Atlases/AdditionalTiles.tres" id="11_ao5h1"]
 [ext_resource type="PackedScene" uid="uid://bqqj6cqav77ir" path="res://gameplay/Player/Player.tscn" id="11_qb0cc"]
+[ext_resource type="Texture2D" uid="uid://ce5kp7fk1g4na" path="res://Assets/Rocks/rock_06.png" id="11_strum"]
+[ext_resource type="Texture2D" uid="uid://cf4vi1q3shwyb" path="res://Assets/Rocks/rock_07.png" id="12_fukxq"]
 [ext_resource type="Script" uid="uid://di04kv5oky753" path="res://gameplay/Gatherables/catacomb_scenery_spawner.gd" id="12_j44rn"]
 [ext_resource type="TileSet" uid="uid://qxa2bk8ldu46" path="res://Tiles/Atlases/CatacombFloorTiles.tres" id="12_pw20k"]
+[ext_resource type="Texture2D" uid="uid://d58i5jqnrtwm" path="res://Assets/Rocks/rock_02.png" id="13_ib4yl"]
 [ext_resource type="TileSet" uid="uid://c4yiufebcgd83" path="res://Tiles/Atlases/CatacombWallTiles.tres" id="13_j44rn"]
+[ext_resource type="Texture2D" uid="uid://b43ucd5bldlbe" path="res://Assets/Rocks/rock_08.png" id="14_0dvws"]
 [ext_resource type="Script" uid="uid://dnb58koilhtat" path="res://gameplay/Gatherables/forest_scenery_spawner.gd" id="14_cjl5k"]
 [ext_resource type="PackedScene" uid="uid://li37js7hxtwx" path="res://gameplay/Gatherables/harvestable_tree.tscn" id="15_m5tih"]
+[ext_resource type="Texture2D" uid="uid://d2fyhdo21tkgn" path="res://Assets/Rocks/rock_09.png" id="15_p8nbv"]
+[ext_resource type="Texture2D" uid="uid://bs0vi8vrtdrgp" path="res://Assets/Rocks/rock_10.png" id="16_4ml28"]
 [ext_resource type="Texture2D" uid="uid://brm6lvig55csh" path="res://Assets/Trees/forest_talltree_01.png" id="17_uo6d2"]
 [ext_resource type="Texture2D" uid="uid://cpuio5t4uh5i1" path="res://Assets/Trees/forest_tree_04.png" id="18_pw20k"]
 [ext_resource type="Texture2D" uid="uid://bixddjcrwrqbi" path="res://Assets/Trees/forest_sprucetree_03.png" id="19_j44rn"]
@@ -102,6 +112,183 @@ position = Vector2(2360, 900)
 
 [node name="PlayerSpawn" type="Marker2D" parent="MapAreas/Main Base" unique_id=2063642552]
 position = Vector2(1920, 1570)
+
+[node name="GatheringGrove" type="Node2D" parent="MapAreas/Main Base" unique_id=1963851629]
+
+[node name="TrailTree" parent="MapAreas/Main Base/GatheringGrove" unique_id=762583996 instance=ExtResource("15_m5tih")]
+position = Vector2(930, 1470)
+hits_required = 2
+
+[node name="GroveTree01" parent="MapAreas/Main Base/GatheringGrove" unique_id=1999449787 instance=ExtResource("15_m5tih")]
+position = Vector2(360, 400)
+tree_scale = 0.78
+
+[node name="GroveTree02" parent="MapAreas/Main Base/GatheringGrove" unique_id=1058584048 instance=ExtResource("15_m5tih")]
+position = Vector2(650, 420)
+
+[node name="GroveTree03" parent="MapAreas/Main Base/GatheringGrove" unique_id=2060569804 instance=ExtResource("15_m5tih")]
+position = Vector2(875, 505)
+tree_scale = 0.87
+
+[node name="GroveTree04" parent="MapAreas/Main Base/GatheringGrove" unique_id=645893222 instance=ExtResource("15_m5tih")]
+position = Vector2(510, 615)
+tree_scale = 0.93
+
+[node name="GroveTree05" parent="MapAreas/Main Base/GatheringGrove" unique_id=1666832138 instance=ExtResource("15_m5tih")]
+position = Vector2(780, 710)
+tree_scale = 0.81
+
+[node name="GroveTree06" parent="MapAreas/Main Base/GatheringGrove" unique_id=857028887 instance=ExtResource("15_m5tih")]
+position = Vector2(330, 804)
+tree_scale = 0.78
+
+[node name="GroveTree07" parent="MapAreas/Main Base/GatheringGrove" unique_id=101373598 instance=ExtResource("15_m5tih")]
+position = Vector2(980, 850)
+
+[node name="GroveTree08" parent="MapAreas/Main Base/GatheringGrove" unique_id=1731091781 instance=ExtResource("15_m5tih")]
+position = Vector2(620, 900)
+tree_scale = 0.87
+
+[node name="GroveTree09" parent="MapAreas/Main Base/GatheringGrove" unique_id=215371739 instance=ExtResource("15_m5tih")]
+position = Vector2(323, 1502)
+tree_scale = 0.93
+
+[node name="GroveTree10" parent="MapAreas/Main Base/GatheringGrove" unique_id=76319708 instance=ExtResource("15_m5tih")]
+position = Vector2(589, 1550)
+tree_scale = 0.81
+
+[node name="GroveTree11" parent="MapAreas/Main Base/GatheringGrove" unique_id=1853903199 instance=ExtResource("15_m5tih")]
+position = Vector2(435, 1780)
+tree_scale = 0.78
+
+[node name="GroveTree12" parent="MapAreas/Main Base/GatheringGrove" unique_id=1199436531 instance=ExtResource("15_m5tih")]
+position = Vector2(735, 1780)
+
+[node name="GroveTree13" parent="MapAreas/Main Base/GatheringGrove" unique_id=1190689483 instance=ExtResource("15_m5tih")]
+position = Vector2(950, 1850)
+tree_scale = 0.87
+
+[node name="GroveTree14" parent="MapAreas/Main Base/GatheringGrove" unique_id=165866967 instance=ExtResource("15_m5tih")]
+position = Vector2(268, 1990)
+tree_scale = 0.93
+
+[node name="GroveTree15" parent="MapAreas/Main Base/GatheringGrove" unique_id=518198279 instance=ExtResource("15_m5tih")]
+position = Vector2(643, 2015)
+tree_scale = 0.81
+
+[node name="GroveTree16" parent="MapAreas/Main Base/GatheringGrove" unique_id=332601281 instance=ExtResource("15_m5tih")]
+position = Vector2(2900, 390)
+tree_scale = 0.78
+
+[node name="GroveTree17" parent="MapAreas/Main Base/GatheringGrove" unique_id=1815841127 instance=ExtResource("15_m5tih")]
+position = Vector2(3180, 445)
+
+[node name="GroveTree18" parent="MapAreas/Main Base/GatheringGrove" unique_id=1974296226 instance=ExtResource("15_m5tih")]
+position = Vector2(3450, 470)
+tree_scale = 0.87
+
+[node name="GroveTree19" parent="MapAreas/Main Base/GatheringGrove" unique_id=257280220 instance=ExtResource("15_m5tih")]
+position = Vector2(3050, 650)
+tree_scale = 0.93
+
+[node name="GroveTree20" parent="MapAreas/Main Base/GatheringGrove" unique_id=1990172196 instance=ExtResource("15_m5tih")]
+position = Vector2(3320, 745)
+tree_scale = 0.81
+
+[node name="GroveTree21" parent="MapAreas/Main Base/GatheringGrove" unique_id=1139770165 instance=ExtResource("15_m5tih")]
+position = Vector2(3600, 795)
+tree_scale = 0.78
+
+[node name="GroveTree22" parent="MapAreas/Main Base/GatheringGrove" unique_id=260855842 instance=ExtResource("15_m5tih")]
+position = Vector2(2910, 905)
+
+[node name="GroveTree23" parent="MapAreas/Main Base/GatheringGrove" unique_id=2114032099 instance=ExtResource("15_m5tih")]
+position = Vector2(3505, 1550)
+tree_scale = 0.87
+
+[node name="GroveTree24" parent="MapAreas/Main Base/GatheringGrove" unique_id=933587490 instance=ExtResource("15_m5tih")]
+position = Vector2(3210, 1490)
+tree_scale = 0.93
+
+[node name="GroveTree25" parent="MapAreas/Main Base/GatheringGrove" unique_id=563627340 instance=ExtResource("15_m5tih")]
+position = Vector2(2910, 1610)
+tree_scale = 0.81
+
+[node name="GroveTree26" parent="MapAreas/Main Base/GatheringGrove" unique_id=588905605 instance=ExtResource("15_m5tih")]
+position = Vector2(3400, 1770)
+tree_scale = 0.78
+
+[node name="GroveTree27" parent="MapAreas/Main Base/GatheringGrove" unique_id=122494984 instance=ExtResource("15_m5tih")]
+position = Vector2(3080, 1820)
+
+[node name="GroveTree28" parent="MapAreas/Main Base/GatheringGrove" unique_id=1871918244 instance=ExtResource("15_m5tih")]
+position = Vector2(3600, 1970)
+tree_scale = 0.87
+
+[node name="GroveTree29" parent="MapAreas/Main Base/GatheringGrove" unique_id=1889336966 instance=ExtResource("15_m5tih")]
+position = Vector2(2790, 1930)
+tree_scale = 0.93
+
+[node name="GroveTree30" parent="MapAreas/Main Base/GatheringGrove" unique_id=886707702 instance=ExtResource("15_m5tih")]
+position = Vector2(3290, 2020)
+tree_scale = 0.81
+
+[node name="StoneDeposits" type="Node2D" parent="MapAreas/Main Base" unique_id=629449088]
+
+[node name="TrailRock" parent="MapAreas/Main Base/StoneDeposits" unique_id=1196431943 instance=ExtResource("7_481v6")]
+z_index = 179
+z_as_relative = false
+position = Vector2(1250, 1435)
+hits_required = 2
+rock_texture = ExtResource("8_013ji")
+
+[node name="StoneDeposit1" parent="MapAreas/Main Base/StoneDeposits" unique_id=468677090 instance=ExtResource("7_481v6")]
+z_index = 64
+z_as_relative = false
+position = Vector2(710, 510)
+rock_texture = ExtResource("9_xvvfh")
+
+[node name="StoneDeposit2" parent="MapAreas/Main Base/StoneDeposits" unique_id=1496944589 instance=ExtResource("7_481v6")]
+z_index = 95
+z_as_relative = false
+position = Vector2(1190, 760)
+rock_texture = ExtResource("10_4x5pm")
+
+[node name="StoneDeposit3" parent="MapAreas/Main Base/StoneDeposits" unique_id=82314316 instance=ExtResource("7_481v6")]
+z_index = 207
+z_as_relative = false
+position = Vector2(555, 1658)
+rock_texture = ExtResource("11_strum")
+
+[node name="StoneDeposit4" parent="MapAreas/Main Base/StoneDeposits" unique_id=1657130983 instance=ExtResource("7_481v6")]
+z_index = 234
+z_as_relative = false
+position = Vector2(1105, 1870)
+rock_texture = ExtResource("12_fukxq")
+
+[node name="StoneDeposit5" parent="MapAreas/Main Base/StoneDeposits" unique_id=1781673582 instance=ExtResource("7_481v6")]
+z_index = 103
+z_as_relative = false
+position = Vector2(3140, 820)
+rock_texture = ExtResource("13_ib4yl")
+
+[node name="StoneDeposit6" parent="MapAreas/Main Base/StoneDeposits" unique_id=80870931 instance=ExtResource("7_481v6")]
+z_index = 186
+z_as_relative = false
+position = Vector2(2800, 1490)
+rock_texture = ExtResource("14_0dvws")
+
+[node name="StoneDeposit7" parent="MapAreas/Main Base/StoneDeposits" unique_id=1353823790 instance=ExtResource("7_481v6")]
+z_index = 223
+z_as_relative = false
+position = Vector2(3560, 1780)
+rock_texture = ExtResource("15_p8nbv")
+
+[node name="StoneDeposit8" parent="MapAreas/Main Base/StoneDeposits" unique_id=2005586828 instance=ExtResource("7_481v6")]
+z_index = 249
+z_as_relative = false
+position = Vector2(3080, 1990)
+rock_texture = ExtResource("16_4ml28")
 
 [node name="Catacomb Entry" type="Node2D" parent="MapAreas" unique_id=1336652256 groups=["map_areas"]]
 position = Vector2(7680, 0)
@@ -1385,7 +1572,7 @@ scale = Vector2(0.86715174, 0.86715174)
 texture = ExtResource("32_ef5yl")
 offset = Vector2(0, -149)
 
-[node name="Tree_00" parent="MapAreas/Forest3/ForestScenery/AutoGenerated" unique_id=762583996 instance=ExtResource("15_m5tih")]
+[node name="Tree_00" parent="MapAreas/Forest3/ForestScenery/AutoGenerated" unique_id=551737150 instance=ExtResource("15_m5tih")]
 z_index = 117
 z_as_relative = false
 position = Vector2(1255.2532, 938.61865)
@@ -10340,7 +10527,7 @@ script = ExtResource("7_qb0cc")
 definition_paths = Array[String](["res://gameplay/items/wood.tres", "res://gameplay/items/stone.tres", "res://gameplay/items/iron.tres", "res://gameplay/items/clay.tres", "res://gameplay/items/resin.tres", "res://gameplay/items/resin_light.tres", "res://gameplay/items/forest_mushroom.tres", "res://gameplay/items/flower.tres", "res://gameplay/items/tablet_1.tres"])
 
 [node name="Player" parent="." unique_id=163405111 instance=ExtResource("11_qb0cc")]
-position = Vector2(317, 1136)
+position = Vector2(-11300, 1060)
 
 [node name="DayNight" type="CanvasModulate" parent="." unique_id=241110692]
 script = ExtResource("50_1xpl3")

@@ -271,6 +271,10 @@ const BLADE_PIVOT_DISTANCE := 22.0
 @onready var player_sprite: Sprite2D = $PlayerSprite
 
 var current_area: MapArea
+var tutorial_controls_locked := false
+var tutorial_exit_locked := false
+var _tutorial_move_target: Node2D
+var _tutorial_stop_distance := 0.0
 var respawn_area_override: MapArea
 var _camera_area: MapArea
 var transitioning := false
@@ -368,7 +372,7 @@ func _process(delta: float) -> void:
 	_dash_time_left = maxf(0.0, _dash_time_left - delta)
 	_damage_invulnerability_left = maxf(0.0, _damage_invulnerability_left - delta)
 	_update_hurt_camera_shake(delta)
-	if transitioning or not current_area:
+	if transitioning or tutorial_controls_locked or not current_area:
 		_walk_velocity = Vector2.ZERO
 		_pending_diagonal_facing = Vector2.ZERO
 		return
@@ -378,16 +382,26 @@ func _process(delta: float) -> void:
 	if _gather_target or not _gather_frames.is_empty():
 		_advance_gather_action(delta)
 		return
-	if Input.is_action_just_pressed("attack"):
+	var tutorial_moving := is_instance_valid(_tutorial_move_target)
+	if not tutorial_moving and Input.is_action_just_pressed("attack"):
 		attack()
 	var direction := _read_move_direction()
+	var target_speed := move_speed
+	var remaining := INF
+	if tutorial_moving:
+		var offset := _tutorial_move_target.global_position - global_position
+		remaining = maxf(0.0, offset.length() - _tutorial_stop_distance)
+		direction = offset.normalized() if remaining > 0.0 else Vector2.ZERO
+		target_speed = minf(move_speed * 0.8, sqrt(2.0 * move_braking * remaining))
 	var brake_speed := move_speed * 0.6
 	var was_running_fast := _walk_velocity.length_squared() > brake_speed * brake_speed
 	if not direction.is_zero_approx():
 		facing_direction = direction
 	var braking := direction.is_zero_approx() or _walk_velocity.dot(direction) < 0.0
+	if tutorial_moving and _walk_velocity.length_squared() > target_speed * target_speed:
+		braking = true
 	var acceleration := move_braking if braking else move_acceleration
-	_walk_velocity = _walk_velocity.move_toward(direction * move_speed, acceleration * delta)
+	_walk_velocity = _walk_velocity.move_toward(direction * target_speed, acceleration * delta)
 	var dashing := _dash_time_left > 0.0
 	var movement := _dash_direction * dash_speed if dashing else _walk_velocity
 	_update_movement_facing(_dash_direction if dashing else direction, delta, dashing)
@@ -396,7 +410,10 @@ func _process(delta: float) -> void:
 		var knockback_strength := hurt_knockback_force * (_hurt_knockback_left / hurt_knockback_duration)
 		knockback_step = _hurt_knockback_velocity * knockback_strength * delta
 		_hurt_knockback_left = maxf(0.0, _hurt_knockback_left - delta)
-	var destination := global_position + movement * delta + knockback_step
+	var step := movement * delta
+	if tutorial_moving:
+		step = step.limit_length(remaining)
+	var destination := global_position + step + knockback_step
 	if movement_bounds.has_area():
 		destination = destination.clamp(movement_bounds.position, movement_bounds.end)
 
@@ -629,7 +646,7 @@ func _furniture_blocks_motion(from_position: Vector2, to_position: Vector2) -> b
 	return not sweep.is_empty() and sweep[0] < 1.0
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _respawn_pending:
+	if _respawn_pending or tutorial_controls_locked or is_instance_valid(_tutorial_move_target):
 		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
@@ -1096,7 +1113,42 @@ func _area_at(point: Vector2) -> MapArea:
 			return area
 	return null
 
+func get_path_exits(area: MapArea) -> Array[Dictionary]:
+	var exits: Array[Dictionary] = []
+	var bounds := Rect2(area.global_position, area.area_size)
+	for side: String in ["east", "south", "west", "north"]:
+		for center in area.get_pathway_centers(side):
+			var crossing := Vector2.ZERO
+			var heading := Vector2.ZERO
+			match side:
+				"east":
+					crossing = Vector2(bounds.end.x, center)
+					heading = Vector2.RIGHT
+				"south":
+					crossing = Vector2(center, bounds.end.y)
+					heading = Vector2.DOWN
+				"west":
+					crossing = Vector2(bounds.position.x, center)
+					heading = Vector2.LEFT
+				"north":
+					crossing = Vector2(center, bounds.position.y)
+					heading = Vector2.UP
+			var neighbor := _connected_exit_area(area, side, crossing)
+			if neighbor:
+				exits.append({"area": neighbor, "position": crossing, "heading": heading})
+	return exits
+
+
 func _neighbor_for_exit(area: MapArea, direction: String, crossing_point: Vector2) -> MapArea:
+	if tutorial_exit_locked:
+		return null
+	var neighbor := _connected_exit_area(area, direction, crossing_point)
+	if neighbor and not _ground_blocks_motion(global_position, crossing_point):
+		return neighbor
+	return null
+
+
+func _connected_exit_area(area: MapArea, direction: String, crossing_point: Vector2) -> MapArea:
 	var own_centers := area.get_pathway_centers(direction)
 	if own_centers.is_empty():
 		return null
@@ -1136,7 +1188,7 @@ func _neighbor_for_exit(area: MapArea, direction: String, crossing_point: Vector
 			if absf(crossing_coordinate - neighbor_center) > neighbor.path_width * 0.5:
 				continue
 			var entry_feet := _entry_position(neighbor, direction, crossing_point) + PLAYER_FEET_OFFSET
-			if not _ground_blocks_motion(global_position, crossing_point) and neighbor.water_surface_at(entry_feet) != MapArea.WaterSurface.DEEP:
+			if neighbor.water_surface_at(entry_feet) != MapArea.WaterSurface.DEEP:
 				return neighbor
 	return null
 
@@ -1385,8 +1437,8 @@ func _stop_run_animation() -> void:
 	_run_animation_elapsed = 0.0
 	_run_animation_frame = 0
 
-func attack() -> void:
-	if is_attacking or transitioning or _respawn_pending or _fishing_phase != FishingPhase.NONE or _gather_target or not _gather_frames.is_empty():
+func attack(aim_override := Vector2.ZERO) -> void:
+	if is_attacking or transitioning or tutorial_controls_locked or _respawn_pending or _fishing_phase != FishingPhase.NONE or _gather_target or not _gather_frames.is_empty():
 		return
 	var movement_input := _read_move_direction()
 	var running := not movement_input.is_zero_approx() or is_dashing()
@@ -1396,6 +1448,8 @@ func attack() -> void:
 		_swing_direction = _dash_direction
 	elif not movement_input.is_zero_approx():
 		_swing_direction = movement_input
+	if not aim_override.is_zero_approx():
+		_swing_direction = aim_override.normalized()
 	_swing_progress = 0.0
 	_swing_frames = _attack_frames_for_direction(_swing_direction, running)
 	player_sprite.flip_h = false
@@ -1591,10 +1645,32 @@ func _apply_sword_hit(progress: float) -> void:
 		body.call("take_damage", attack_damage, global_position)
 
 
-func _start_dash() -> void:
-	if _dash_cooldown_left > 0.0 or _dash_time_left > 0.0 or transitioning or _respawn_pending or _gather_target or not _gather_frames.is_empty():
+func move_toward_for_tutorial(target: Node2D, stop_distance: float) -> void:
+	_tutorial_move_target = target
+	_tutorial_stop_distance = stop_distance
+
+
+func stop_moving_for_tutorial() -> void:
+	if not is_instance_valid(_tutorial_move_target):
+		return
+	_tutorial_move_target = null
+	_walk_velocity = Vector2.ZERO
+	_stop_run_animation()
+	_update_player_sprite()
+
+
+func dash_for_tutorial(fallback_direction: Vector2) -> void:
+	_dash_cooldown_left = 0.0
+	_dash_time_left = 0.0
+	_start_dash(fallback_direction)
+
+
+func _start_dash(fallback_direction := Vector2.ZERO) -> void:
+	if _dash_cooldown_left > 0.0 or _dash_time_left > 0.0 or transitioning or tutorial_controls_locked or _respawn_pending or _gather_target or not _gather_frames.is_empty():
 		return
 	var input_direction := _read_move_direction()
+	if input_direction.is_zero_approx():
+		input_direction = fallback_direction
 	_dash_direction = input_direction if not input_direction.is_zero_approx() else facing_direction
 	_dash_time_left = dash_duration
 	_dash_cooldown_left = dash_cooldown

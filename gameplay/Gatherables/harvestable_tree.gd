@@ -89,6 +89,11 @@ static var _used_texture_rects: Dictionary[Texture2D, Rect2] = {}
 
 var hit_count := 0
 var _nearby_player := false
+var prompt_visible := true:
+	set(value):
+		prompt_visible = value
+		queue_redraw()
+
 var _depleted := false
 var _remaining_yield := 0
 var _selected_tree_texture: Texture2D
@@ -398,7 +403,7 @@ func _draw() -> void:
 	if Engine.is_editor_hint():
 		draw_string(ThemeDB.fallback_font, Vector2(-92, 28), "Harvestable Tree", HORIZONTAL_ALIGNMENT_CENTER, 184, 13, Color("f4f0df"))
 		return
-	if not _nearby_player or _depleted:
+	if not prompt_visible or not _nearby_player or _depleted:
 		return
 	var tree_top := texture_offset.y - (_selected_tree_texture.get_height() * tree_scale if _selected_tree_texture else 188.0)
 	draw_string(ThemeDB.fallback_font, Vector2(-130, tree_top - 34.0), "%s  %d/%d" % [prompt_text, hit_count, hits_required], HORIZONTAL_ALIGNMENT_CENTER, 260, 16, Color("ffd166"))
