@@ -594,7 +594,26 @@ func _ground_blocks_motion(from_position: Vector2, to_position: Vector2) -> bool
 		var feet_offset := feet_rect.get_center() - global_position
 		if site.blocks_player_motion(from_position + feet_offset, to_position + feet_offset, feet_rect.size * 0.5):
 			return true
-	return _furniture_blocks_motion(from_position, to_position)
+	return _tilemap_blocks_motion(from_position, to_position) or _furniture_blocks_motion(from_position, to_position)
+
+func _tilemap_blocks_motion(from_position: Vector2, to_position: Vector2) -> bool:
+	if not feet_collision.shape or from_position.is_equal_approx(to_position):
+		return false
+	var displacement := to_position - from_position
+	var sample_count := maxi(1, ceili(displacement.length() / 8.0))
+	var shape_origin := feet_collision.global_position + from_position - global_position
+	for step in range(1, sample_count + 1):
+		var query := PhysicsShapeQueryParameters2D.new()
+		query.shape = feet_collision.shape
+		query.transform = Transform2D(feet_collision.global_rotation, shape_origin + displacement * (float(step) / sample_count))
+		query.collision_mask = 2
+		query.collide_with_bodies = true
+		query.collide_with_areas = false
+		for hit in get_world_2d().direct_space_state.intersect_shape(query, 16):
+			var collider := hit.get("collider") as TileMapLayer
+			if collider and current_area and current_area.is_ancestor_of(collider):
+				return true
+	return false
 
 func _furniture_blocks_motion(from_position: Vector2, to_position: Vector2) -> bool:
 	if not feet_collision.shape or from_position.is_equal_approx(to_position):
