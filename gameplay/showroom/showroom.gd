@@ -8,7 +8,9 @@ const MONSTER_SHOWCASES := [
 const TREE_SCENE := preload("res://gameplay/Gatherables/harvestable_tree.tscn")
 const ROCK_SCENE := preload("res://gameplay/Gatherables/harvestable_rock.tscn")
 const CONSTRUCTION_SCENE := preload("res://gameplay/construction/main_base_construction.tscn")
-const PATH_TILESET := preload("res://Tiles/Forest Tiles/ForestMapTiles.tres")
+const BOSS_SCENE := preload("res://gameplay/MainBoss/MainBoss.tscn")
+const MAP_TILESET := preload("res://MapTiles.tres")
+const BRIDGE_TILESET := preload("res://Tiles/Bridges/BridgeTiles.tres")
 const PATH_LIGHT := preload("res://light_placement_marker.gd")
 const LIGHT_CORE := preload("res://gameplay/Monsters/monster_light_core.gd")
 const CRAFTING_BENCH := preload("res://gameplay/crafting_bench.tscn")
@@ -16,7 +18,10 @@ const RESIN_TREE := preload("res://Assets/Resin/resin_tree_5.png")
 const RESIN_GOOP := preload("res://Assets/Resin/resin_goop_05.png")
 const ITEM_DROP_SCENE := preload("res://gameplay/item_drop.tscn")
 const SHOWROOM_WIDTH := 4096.0
-const GALLERY_TOP := 3600.0
+const GALLERY_TOP := 7168.0
+const WATER_SOURCE := 4
+const SHORE_SOURCE := 5
+const FOREST_WATER_WALL_SOURCE := 31
 const GALLERY_COLUMNS := 8
 const GALLERY_CELL := Vector2(480.0, 260.0)
 const GALLERY_IMAGE_MAX := Vector2(176.0, 150.0)
@@ -42,6 +47,8 @@ func _ready() -> void:
 	_add_intro_sign()
 	_add_monster_gallery()
 	_add_mechanics_playground()
+	_add_flowerfield_and_pond()
+	_add_boss_playground()
 	_build_asset_gallery()
 	_add_hud_hint()
 
@@ -139,6 +146,7 @@ func _add_mechanics_playground() -> void:
 
 	var player := get_node_or_null("Player")
 	if player:
+		player.set("respawn_area_override", _showroom_area)
 		var inventory := player.get_node_or_null("PlayerInventory")
 		if inventory:
 			inventory.call("add_item", &"wood", 45)
@@ -163,6 +171,11 @@ func _add_mechanics_playground() -> void:
 	construction.position = Vector2(2730.0, 2600.0)
 	_showroom_area.add_child(construction)
 	_add_world_label("CONSTRUCTION  •  Press E to deposit resources", Vector2(2320.0, 2765.0), Vector2(850.0, 36.0), 16, Color("fff0bd"))
+
+	var spawn := Marker2D.new()
+	spawn.name = "PlayerSpawn"
+	spawn.position = Vector2(2730, 2840)
+	_showroom_area.add_child(spawn)
 
 	_spawn_drop(&"wood", 4, Vector2(2110.0, 2600.0))
 	_spawn_drop(&"stone", 3, Vector2(2200.0, 2600.0))
@@ -203,10 +216,10 @@ func _add_material_playground() -> void:
 func _add_light_playground() -> void:
 	var ground := TileMapLayer.new()
 	ground.name = "GroundArt"
-	ground.tile_set = PATH_TILESET
+	ground.tile_set = MAP_TILESET
 	_showroom_area.add_child(ground)
 	for column in range(12, 15):
-		ground.set_cell(Vector2i(column, 12), 5, Vector2i(1, 0))
+		ground.set_cell(Vector2i(column, 12), 2, Vector2i.ZERO)
 	_add_world_label("PATH LIGHTS  •  F Normal  •  G Resin", Vector2(2970, 3370), Vector2(1000, 35), 16, Color("fff0bd"))
 
 	_add_world_label("Path Light", Vector2(440, 3220), Vector2(230, 32), 16, Color("fff0bd"))
@@ -231,13 +244,59 @@ func _add_light_playground() -> void:
 		_showroom_area.add_child(core)
 
 
-func _spawn_drop(item_id: StringName, amount: int, at: Vector2) -> void:
-	var drop := ITEM_DROP_SCENE.instantiate() as Node2D
+func _add_flowerfield_and_pond() -> void:
+	var ground := _showroom_area.get_node("GroundArt") as TileMapLayer
+	var flowerfield := MAP_TILESET.get_pattern(0)
+	ground.set_pattern(Vector2i(2, 14), flowerfield)
+	ground.set_pattern(Vector2i(5, 14), flowerfield)
+	_add_world_label("FLOWERFIELD  •  Walk over the flowers to collect them", Vector2(512, 3500), Vector2(1536, 48), 20, Color("fff0bd"))
+	for i in range(8):
+		var point := Vector2(690 + (i % 4) * 370, 3810 + floori(i / 4.0) * 300)
+		_spawn_drop(&"flower", 1, point).ground_icon_variant = i
+
+	for row in range(15, 18):
+		for column in range(11, 14):
+			ground.set_cell(Vector2i(column, row), WATER_SOURCE, Vector2i.ZERO)
+		ground.set_cell(Vector2i(10, row), FOREST_WATER_WALL_SOURCE, Vector2i(0, 4))
+		var right_edge_row := [0, 2, 6][row - 15] as int
+		ground.set_cell(Vector2i(14, row), FOREST_WATER_WALL_SOURCE, Vector2i(0, right_edge_row))
+	for column in range(11, 14):
+		ground.set_cell(Vector2i(column, 14), SHORE_SOURCE, Vector2i(0, 0))
+		ground.set_cell(Vector2i(column, 18), SHORE_SOURCE, Vector2i(0, 1))
+
+	var bridge := TileMapLayer.new()
+	bridge.name = "BridgeArt"
+	bridge.tile_set = BRIDGE_TILESET
+	bridge.z_index = 1
+	_showroom_area.add_child(bridge)
+	bridge.set_cell(Vector2i(12, 14), 2, Vector2i.ZERO)
+	for row in range(15, 18):
+		bridge.set_cell(Vector2i(12, row), 0, Vector2i.ZERO)
+	bridge.set_cell(Vector2i(12, 18), 3, Vector2i.ZERO)
+	_add_world_label("POND  •  R to cast, R again when you get a bite", Vector2(2510, 3500), Vector2(1380, 48), 20, Color("fff0bd"))
+
+
+func _add_boss_playground() -> void:
+	var boss := BOSS_SCENE.instantiate() as Node2D
+	boss.name = "ShowroomBoss"
+	boss.position = Vector2(SHOWROOM_WIDTH * 0.5, 5800.0)
+	var story_boss := get_node_or_null("MapAreas/Boss Cave/MainBoss")
+	if story_boss:
+		boss.set("eye_damage", story_boss.get("eye_damage"))
+		boss.set("swipe_damage", story_boss.get("swipe_damage"))
+	_showroom_area.add_child(boss)
+	_add_world_label("THE HOLLOW FOX  •  Enter the field to fight", Vector2(1000, 4800), Vector2(2096, 48), 24, Color("fff0bd"))
+	_add_world_label("Walk along either side to skip the fight and reach the asset gallery.", Vector2(1000, 4860), Vector2(2096, 44), 18, Color("d8e6c6"))
+
+
+func _spawn_drop(item_id: StringName, amount: int, at: Vector2) -> WorldItemDrop:
+	var drop := ITEM_DROP_SCENE.instantiate() as WorldItemDrop
 	drop.name = "%s_Drop" % String(item_id).capitalize()
-	drop.set("item_id", item_id)
-	drop.set("quantity", amount)
+	drop.item_id = item_id
+	drop.quantity = amount
 	drop.position = at
 	_showroom_area.add_child(drop)
+	return drop
 
 
 func _build_asset_gallery() -> void:
@@ -287,22 +346,11 @@ func _build_asset_gallery() -> void:
 
 
 func _collect_images(directory_path: String, result: Array[String]) -> void:
-	var directory := DirAccess.open(directory_path)
-	if not directory:
-		return
-	directory.list_dir_begin()
-	var entry := directory.get_next()
-	while not entry.is_empty():
-		if entry == "." or entry == "..":
-			entry = directory.get_next()
-			continue
-		var full_path := directory_path.path_join(entry)
-		if directory.current_is_dir():
-			_collect_images(full_path, result)
+	for entry in ResourceLoader.list_directory(directory_path):
+		if entry.ends_with("/"):
+			_collect_images(directory_path.path_join(entry.trim_suffix("/")), result)
 		elif entry.get_extension().to_lower() in ["png", "jpg", "jpeg", "webp", "svg"]:
-			result.append(full_path)
-		entry = directory.get_next()
-	directory.list_dir_end()
+			result.append(directory_path.path_join(entry))
 
 
 func _add_gallery_image(texture: Texture2D, path: String, column: int, row: int) -> void:
@@ -366,15 +414,14 @@ func _add_hud_hint() -> void:
 	add_child(layer)
 
 	var panel := PanelContainer.new()
-	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	panel.offset_left = 12.0
 	panel.offset_top = 12.0
-	panel.offset_right = -12.0
+	panel.offset_right = 410.0
 	panel.offset_bottom = 54.0
 	layer.add_child(panel)
 
 	var label := Label.new()
-	label.text = "SHOWROOM  •  WASD Move  •  E Interact  •  F Normal Lights  •  G Resin Lights  •  I Inventory  •  F6 Preview Fainting  •  F1 Main Menu"
+	label.text = "SHOWROOM  •  F6 Respawn Preview  •  F1 Main Menu"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_color_override("font_color", Color("fff0bd"))

@@ -271,6 +271,7 @@ const BLADE_PIVOT_DISTANCE := 22.0
 @onready var player_sprite: Sprite2D = $PlayerSprite
 
 var current_area: MapArea
+var respawn_area_override: MapArea
 var _camera_area: MapArea
 var transitioning := false
 var movement_bounds := Rect2()
@@ -869,8 +870,8 @@ func _respawn_at_main_base(hit_by_attacker: bool, preview: bool = false) -> void
 	var pause_menu := $PauseMenuLayer.get_child(0)
 	pause_menu.set_process_input(false)
 
-	var base: MapArea
-	if not preview:
+	var base := respawn_area_override if is_instance_valid(respawn_area_override) else null
+	if not preview and not base:
 		for node in get_tree().get_nodes_in_group("map_areas"):
 			var area := node as MapArea
 			if area and area.area_label.to_lower() == "main base":
@@ -881,7 +882,7 @@ func _respawn_at_main_base(hit_by_attacker: bool, preview: bool = false) -> void
 	if preview:
 		context = "Your breath failed and you collapsed."
 	elif base and base != current_area:
-		context += " You wake up at Main Base."
+		context += " You wake up at %s." % base.area_label
 	var overlay := FAINT_SEQUENCE.new()
 	overlay.name = "FaintSequence"
 	add_child(overlay)

@@ -21,5 +21,6 @@ snap_to_neighbors = false
 
 [node name="Player" parent="." index="3" unique_id=163405111]
 position = Vector2(15500, 7576)
-minimap_enabled = false
 starting_light_count = 20
+
+[editable path="MapAreas/Main Base/MainBaseBeacon"]

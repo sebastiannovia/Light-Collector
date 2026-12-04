@@ -103,8 +103,7 @@ func _physics_process(delta: float) -> void:
 		if not _player.transitioning and _player.health_current > 0.0 and is_visible_in_tree() and arena.grow(-entry_margin).has_point(to_local(_player.global_position)):
 			_begin_fight()
 		return
-	if _player.health_current <= 0.0:
-		# Player handles the death transition and respawns at Main Base.
+	if _player.health_current <= 0.0 or _player.transitioning:
 		_release_arena()
 		return
 	_field_time += delta
