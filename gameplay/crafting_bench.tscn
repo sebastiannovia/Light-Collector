@@ -1,7 +1,24 @@
 [gd_scene format=3 uid="uid://bfgn7nyp60v0"]
 
 [ext_resource type="Script" uid="uid://cqo5ahgdcn77d" path="res://gameplay/crafting_bench.gd" id="1_pkee2"]
+[ext_resource type="Texture2D" uid="uid://dw3a83girxh0c" path="res://Assets/Main_Base/workbench.png" id="2_e5b5j"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_e5b5j"]
+size = Vector2(138, 38)
 
 [node name="CraftingBench" type="Node2D" unique_id=960043829]
 z_index = 270
 script = ExtResource("1_pkee2")
+
+[node name="WorkbenchArt" type="Sprite2D" parent="." unique_id=1566052600]
+texture_filter = 1
+texture = ExtResource("2_e5b5j")
+offset = Vector2(0, -95)
+
+[node name="GroundCollision" type="StaticBody2D" parent="." unique_id=806977837]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Footprint" type="CollisionShape2D" parent="GroundCollision" unique_id=2002454404]
+position = Vector2(0, -18)
+shape = SubResource("RectangleShape2D_e5b5j")

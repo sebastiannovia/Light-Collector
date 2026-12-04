@@ -148,6 +148,35 @@ func water_surface_at(world_point: Vector2) -> WaterSurface:
 	return surface
 
 
+func can_spawn_monster_at(world_point: Vector2, clearance: float = 0.0) -> bool:
+	if not _is_dry_spawn_ground(world_point):
+		return false
+	if clearance > 0.0:
+		for i in range(8):
+			var sample := world_point + Vector2.RIGHT.rotated(TAU * float(i) / 8.0) * clearance
+			if not _is_dry_spawn_ground(sample):
+				return false
+	return true
+
+
+func _is_dry_spawn_ground(world_point: Vector2) -> bool:
+	if water_surface_at(world_point) != WaterSurface.DRY:
+		return false
+	for layer_path in [^"BridgeArt", ^"WorldArt", ^"GroundArt"]:
+		var layer := get_node_or_null(layer_path) as TileMapLayer
+		if not layer or not layer.enabled or not layer.visible or not layer.tile_set:
+			continue
+		var tile := layer.get_cell_tile_data(layer.local_to_map(layer.to_local(world_point)))
+		if not tile:
+			continue
+		if layer_path == ^"BridgeArt":
+			return false
+		var type_layer := layer.tile_set.get_custom_data_layer_by_name("tile_type")
+		if type_layer >= 0 and str(tile.get_custom_data_by_layer_id(type_layer)).begins_with("bridge_"):
+			return false
+	return true
+
+
 func _bridge_covers_point(tile_type: String, offset: Vector2) -> bool:
 	# The deck is narrower than its tile. Stairs cover only the painted end.
 	match tile_type:

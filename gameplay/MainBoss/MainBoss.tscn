@@ -1,8 +1,9 @@
 [gd_scene format=3 uid="uid://cwq35dgypnyyl"]
 
 [ext_resource type="Script" uid="uid://jajyo7qx50bd" path="res://gameplay/MainBoss/main_boss.gd" id="1_ucsil"]
-[ext_resource type="Texture2D" uid="uid://blrvbqncx4haw" path="res://Assets/MainBoss/boss_body_placeholder.png" id="2_g5oj0"]
+[ext_resource type="Texture2D" uid="uid://cwfox2kuduvpb" path="res://Assets/Main_boss/boss_back_tails_3.png" id="2_g5oj0"]
 [ext_resource type="PackedScene" uid="uid://ccjc2e34pm6yx" path="res://gameplay/MainBoss/BossTail.tscn" id="3_4bqvr"]
+[ext_resource type="Texture2D" uid="uid://df120p0i107i4" path="res://Assets/Main_boss/boss_main_body.png" id="3_hicwj"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_hicwj"]
 light_mode = 1
@@ -28,20 +29,21 @@ script = ExtResource("1_ucsil")
 
 [node name="BackTails" type="Sprite2D" parent="." unique_id=572946437]
 z_index = 2
-position = Vector2(0, -362)
+position = Vector2(0, -470)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("2_g5oj0")
 
 [node name="Body" type="Sprite2D" parent="." unique_id=394743460]
 z_index = 4
 position = Vector2(0, -242)
-texture = ExtResource("2_g5oj0")
+texture = ExtResource("3_hicwj")
 
 [node name="EyeTail" parent="." unique_id=1603387546 instance=ExtResource("3_4bqvr")]
-modulate = Color(0.8627451, 1, 1, 1)
-position = Vector2(650, 45)
+position = Vector2(520, -110)
 
 [node name="MouthTail" parent="." unique_id=883865029 instance=ExtResource("3_4bqvr")]
-modulate = Color(1, 0.84705883, 0.8117647, 1)
-position = Vector2(-650, 45)
+position = Vector2(-520, -110)
+is_eye_tail = false
 
 [node name="AttackEffects" type="Node2D" parent="." unique_id=1085838081]
 z_index = 340

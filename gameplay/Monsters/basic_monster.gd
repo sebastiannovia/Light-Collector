@@ -255,7 +255,6 @@ func _configure_spinner_animations() -> void:
 	attack_pattern = AttackPattern.SWIPE
 	attack_animation_fps = 12.0
 	attack_windup = 0.58
-	attack_range = 88.0
 	attack_animation_scale = _sprite_rest_scale
 	movement_animation_fps = 9.0
 	walk_sideways_frames = _load_spinner_frames("spinner_walking_sideways", 6)
@@ -285,16 +284,20 @@ func _on_night_changed(night: bool) -> void:
 
 func _target_safe_spawn() -> void:
 	_spawn_clear = true
-	if not _area or _area.get_path_light_exposure(global_position) <= 0.0:
+	if not _area or _is_valid_spawn_ground(global_position):
 		return
 	var origin := global_position
 	for radius in PackedFloat32Array([128.0, 256.0, 384.0, 512.0]):
 		for index in range(12):
 			var candidate := origin + Vector2.RIGHT.rotated(float(index) * TAU / 12.0) * radius
-			if _inside_area(candidate) and _area.get_path_light_exposure(candidate) <= 0.0:
+			if _is_valid_spawn_ground(candidate):
 				global_position = candidate
 				return
 	_spawn_clear = false
+
+
+func _is_valid_spawn_ground(point: Vector2) -> bool:
+	return _inside_area(point) and _area.can_spawn_monster_at(point) and _area.get_path_light_exposure(point) <= 0.0
 
 
 func _refresh_active() -> void:
@@ -430,7 +433,7 @@ func _update_roaming(delta: float) -> void:
 		return
 	var direction := offset.normalized()
 	var next_position := global_position + direction * chase_speed * roaming_speed_multiplier * delta
-	if not _inside_area(next_position) or (_area and _area.get_path_light_exposure(next_position) > 0.0):
+	if _area and (not _can_walk_at(next_position) or _area.get_path_light_exposure(next_position) > 0.0):
 		_roam_destination = Vector2.ZERO
 		_roam_pause_left = _random_roam_pause()
 		_move_in_direction(Vector2.ZERO, delta)
@@ -454,7 +457,7 @@ func _choose_roam_destination() -> void:
 		var angle := _rng.randf_range(0.0, TAU)
 		var distance := _rng.randf_range(roaming_radius * 0.25, roaming_radius)
 		var candidate := _roam_origin + Vector2.RIGHT.rotated(angle) * distance
-		if _inside_area(candidate) and _area.get_path_light_exposure(candidate) <= 0.0:
+		if _can_walk_at(candidate) and _area.get_path_light_exposure(candidate) <= 0.0:
 			_roam_destination = candidate
 			return
 	_roam_pause_left = _random_roam_pause()
@@ -531,7 +534,9 @@ func _advance_attack_animation(delta: float) -> void:
 			frame_index = elapsed_frame
 		else:
 			var loop_elapsed := elapsed_frame - intro_frames
-			completed_cycles = mini(floori(float(loop_elapsed) / float(loop_frames)), maxi(_attack_animation_cycles, 1))
+			var strike_frame := mini(1, loop_frames - 1)
+			if loop_elapsed >= strike_frame:
+				completed_cycles = mini(1 + floori(float(loop_elapsed - strike_frame) / float(loop_frames)), maxi(_attack_animation_cycles, 1))
 			frame_index = intro_frames + (loop_elapsed % loop_frames)
 			frame_index = mini(frame_index, _attack_animation_frames.size() - 1)
 		while _spinner_damage_cycles_applied < completed_cycles:
@@ -576,13 +581,17 @@ func _start_charge_animation(direction: Vector2, preparing: bool) -> void:
 
 
 func _clear_attack_path(from: Vector2, to: Vector2) -> Vector2:
+	return _clip_walk_path(from, to, true)
+
+
+func _clip_walk_path(from: Vector2, to: Vector2, avoid_light: bool = false) -> Vector2:
 	if not _area:
 		return to
 	var steps := maxi(1, ceili(from.distance_to(to) / ATTACK_PATH_STEP))
 	var last_clear := from
 	for index in range(1, steps + 1):
 		var sample := from.lerp(to, float(index) / float(steps))
-		if not _inside_area(sample) or _area.get_path_light_exposure(sample) > 0.0:
+		if not _can_walk_at(sample) or (avoid_light and _area.get_path_light_exposure(sample) > 0.0):
 			break
 		last_clear = sample
 	return last_clear
@@ -597,7 +606,7 @@ func _follow_attack_target() -> void:
 	var direction := _chase_direction(offset.normalized(), offset.length())
 	velocity = direction * chase_speed
 	if not direction.is_zero_approx():
-		move_and_slide()
+		_slide_on_walkable_ground()
 	_update_depth_order()
 
 
@@ -801,9 +810,15 @@ func _clear_attack() -> void:
 func _move_in_direction(direction: Vector2, delta: float, speed_multiplier: float = 1.0) -> void:
 	velocity = direction * chase_speed * speed_multiplier
 	if not direction.is_zero_approx():
-		move_and_slide()
+		_slide_on_walkable_ground()
 	_update_movement_animation(delta, velocity)
 	_update_depth_order()
+
+
+func _slide_on_walkable_ground() -> void:
+	var from := global_position
+	move_and_slide()
+	global_position = _clip_walk_path(from, global_position)
 
 
 func _chase_direction(heading: Vector2, distance: float) -> Vector2:
@@ -813,7 +828,7 @@ func _chase_direction(heading: Vector2, distance: float) -> Vector2:
 	for angle in [0.0, PI / 4.0, -PI / 4.0, PI / 2.0, -PI / 2.0]:
 		var direction := heading.rotated(angle)
 		var probe := global_position + direction * look_ahead
-		if _inside_area(probe) and _area.get_path_light_exposure(probe) <= 0.0:
+		if _can_walk_at(probe) and _area.get_path_light_exposure(probe) <= 0.0:
 			return direction
 	return Vector2.ZERO
 
@@ -825,7 +840,7 @@ func _direction_away_from_light() -> Vector2:
 	for index in range(8):
 		var direction := preferred.rotated(float(index) * TAU / 8.0)
 		var probe := global_position + direction * LIGHT_LOOK_AHEAD
-		if not _inside_area(probe):
+		if not _can_walk_at(probe):
 			continue
 		var exposure := _area.get_path_light_exposure(probe)
 		if exposure < best_exposure - 0.001:
@@ -836,6 +851,10 @@ func _direction_away_from_light() -> Vector2:
 
 func _inside_area(point: Vector2) -> bool:
 	return Rect2(Vector2.ZERO, _area.area_size).grow(-AREA_MARGIN).has_point(_area.to_local(point))
+
+
+func _can_walk_at(point: Vector2) -> bool:
+	return _inside_area(point) and _area.water_surface_at(point) != MapArea.WaterSurface.DEEP
 
 
 func _update_movement_animation(delta: float, move_direction: Vector2) -> void:
@@ -951,7 +970,8 @@ func take_damage(damage: float, attacker_position: Vector2) -> void:
 	_knockback_tween = create_tween()
 	_knockback_tween.set_ease(Tween.EASE_OUT)
 	_knockback_tween.set_trans(Tween.TRANS_CUBIC)
-	_knockback_tween.tween_property(self, "global_position", global_position + direction * knockback_force, knockback_duration)
+	var end := _clip_walk_path(global_position, global_position + direction * knockback_force)
+	_knockback_tween.tween_property(self, "global_position", end, knockback_duration)
 
 
 func _show_damage_feedback(damage: float) -> void:

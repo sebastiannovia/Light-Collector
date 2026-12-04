@@ -124,4 +124,5 @@ visual_texture = ExtResource("art_5")
 script = ExtResource("1_config")
 stages = Array[ExtResource("2_stage")]([SubResource("Stage_1"), SubResource("Stage_2"), SubResource("Stage_3"), SubResource("Stage_4"), SubResource("Stage_5")])
 completed_texture = ExtResource("art_final")
-visual_scale = 0.34
+ground_footprint = Rect2(-326, -136, 652, 136)
+occluded_opacity_percent = 65.0

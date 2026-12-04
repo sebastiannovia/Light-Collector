@@ -2,7 +2,54 @@
 
 [ext_resource type="Script" path="res://gameplay/item_definition.gd" id="1_item"]
 
-[ext_resource type="Texture2D" path="res://Assets/Plants/healing_flower.svg" id="2_icon"]
+[ext_resource type="Texture2D" path="res://Assets/flowers/flower_1pinkwhite.png" id="flower_1"]
+[ext_resource type="Texture2D" path="res://Assets/flowers/flower_1purple.png" id="flower_2"]
+[ext_resource type="Texture2D" path="res://Assets/flowers/flower_1red.png" id="flower_3"]
+[ext_resource type="Texture2D" path="res://Assets/flowers/flower_2yellow.png" id="flower_4"]
+[ext_resource type="Texture2D" path="res://Assets/flowers/flower_3bigwhite.png" id="flower_5"]
+[ext_resource type="Texture2D" path="res://Assets/flowers/flower_3pink.png" id="flower_6"]
+[ext_resource type="Texture2D" path="res://Assets/flowers/flower_3pinkwhite.png" id="flower_7"]
+[ext_resource type="Texture2D" path="res://Assets/flowers/flower_4red.png" id="flower_8"]
+
+[sub_resource type="AtlasTexture" id="FlowerArt_1"]
+atlas = ExtResource("flower_1")
+region = Rect2(60, 11, 36, 129)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="FlowerArt_2"]
+atlas = ExtResource("flower_2")
+region = Rect2(42, 21, 67, 124)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="FlowerArt_3"]
+atlas = ExtResource("flower_3")
+region = Rect2(58, 54, 38, 80)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="FlowerArt_4"]
+atlas = ExtResource("flower_4")
+region = Rect2(56, 64, 43, 75)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="FlowerArt_5"]
+atlas = ExtResource("flower_5")
+region = Rect2(22, 0, 105, 148)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="FlowerArt_6"]
+atlas = ExtResource("flower_6")
+region = Rect2(35, 38, 81, 98)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="FlowerArt_7"]
+atlas = ExtResource("flower_7")
+region = Rect2(42, 5, 69, 139)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="FlowerArt_8"]
+atlas = ExtResource("flower_8")
+region = Rect2(29, 43, 101, 90)
+filter_clip = true
 
 [resource]
 script = ExtResource("1_item")
@@ -12,5 +59,7 @@ description = "Right-click to restore up to 50 Health."
 max_stack_size = 20
 max_carry_quantity = 60
 world_color = Color(0.93, 0.44, 0.62, 1)
-icon = ExtResource("2_icon")
+icon = SubResource("FlowerArt_1")
+ground_icons = Array[Texture2D]([SubResource("FlowerArt_1"), SubResource("FlowerArt_2"), SubResource("FlowerArt_3"), SubResource("FlowerArt_4"), SubResource("FlowerArt_5"), SubResource("FlowerArt_6"), SubResource("FlowerArt_7"), SubResource("FlowerArt_8")])
+ground_icon_size = 76.0
 restore_health = 50.0

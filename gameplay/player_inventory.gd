@@ -9,6 +9,10 @@ signal item_add_failed(item_id: StringName, quantity: int)
 @export var rows := 4
 @export var columns := 6
 @export var item_database_path: NodePath
+@export_group("Inventory Panel")
+@export_range(0.0, 100.0, 1.0) var panel_right_margin := 0.0
+@export_range(0.0, 100.0, 1.0) var panel_minimap_gap := 16.0
+@export_range(0.05, 1.0, 0.01) var panel_slide_duration := 0.24
 
 var _stacks: Array[Dictionary] = []
 var _database: ItemDatabase
@@ -160,10 +164,10 @@ func get_feedback() -> String:
 func set_feedback(message: String) -> void:
 	_message = message
 
-func toggle_ui() -> void:
+func toggle_ui(minimap: Control = null) -> void:
 	if not _ui:
-		_create_ui()
-	_ui.visible = not _ui.visible
+		_create_ui(minimap)
+	_ui.call("toggle_panel")
 
 func _free_capacity_for(item_id: StringName, definition: ItemDefinition) -> int:
 	var free := 0
@@ -181,16 +185,16 @@ func _definition(item_id: StringName) -> ItemDefinition:
 			_database = matches[0] as ItemDatabase
 	return _database.get_definition(item_id) if _database else null
 
-func _create_ui() -> void:
+func _create_ui(minimap: Control) -> void:
 	var ui_script := load("res://gameplay/inventory_ui.gd")
 	var layer := CanvasLayer.new()
 	layer.name = "InventoryUILayer"
 	layer.layer = 20
-	get_tree().root.add_child(layer)
+	add_child(layer)
 	_ui = Control.new()
 	_ui.name = "InventoryWindow"
 	_ui.set_script(ui_script)
 	_ui.visible = false
 	layer.add_child(_ui)
-	_ui.call("configure", self)
+	_ui.call("configure", self, minimap)
 

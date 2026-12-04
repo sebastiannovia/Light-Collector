@@ -3,6 +3,11 @@
 [ext_resource type="Script" uid="uid://i584axpxrco5" path="res://gameplay/item_definition.gd" id="1_item_definition"]
 [ext_resource type="Texture2D" path="res://Assets/Mushrooms/forest_mushroom_red.png" id="2_icon"]
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_mushroom"]
+atlas = ExtResource("2_icon")
+region = Rect2(126, 233, 33, 44)
+filter_clip = true
+
 [resource]
 script = ExtResource("1_item_definition")
 item_id = &"forest_mushroom"
@@ -10,6 +15,7 @@ display_name = "Forest Mushroom"
 description = "Right-click to restore up to 30 Sleep."
 max_stack_size = 50
 max_carry_quantity = 500
-icon = ExtResource("2_icon")
+icon = SubResource("AtlasTexture_mushroom")
+ground_icon_size = 88.0
 world_color = Color(0.83, 0.58, 0.34, 1)
 restore_sleep = 30.0

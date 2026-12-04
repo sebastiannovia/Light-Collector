@@ -126,6 +126,8 @@ func _find_spawn_position(area: MapArea) -> Vector2:
 		var candidate := area.to_global(local_point)
 		if candidate.distance_to(_player.global_position) < minimum_player_distance:
 			continue
+		if not area.can_spawn_monster_at(candidate, spawn_clearance_radius):
+			continue
 		if _within_path_light(candidate, area):
 			continue
 		if _too_close_to_monster(candidate, 120.0):

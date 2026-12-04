@@ -9,22 +9,68 @@ const HEADER_HEIGHT := 48.0
 const PANEL_COLOR := Color("152231ee")
 const BORDER_COLOR := Color("d69a55")
 const TEXT_COLOR := Color("f4f0df")
-const MUTED_COLOR := Color("8998a5")
 
 var inventory: PlayerInventory
-var _dragging_window := false
+var _minimap: Control
+var _is_open := false
+var _slide_progress := 0.0
+var _slide_tween: Tween
 var _dragging_slot := -1
 var _hovered_slot := -1
-var _drag_offset := Vector2.ZERO
 var _mouse_position := Vector2.ZERO
 
-func configure(source: PlayerInventory) -> void:
+func configure(source: PlayerInventory, minimap: Control) -> void:
 	inventory = source
-	size = WINDOW_SIZE
-	position = (get_viewport_rect().size - size) * 0.5
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	if inventory and not inventory.inventory_changed.is_connected(queue_redraw):
+	_minimap = minimap
+	var grid_size := Vector2(inventory.columns, inventory.rows) * (SLOT_SIZE + Vector2.ONE * SLOT_GAP)
+	size = WINDOW_SIZE.max(GRID_ORIGIN + grid_size - Vector2.ONE * SLOT_GAP + Vector2(18, 30))
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	get_viewport().size_changed.connect(_place_panel)
+	if is_instance_valid(_minimap):
+		_minimap.item_rect_changed.connect(_place_panel)
+	mouse_exited.connect(_clear_hover)
+	if not inventory.inventory_changed.is_connected(queue_redraw):
 		inventory.inventory_changed.connect(queue_redraw)
+	_place_panel()
+	queue_redraw()
+
+func toggle_panel() -> void:
+	_set_open(not _is_open)
+
+func _set_open(open: bool) -> void:
+	_is_open = open
+	if _slide_tween:
+		_slide_tween.kill()
+	if open:
+		show()
+	else:
+		_dragging_slot = -1
+		_clear_hover()
+		queue_redraw()
+	mouse_filter = Control.MOUSE_FILTER_STOP if open else Control.MOUSE_FILTER_IGNORE
+	var target := 1.0 if open else 0.0
+	_slide_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT if open else Tween.EASE_IN)
+	_slide_tween.tween_method(_set_slide_progress, _slide_progress, target, inventory.panel_slide_duration * absf(target - _slide_progress))
+	if not open:
+		_slide_tween.tween_callback(hide)
+
+func _set_slide_progress(progress: float) -> void:
+	_slide_progress = progress
+	_place_panel()
+
+func _place_panel() -> void:
+	var viewport_size := get_viewport_rect().size
+	var top := 28.0
+	if is_instance_valid(_minimap):
+		var map_rect := _minimap.get_global_rect()
+		top = map_rect.end.y + inventory.panel_minimap_gap
+		if _minimap.anchor_top == 1.0:
+			top = map_rect.position.y - inventory.panel_minimap_gap - size.y
+	var open_x := maxf(0.0, viewport_size.x - size.x - inventory.panel_right_margin)
+	position = Vector2(lerpf(viewport_size.x, open_x, _slide_progress), clampf(top, 0.0, maxf(0.0, viewport_size.y - size.y)))
+
+func _clear_hover() -> void:
+	_hovered_slot = -1
 	queue_redraw()
 
 func _draw() -> void:
@@ -36,7 +82,6 @@ func _draw() -> void:
 	draw_style_box(panel, Rect2(Vector2.ZERO, size))
 	draw_rect(Rect2(0, 0, size.x, HEADER_HEIGHT), Color("263746"))
 	draw_string(ThemeDB.fallback_font, Vector2(18, 31), "INVENTORY", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, TEXT_COLOR)
-	draw_string(ThemeDB.fallback_font, Vector2(size.x - 112, 30), "Drag window", HORIZONTAL_ALIGNMENT_RIGHT, 72, 12, MUTED_COLOR)
 	_draw_close_button()
 	if not inventory:
 		return
@@ -80,12 +125,7 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			if Rect2(size.x - 40, 6, 32, 32).has_point(event.position):
-				visible = false
-				accept_event()
-				return
-			if event.position.y <= HEADER_HEIGHT:
-				_dragging_window = true
-				_drag_offset = event.global_position - global_position
+				_set_open(false)
 				accept_event()
 				return
 			var pressed_slot := _slot_at(event.position)
@@ -96,10 +136,7 @@ func _gui_input(event: InputEvent) -> void:
 				queue_redraw()
 				accept_event()
 		else:
-			if _dragging_window:
-				_dragging_window = false
-				accept_event()
-			elif _dragging_slot >= 0:
+			if _dragging_slot >= 0:
 				var destination := _slot_at(event.position)
 				if destination >= 0:
 					inventory.move_item(_dragging_slot, destination)
@@ -109,19 +146,10 @@ func _gui_input(event: InputEvent) -> void:
 				accept_event()
 	elif event is InputEventMouseMotion:
 		_mouse_position = event.position
-		if _dragging_window:
-			position = event.global_position - _drag_offset
-			var viewport := get_viewport_rect().size
-			position.x = clampf(position.x, 0.0, maxf(0.0, viewport.x - size.x))
-			position.y = clampf(position.y, 0.0, maxf(0.0, viewport.y - size.y))
-			accept_event()
-		else:
-			var hovered := _slot_at(event.position)
-			if hovered != _hovered_slot:
-				_hovered_slot = hovered
-				queue_redraw()
-			if _dragging_slot >= 0:
-				queue_redraw()
+		var hovered := _slot_at(event.position)
+		if hovered != _hovered_slot or _dragging_slot >= 0:
+			_hovered_slot = hovered
+			queue_redraw()
 
 func _draw_close_button() -> void:
 	var button_rect := Rect2(size.x - 40, 6, 32, 32)

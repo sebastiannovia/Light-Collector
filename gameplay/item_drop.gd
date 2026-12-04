@@ -7,6 +7,8 @@ signal collected(item_id: StringName, quantity: int)
 @export var quantity := 1
 @export var collection_radius := 54.0
 @export var display_quantity := true
+## Index in the item's Ground Icons array. Use -1 to choose from the node's path.
+@export var ground_icon_variant := -1
 
 var _database: ItemDatabase
 var _feedback := ""
@@ -55,12 +57,25 @@ func _draw() -> void:
 	var definition := _database.get_definition(item_id) if _database else null
 	var color := definition.world_color if definition else Color("d69a55")
 	draw_circle(Vector2(0, 8), 17, Color(0, 0, 0, 0.25))
-	if definition and definition.icon:
-		var icon_size := definition.icon.get_size()
-		var display_size := icon_size * (48.0 / maxf(icon_size.x, icon_size.y))
-		draw_texture_rect(definition.icon, Rect2(-display_size * 0.5, display_size), false)
+	var ground_icon := _get_ground_icon(definition)
+	if ground_icon:
+		var icon_size := ground_icon.get_size()
+		var display_size := icon_size * (definition.ground_icon_size / maxf(icon_size.x, icon_size.y))
+		draw_texture_rect(ground_icon, Rect2(-display_size * 0.5, display_size), false)
 	else:
 		draw_circle(Vector2.ZERO, 14, color)
 		draw_arc(Vector2.ZERO, 14, 0.0, TAU, 24, Color("f4f0df"), 2.0)
 	if display_quantity and quantity > 1:
 		draw_string(ThemeDB.fallback_font, Vector2(12, -12), str(quantity), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+
+func _get_ground_icon(definition: ItemDefinition) -> Texture2D:
+	if not definition:
+		return null
+	if not definition.ground_icons.is_empty():
+		var index := ground_icon_variant
+		if index < 0 or index >= definition.ground_icons.size():
+			index = posmod(hash(get_path()), definition.ground_icons.size())
+		var variant := definition.ground_icons[index]
+		if variant:
+			return variant
+	return definition.icon

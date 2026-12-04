@@ -12,23 +12,30 @@ const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
 const EYE := 0
 const MOUTH := 1
 const ATTACK_ROTATION := [Attack.EYE, Attack.SWIPE, Attack.SWIPE]
-const EYE_COLOR := Color("78e9e3")
+const REAR_ALL := preload("res://Assets/Main_boss/boss_back_tails_3.png")
+const REAR_EYE_AND_LIGHT := preload("res://Assets/Main_boss/boss_back_tails_eyesandlight.png")
+const REAR_MOUTH_AND_LIGHT := preload("res://Assets/Main_boss/boss_back_tails_mouthandlight.png")
+const REAR_LIGHT := preload("res://Assets/Main_boss/boss_back_tails_onlylight.png")
 
-@export_group("Arena")
+@export_group("Force Field")
 @export var arena := Rect2(-1100, -665, 2200, 1530):
 	set(value):
 		arena = value.abs()
 		queue_redraw()
+@export var field_color := Color("bd72ff")
 @export_group("Reward")
 @export_range(0, 24, 1) var core_light_reward := 6
 @export_group("Tails")
-@export_range(1, 12, 1) var tails_per_side := 3
+## The rear art has room for one reserve of each type, plus the crystal.
+@export_range(1, 2, 1) var tails_per_side := 2:
+	set(value):
+		tails_per_side = clampi(value, 1, 2)
 @export_range(1.0, 30000.0, 0.01) var boss_health := 3073.28
 @export_range(0.1, 5.0, 0.05) var replacement_delay := 1.15
 @export_group("Attacks")
 @export_range(0.1, 6.0, 0.05) var attack_pause := 1.15
 @export_range(0.1, 5.0, 0.05) var eye_aim_time := 0.62
-@export_range(0.1, 5.0, 0.05) var eye_lock_time := 0.78
+@export_range(0.1, 5.0, 0.05) var eye_fall_time := 0.78
 @export_range(24.0, 350.0, 1.0) var eye_radius := 120.0
 @export_range(0.0, 1000.0, 1.0) var eye_damage := 150.0
 @export_range(0.1, 5.0, 0.05) var swipe_windup := 0.72
@@ -38,9 +45,10 @@ const EYE_COLOR := Color("78e9e3")
 
 var _player: PlayerController
 var _fighting := false
+var _field_time := 0.0
 var _won := false
 var _hud_time := 0.0
-var _remaining := [0, 0]
+var _remaining: Array[int] = [0, 0]
 var _replacement_time := [0.0, 0.0]
 var _attack := Attack.NONE
 var _attack_time := 0.0
@@ -99,11 +107,14 @@ func _physics_process(delta: float) -> void:
 		# Player handles the death transition and respawns at Main Base.
 		_release_arena()
 		return
+	_field_time += delta
+	_effects.queue_redraw()
 	for side in range(_tails.size()):
 		if _replacement_time[side] > 0.0:
 			_replacement_time[side] = maxf(0.0, _replacement_time[side] - delta)
 			if _replacement_time[side] == 0.0:
 				_summon_tail(side)
+				_update_back_tails()
 	_update_tail_count()
 	if _attack == Attack.NONE:
 		_delay = maxf(0.0, _delay - delta)
@@ -115,12 +126,15 @@ func _physics_process(delta: float) -> void:
 
 func _begin_fight() -> void:
 	_fighting = true
+	_field_time = 0.0
+	_effects.queue_redraw()
 	_hud_time = 0.0
 	_player.movement_bounds = Rect2(to_global(arena.position), arena.size)
 	for side in range(_tails.size()):
 		_remaining[side] = tails_per_side
 		_replacement_time[side] = 0.0
 		_summon_tail(side)
+	_update_back_tails()
 	_next_attack = 0
 	_next_swipe_side = MOUTH
 	_delay = 1.35
@@ -133,7 +147,7 @@ func _summon_tail(side: int) -> void:
 	# The first tail per side has twice the base share of the boss health pool.
 	var share := boss_health / (2.0 * (tails_per_side + 1))
 	var multiplier := 2.0 if _remaining[side] == tails_per_side else 1.0
-	_tails[side].summon(share * multiplier, side == EYE)
+	_tails[side].summon(share * multiplier)
 
 
 func _on_tail_defeated(side: int) -> void:
@@ -146,6 +160,19 @@ func _on_tail_defeated(side: int) -> void:
 	if _remaining[side] > 0:
 		_replacement_time[side] = replacement_delay
 	_update_tail_count()
+
+func _update_back_tails() -> void:
+	# The rear sprite shows only the reserves that have yet to enter the fight.
+	var eye_in_reserve := _remaining[EYE] > int(_tails[EYE].visible)
+	var mouth_in_reserve := _remaining[MOUTH] > int(_tails[MOUTH].visible)
+	if eye_in_reserve and mouth_in_reserve:
+		_back_tails.texture = REAR_ALL
+	elif eye_in_reserve:
+		_back_tails.texture = REAR_EYE_AND_LIGHT
+	elif mouth_in_reserve:
+		_back_tails.texture = REAR_MOUTH_AND_LIGHT
+	else:
+		_back_tails.texture = REAR_LIGHT
 
 
 func _update_tail_count() -> void:
@@ -214,12 +241,12 @@ func _advance_attack(delta: float) -> void:
 	var player_point := to_local(_player.global_position)
 	match _attack:
 		Attack.EYE:
-			if _attack_time < eye_aim_time:
+			var impact_time := eye_aim_time + eye_fall_time
+			if not _attack_hit:
+				# The marker and projectile follow the player through the final frame of the fall.
 				_eye_target = player_point
-			var impact_time := eye_aim_time + eye_lock_time
-			if _attack_time >= impact_time and not _attack_hit:
-				_attack_hit = true
-				if player_point.distance_to(_eye_target) <= eye_radius:
+				if _attack_time >= impact_time:
+					_attack_hit = true
 					_player.take_damage(eye_damage, global_position)
 			if _attack_time >= impact_time + 0.22:
 				_end_attack()
@@ -276,6 +303,8 @@ func _release_arena() -> void:
 	_player.movement_bounds = Rect2()
 	for tail in _tails:
 		tail.set_active(false)
+	if not _won:
+		_back_tails.texture = REAR_ALL
 
 
 func _retry() -> void:
@@ -290,8 +319,8 @@ func _retry() -> void:
 
 
 func _finish_fight() -> void:
-	_release_arena()
 	_won = true
+	_release_arena()
 	_title.text = "The Hollow Fox defeated"
 	_detail.text = "All tails destroyed."
 	_hud_time = 5.0
@@ -311,38 +340,63 @@ func _finish_fight() -> void:
 
 
 func _draw() -> void:
-	var floor_style := StyleBoxFlat.new()
-	floor_style.bg_color = Color("29213b")
-	floor_style.border_color = Color("78618f")
-	floor_style.set_border_width_all(7)
-	floor_style.set_corner_radius_all(52)
-	draw_style_box(floor_style, arena)
-	draw_arc(arena.get_center(), minf(arena.size.x, arena.size.y) * 0.36, 0, TAU, 80, Color("584772"), 4.0, true)
-	if is_instance_valid(_back_tails) and not _back_tails.texture:
-		_draw_back_tails()
-
-
-func _draw_back_tails() -> void:
-	# Silhouettes fill the 790 x 600 slot until the rear sprite is assigned.
-	for direction in [-1.0, 1.0]:
-		var points := PackedVector2Array()
-		for point: Vector2 in [Vector2(0, 300), Vector2(185, 130), Vector2(255, -130), Vector2(395, -300), Vector2(344, -22), Vector2(309, 190), Vector2(130, 300)]:
-			points.append(_back_tails.position + Vector2(point.x * direction, point.y))
-		draw_colored_polygon(points, Color("4b355f"))
+	if Engine.is_editor_hint():
+		draw_rect(arena, Color(field_color, 0.65), false, 3.0)
 
 
 func _draw_attack_effects() -> void:
+	if _fighting:
+		_draw_force_field()
 	match _attack:
 		Attack.EYE:
-			var impact := _attack_time >= eye_aim_time + eye_lock_time
-			var color := EYE_COLOR if _attack_time < eye_aim_time else Color("fff1ba")
-			_effects.draw_circle(_eye_target, eye_radius, Color(color, 0.55 if impact else 0.16))
-			_effects.draw_arc(_eye_target, eye_radius, 0, TAU, 48, color, 5.0, true)
-			_effects.draw_line(_eye_target - Vector2(34, 0), _eye_target + Vector2(34, 0), color, 4.0, true)
-			_effects.draw_line(_eye_target - Vector2(0, 34), _eye_target + Vector2(0, 34), color, 4.0, true)
+			_draw_eye_strike()
 		Attack.SWIPE:
 			if _attack_time >= swipe_windup:
 				_draw_swipe(_swipe_progress(_attack_time))
+
+func _draw_force_field() -> void:
+	var corners := PackedVector2Array([
+		arena.position, Vector2(arena.end.x, arena.position.y), arena.end,
+		Vector2(arena.position.x, arena.end.y), arena.position,
+	])
+	var strength := lerpf(0.35, 1.0, smoothstep(0.0, 0.3, _field_time))
+	var pulse := 0.82 + sin(_field_time * 4.5) * 0.18
+	_effects.draw_polyline(corners, Color(field_color, 0.08 * strength), 60.0, true)
+	_effects.draw_polyline(corners, Color(field_color, 0.21 * pulse * strength), 28.0, true)
+	_effects.draw_polyline(corners, Color(field_color, 0.58 * pulse * strength), 10.0, true)
+	_effects.draw_polyline(corners, Color(field_color.lightened(0.55), 0.88 * strength), 2.5, true)
+	for side in range(4):
+		var start := corners[side]
+		var edge := corners[side + 1] - start
+		var count := maxi(1, ceili(edge.length() / 120.0))
+		var tangent := edge.normalized()
+		for i in range(count):
+			var phase := fposmod(_field_time * 0.75 + i * 0.37 + side * 0.19, 1.0)
+			var base := start + edge * ((float(i) + 0.5) / count)
+			var tip := base + Vector2.UP * (10.0 + phase * 54.0) + tangent * sin(phase * TAU) * 16.0
+			var opacity := sin(phase * PI) * strength
+			_effects.draw_line(base, tip, Color(field_color, 0.42 * opacity), 3.0, true)
+			_effects.draw_circle(tip, 2.5, Color(field_color.lightened(0.65), opacity), true)
+
+
+func _draw_eye_strike() -> void:
+	if _attack_time < eye_aim_time:
+		return
+	var impact_time := eye_aim_time + eye_fall_time
+	var color := Color("fff1ba")
+	if _attack_hit:
+		var impact := clampf((_attack_time - impact_time) / 0.22, 0.0, 1.0)
+		_effects.draw_circle(_eye_target, eye_radius, Color(color, 0.42 * (1.0 - impact)), true)
+		_effects.draw_arc(_eye_target, eye_radius * lerpf(0.35, 1.0, impact), 0, TAU, 48, Color(color, 1.0 - impact), 5.0, true)
+		return
+	var progress := clampf((_attack_time - eye_aim_time) / eye_fall_time, 0.0, 1.0)
+	var projectile := _eye_target + Vector2.UP * lerpf(420.0, 0.0, progress * progress)
+	_effects.draw_line(projectile + Vector2.UP * 84.0, projectile, Color(color, 0.4), 12.0, true)
+	_effects.draw_circle(projectile, 27.0, Color(color, 0.22), true)
+	_effects.draw_colored_polygon(PackedVector2Array([
+		projectile + Vector2.UP * 23.0, projectile + Vector2.RIGHT * 13.0,
+		projectile + Vector2.DOWN * 21.0, projectile + Vector2.LEFT * 13.0,
+	]), color)
 
 
 func _draw_swipe(progress: float) -> void:

@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" uid="uid://bmubetluctwhm" path="res://gameplay/construction_site.gd" id="1_m5jrl"]
 [ext_resource type="Texture2D" uid="uid://dveymho58mgha" path="res://Assets/Main_Base/step_1.PNG" id="1_tg5l6"]
+[ext_resource type="Texture2D" uid="uid://c3eratokh8232" path="res://Assets/Main_Base/Container.PNG" id="3_3m03h"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_tgqu3"]
+size = Vector2(60, 30)
 
 [node name="MainBaseConstruction" type="Node2D" unique_id=1373347986]
 z_index = 270
@@ -9,9 +13,27 @@ script = ExtResource("1_m5jrl")
 grants_player_levels = true
 construction_config_path = "res://gameplay/construction/main_base_config.tres"
 deposit_offset = Vector2(285, 0)
+deposit_anchor_path = NodePath("Container")
+interaction_range = 145.0
 site_label = "Main Base Beacon"
 
 [node name="StageArt" type="Sprite2D" parent="." unique_id=139616030]
 texture_filter = 1
 texture = ExtResource("1_tg5l6")
 offset = Vector2(0, -960)
+
+[node name="Container" type="Sprite2D" parent="." unique_id=1648999101]
+z_index = 256
+z_as_relative = false
+texture_filter = 1
+position = Vector2(408, 0)
+texture = ExtResource("3_3m03h")
+offset = Vector2(0, -98)
+
+[node name="GroundCollision" type="StaticBody2D" parent="Container" unique_id=594255230]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Footprint" type="CollisionShape2D" parent="Container/GroundCollision" unique_id=1796219840]
+position = Vector2(4, -14)
+shape = SubResource("RectangleShape2D_tgqu3")

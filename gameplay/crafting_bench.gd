@@ -3,8 +3,6 @@ extends Node2D
 class_name CraftingBench
 
 const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
-const RESIN_ICON := preload("res://Assets/Resin/resin_goop_03.png")
-const LIGHT_ICON := preload("res://Assets/Lights/light_path_resin.png")
 
 @export_range(32.0, 512.0, 1.0) var interaction_range := 145.0
 
@@ -44,22 +42,11 @@ func interact(player: Node) -> bool:
 
 
 func _draw() -> void:
-	draw_set_transform(Vector2.ZERO)
 	draw_set_transform(Vector2(0, 5), 0.0, Vector2(1.0, 0.30))
 	draw_circle(Vector2.ZERO, 64.0, Color("241a2550"))
 	draw_set_transform(Vector2.ZERO)
-	for x: float in [-47.0, 38.0]:
-		draw_rect(Rect2(x - 2, -22, 14, 33), Color("33232b"))
-		draw_rect(Rect2(x, -22, 7, 29), Color("9b6039"))
-	draw_rect(Rect2(-60, -53, 120, 35), Color("33232b"))
-	draw_rect(Rect2(-56, -49, 112, 19), Color("a96d40"))
-	draw_rect(Rect2(-56, -30, 112, 8), Color("74482f"))
-	draw_line(Vector2(-46, -44), Vector2(47, -44), Color("c18651"), 2.0)
-	draw_line(Vector2(-47, -35), Vector2(47, -35), Color("75472f"), 2.0)
-	draw_texture_rect(RESIN_ICON, Rect2(-37, -67, 38, 38), false)
-	draw_texture_rect(LIGHT_ICON, Rect2(11, -84, 49, 49), false)
 
-	var panel := Rect2(-163, -167, 326, 77) if _nearby else Rect2(-88, -125, 176, 31)
+	var panel := Rect2(-163, -244, 326, 77) if _nearby else Rect2(-88, -198, 176, 31)
 	draw_rect(panel, Color("152231ef"))
 	draw_rect(panel, Color("d69a55"), false, 2.0)
 	var font := ThemeDB.fallback_font

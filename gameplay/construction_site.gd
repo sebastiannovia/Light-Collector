@@ -2,6 +2,7 @@ extends Node2D
 class_name ConstructionSite
 
 const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
+const OCCLUSION_SHADER := preload("res://gameplay/Gatherables/tree_occlusion.gdshader")
 
 signal resources_deposited(item_id: StringName, quantity: int, stage_index: int)
 signal stage_completed(stage_index: int, stage_name: String)
@@ -12,6 +13,7 @@ signal progress_changed(stage_index: int)
 @export var construction_config: ConstructionConfig
 @export_file("*.tres") var construction_config_path := ""
 @export var deposit_offset := Vector2(176, 32)
+@export_node_path("Node2D") var deposit_anchor_path: NodePath
 @export_range(32.0, 512.0, 1.0) var interaction_range := 220.0
 @export var site_label := "Construction"
 @export var prompt_text := "[E] Deposit Resources"
@@ -21,6 +23,10 @@ var _deposited: Array[Dictionary] = []
 var _nearby_player := false
 var _last_feedback := ""
 var _visual_instance: Node2D
+var _occlusion_material: ShaderMaterial
+var _map_player: Node2D
+var _stage_art_base_z := 0
+@onready var _deposit_anchor := get_node_or_null(deposit_anchor_path) as Node2D
 @onready var _stage_art: Sprite2D = get_node_or_null("StageArt") as Sprite2D
 
 func _ready() -> void:
@@ -28,6 +34,9 @@ func _ready() -> void:
 	if not construction_config and not construction_config_path.is_empty():
 		construction_config = load(construction_config_path) as ConstructionConfig
 	if construction_config:
+		if construction_config.ground_footprint.has_area():
+			add_to_group("construction_obstacles")
+			process_priority = 1 # Use the player's final position and animation frame.
 		_initialize_progress()
 	queue_redraw()
 
@@ -35,15 +44,84 @@ func _process(_delta: float) -> void:
 	var was_nearby := _nearby_player
 	_nearby_player = false
 	if not is_complete():
+		var deposit_position := get_deposit_position()
 		for node in get_tree().get_nodes_in_group("map_player"):
-			if node is Node2D and (node as Node2D).global_position.distance_to(to_global(deposit_offset)) <= interaction_range:
+			if node is Node2D and (node as Node2D).global_position.distance_to(deposit_position) <= interaction_range:
 				_nearby_player = true
 				break
 	if was_nearby != _nearby_player:
 		queue_redraw()
+	if is_in_group("construction_obstacles"):
+		_update_stage_occlusion()
+
+func blocks_player_motion(from_feet: Vector2, to_feet: Vector2, feet_half_size: Vector2) -> bool:
+	if not is_visible_in_tree() or from_feet.is_equal_approx(to_feet):
+		return false
+	var bounds := global_transform * construction_config.ground_footprint
+	bounds = Rect2(bounds.position - feet_half_size, bounds.size + feet_half_size * 2.0)
+	if bounds.has_point(from_feet):
+		# Allow the player to leave if spawned inside the footprint.
+		return bounds.has_point(to_feet) and _edge_distance(bounds, to_feet) >= _edge_distance(bounds, from_feet)
+	if bounds.has_point(to_feet):
+		return true
+	var corners := [bounds.position, Vector2(bounds.end.x, bounds.position.y), bounds.end, Vector2(bounds.position.x, bounds.end.y)]
+	for i in corners.size():
+		if Geometry2D.segment_intersects_segment(from_feet, to_feet, corners[i], corners[(i + 1) % corners.size()]) != null:
+			return true
+	return false
+
+func _edge_distance(bounds: Rect2, point: Vector2) -> float:
+	var from_top_left := point - bounds.position
+	var from_bottom_right := bounds.end - point
+	return minf(minf(from_top_left.x, from_top_left.y), minf(from_bottom_right.x, from_bottom_right.y))
+
+func _update_stage_occlusion() -> void:
+	if not _stage_art or not _stage_art.texture:
+		return
+	if not is_instance_valid(_map_player):
+		_map_player = get_tree().get_first_node_in_group("map_player") as Node2D
+	var player_sprite := _map_player.get_node_or_null("PlayerSprite") as Sprite2D if _map_player else null
+	var behind := false
+	_stage_art.z_index = _stage_art_base_z
+	if is_visible_in_tree() and player_sprite and player_sprite.texture:
+		var art_rect := _stage_art.global_transform * _stage_art.get_rect()
+		var player_rect := player_sprite.global_transform * player_sprite.get_rect()
+		if art_rect.intersects(player_rect):
+			var player_depth := float(_map_player.call("get_depth_sort_y")) if _map_player.has_method("get_depth_sort_y") else _map_player.global_position.y
+			behind = player_depth < global_position.y
+			if not _stage_art.z_as_relative:
+				var player_art_z := player_sprite.z_index
+				if player_sprite.z_as_relative:
+					player_art_z += _map_player.z_index
+				if behind:
+					_stage_art.z_index = maxi(_stage_art_base_z, player_art_z + 1)
+				else:
+					_stage_art.z_index = mini(_stage_art_base_z, player_art_z - 1)
+	if not behind:
+		if _occlusion_material and _stage_art.material == _occlusion_material:
+			_stage_art.material = null
+		return
+	if not _occlusion_material:
+		_occlusion_material = ShaderMaterial.new()
+		_occlusion_material.shader = OCCLUSION_SHADER
+		_occlusion_material.set_shader_parameter("occluded_opacity", construction_config.occluded_opacity_percent / 100.0)
+	var sprite_rect := player_sprite.get_rect()
+	var to_sprite := player_sprite.global_transform.affine_inverse()
+	var origin := to_sprite.origin - sprite_rect.position
+	_occlusion_material.set_shader_parameter("player_uv_x", Vector3(to_sprite.x.x, to_sprite.y.x, origin.x) / sprite_rect.size.x)
+	_occlusion_material.set_shader_parameter("player_uv_y", Vector3(to_sprite.x.y, to_sprite.y.y, origin.y) / sprite_rect.size.y)
+	_occlusion_material.set_shader_parameter("player_texture", player_sprite.texture)
+	_occlusion_material.set_shader_parameter("player_flip_h", player_sprite.flip_h)
+	_occlusion_material.set_shader_parameter("player_flip_v", player_sprite.flip_v)
+	_stage_art.material = _occlusion_material
 
 func is_player_nearby() -> bool:
 	return is_visible_in_tree() and _nearby_player
+
+func get_deposit_position() -> Vector2:
+	if is_instance_valid(_deposit_anchor):
+		return _deposit_anchor.global_position
+	return to_global(deposit_offset)
 
 func interact(player: Node) -> bool:
 	if is_complete() or not is_player_nearby():
@@ -82,7 +160,7 @@ func interact(player: Node) -> bool:
 			if is_complete():
 				construction_completed.emit()
 		else:
-			ACTION_FX.burst(self, to_global(deposit_offset), ACTION_FX.Kind.BUILD, z_index + 1)
+			ACTION_FX.burst(self, get_deposit_position(), ACTION_FX.Kind.BUILD, z_index + 1)
 	else:
 		_last_feedback = "No required resources in inventory"
 	queue_redraw()
@@ -160,6 +238,7 @@ func _refresh_stage_visual() -> void:
 			if area:
 				_stage_art.z_as_relative = false
 				_stage_art.z_index = clampi(roundi(area.to_local(global_position).y / 8.0), 1, 256)
+			_stage_art_base_z = _stage_art.z_index
 	if stage and stage.visual_scene:
 		_visual_instance = stage.visual_scene.instantiate() as Node2D
 		if _visual_instance:
@@ -175,12 +254,16 @@ func _draw() -> void:
 		draw_line(Vector2(-44, 94), Vector2(44, -10), color.lightened(0.2), 6.0)
 		draw_line(Vector2(44, 94), Vector2(-44, -10), color.darkened(0.2), 6.0)
 		draw_rect(Rect2(-12, 72, 24, 30), Color("152231"), true)
-	draw_circle(deposit_offset, 28, Color("152231dd"))
-	draw_arc(deposit_offset, 28, 0, TAU, 32, Color("d69a55"), 3.0)
+	var has_anchor := is_instance_valid(_deposit_anchor)
+	var deposit_position := to_local(get_deposit_position())
+	if not has_anchor:
+		draw_circle(deposit_position, 28, Color("152231dd"))
+		draw_arc(deposit_position, 28, 0, TAU, 32, Color("d69a55"), 3.0)
 	var requirement_count := stage.requirements.size() if stage else 0
 	var footer_lines := 2 if _nearby_player and not is_complete() else 1 if not _last_feedback.is_empty() else 0
 	var bubble_height := 42.0 + requirement_count * 21.0 + footer_lines * 19.0
-	var bubble := Rect2(deposit_offset + Vector2(-166, -bubble_height - 40.0), Vector2(332, bubble_height))
+	var label_gap := 110.0 / maxf(absf(global_scale.y), 0.01) if has_anchor else 40.0
+	var bubble := Rect2(deposit_position + Vector2(-166, -bubble_height - label_gap), Vector2(332, bubble_height))
 	draw_rect(bubble, Color("152231ee"), true)
 	draw_rect(bubble, Color("d69a55"), false, 2.0)
 	var title := "Construction complete" if is_complete() else "%s  •  %s" % [site_label, stage.stage_name if stage else "No stages"]

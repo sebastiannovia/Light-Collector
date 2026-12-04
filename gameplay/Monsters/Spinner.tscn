@@ -40,6 +40,7 @@ collision_layer = 2
 script = ExtResource("1_rmd0v")
 display_name = "Spinner"
 starting_health = 450
+attack_range = 235.0
 attack_damage = 125.0
 walk_forward_frames = Array[Texture2D]([ExtResource("2_3f0p8"), ExtResource("3_vprea"), ExtResource("4_hf54c"), ExtResource("5_g8vce"), ExtResource("6_vsnpd"), ExtResource("7_gfgug"), ExtResource("8_ryqwm"), ExtResource("9_nupsw"), ExtResource("10_oap83"), ExtResource("11_1augb")])
 walk_backward_frames = Array[Texture2D]([ExtResource("12_6dh7d"), ExtResource("13_bmpig"), ExtResource("14_e8ssj"), ExtResource("15_dr8p8"), ExtResource("16_jr248"), ExtResource("17_nupkm"), ExtResource("18_w2txl"), ExtResource("19_uw3ou"), ExtResource("20_8slla"), ExtResource("21_t5w7k")])

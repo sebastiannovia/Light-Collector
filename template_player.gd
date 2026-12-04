@@ -5,6 +5,8 @@ signal light_count_changed(count: int)
 signal health_changed(current: float, maximum: float)
 signal sleep_changed(current: float, maximum: float)
 
+enum FishingPhase { NONE, CASTING, WAITING, REELING }
+
 const LEVEL_ATTACK: Array[float] = [100.0, 140.0, 196.0, 274.4, 384.16]
 const LEVEL_HEALTH: Array[float] = [241.0, 289.2, 347.04, 416.448, 499.7376]
 const SLEEP_INTERVAL := 30.0
@@ -19,6 +21,10 @@ const PLAYER_BACK_TEXTURE = preload("res://Assets/Player/Back.png")
 const PLAYER_SIDE_TEXTURE = preload("res://Assets/Player/Side.png")
 const PLAYER_EYE_GLOW_SHADER = preload("res://gameplay/player_eye_glow.gdshader")
 const PLAYER_MOVEMENT_FX = preload("res://gameplay/player_movement_fx.gd")
+const SPECIAL_FRAMES := preload("res://gameplay/Player/player_special_frames.gd")
+const FISHING_TABLET := &"tablet_1"
+const FISHING_FRAME_TIME := 1.0 / 12.0
+const FISHING_WAIT_TIME := 1.5
 const PLAYER_IDLE_BACK_FRAMES: Array[Texture2D] = [
 	preload("res://Assets/Animations/Character/mc_idle_back1.png"),
 	preload("res://Assets/Animations/Character/mc_idle_back2.png"),
@@ -214,6 +220,7 @@ const PAUSE_MENU_SCENE = preload("res://gameplay/pause_menu/pause_menu.tscn")
 
 const PLAYER_SIZE := Vector2(110.0, 185.0)
 const PLAYER_FEET_OFFSET := Vector2(0.0, PLAYER_SIZE.y * 0.5)
+const FURNITURE_COLLISION_MASK := 1 << 2
 const DIAGONAL_TURN_DELAY := 0.06
 const BLADE_WIDTH := 10.0
 const BLADE_PIVOT_DISTANCE := 22.0
@@ -258,11 +265,13 @@ const BLADE_PIVOT_DISTANCE := 22.0
 @export var player_hud_style: PlayerHUDStyle = DEFAULT_PLAYER_HUD_STYLE
 
 @onready var camera: Camera2D = $Camera2D
+@onready var feet_collision: CollisionShape2D = $CollisionShape2D
 @onready var fade: ColorRect = get_node("../TransitionOverlay/Fade")
 @onready var legacy_hitbox: Area2D = get_node_or_null("hitbox")
 @onready var player_sprite: Sprite2D = $PlayerSprite
 
 var current_area: MapArea
+var _camera_area: MapArea
 var transitioning := false
 var movement_bounds := Rect2()
 var minimap_view: Control
@@ -311,6 +320,9 @@ var _eye_glow_level := 0.0
 var _eye_glow_time := 0.0
 var _day_night_cycle: DayNightCycle
 var _respawn_pending := false
+var _fishing_phase := FishingPhase.NONE
+var _fishing_elapsed := 0.0
+var _fishing_tablet_caught := false
 
 func _ready() -> void:
 	var pause_layer := CanvasLayer.new()
@@ -358,6 +370,9 @@ func _process(delta: float) -> void:
 	if transitioning or not current_area:
 		_walk_velocity = Vector2.ZERO
 		_pending_diagonal_facing = Vector2.ZERO
+		return
+	if _fishing_phase != FishingPhase.NONE:
+		_advance_fishing(delta)
 		return
 	if _gather_target or not _gather_frames.is_empty():
 		_advance_gather_action(delta)
@@ -569,21 +584,48 @@ func _ground_blocks_motion(from_position: Vector2, to_position: Vector2) -> bool
 	for tree in get_tree().get_nodes_in_group("solid_tree_obstacles"):
 		if tree.has_method("blocks_player_motion") and tree.call("blocks_player_motion", feet_from, feet_to, tree_collision_radius):
 			return true
-	return false
+	for node in get_tree().get_nodes_in_group("construction_obstacles"):
+		var site := node as ConstructionSite
+		var shape := feet_collision.shape as RectangleShape2D
+		if not site or not shape:
+			continue
+		var feet_rect := feet_collision.global_transform * Rect2(-shape.size * 0.5, shape.size)
+		var feet_offset := feet_rect.get_center() - global_position
+		if site.blocks_player_motion(from_position + feet_offset, to_position + feet_offset, feet_rect.size * 0.5):
+			return true
+	return _furniture_blocks_motion(from_position, to_position)
+
+func _furniture_blocks_motion(from_position: Vector2, to_position: Vector2) -> bool:
+	if not feet_collision.shape or from_position.is_equal_approx(to_position):
+		return false
+	# Player movement sets position directly, so sweep the feet shape along the intended step.
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = feet_collision.shape
+	query.transform = feet_collision.global_transform
+	query.transform.origin += from_position - global_position
+	query.motion = to_position - from_position
+	query.collision_mask = FURNITURE_COLLISION_MASK
+	var sweep := get_world_2d().direct_space_state.cast_motion(query)
+	return not sweep.is_empty() and sweep[0] < 1.0
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _respawn_pending:
 		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	if event.keycode == KEY_SHIFT:
+	if event.keycode == KEY_R:
+		_handle_fishing_input()
+		get_viewport().set_input_as_handled()
+	elif _fishing_phase != FishingPhase.NONE:
+		return
+	elif event.keycode == KEY_SHIFT:
 		_start_dash()
 	elif event.keycode == KEY_M and minimap_view:
 		minimap_view.visible = not minimap_view.visible
 	elif event.keycode == KEY_I:
 		var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
 		if inventory:
-			inventory.toggle_ui()
+			inventory.toggle_ui(minimap_view)
 	elif event.keycode == KEY_E:
 		_try_interact_with_nearby_object()
 	elif event.keycode == KEY_F:
@@ -591,13 +633,103 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.keycode == KEY_G:
 		_try_place_path_lights(true)
 
+func _handle_fishing_input() -> void:
+	if transitioning or not current_area or is_attacking or is_dashing() or _gather_target or not _gather_frames.is_empty():
+		return
+	if _fishing_phase == FishingPhase.WAITING:
+		if _fishing_elapsed >= FISHING_WAIT_TIME:
+			_fishing_phase = FishingPhase.REELING
+			_fishing_elapsed = 0.0
+			_set_player_sprite_texture(SPECIAL_FRAMES.REEL[0])
+		return
+	if _fishing_phase != FishingPhase.NONE:
+		return
+	var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
+	if not inventory:
+		return
+	if _fishing_tablet_caught or inventory.has_item(FISHING_TABLET):
+		_notify_message("You've already caught the tablet.")
+		return
+	if not _is_near_fishing_water():
+		_notify_message("Stand near the water to fish.")
+		return
+	_walk_velocity = Vector2.ZERO
+	_pending_diagonal_facing = Vector2.ZERO
+	_stop_run_animation()
+	_stop_idle_animation()
+	facing_direction = Vector2.DOWN
+	_movement_animation_direction = Vector2.DOWN
+	player_sprite.flip_h = false
+	_fishing_phase = FishingPhase.CASTING
+	_fishing_elapsed = 0.0
+	_set_player_sprite_texture(SPECIAL_FRAMES.CAST[0])
+
+func _is_near_fishing_water() -> bool:
+	var feet := global_position + PLAYER_FEET_OFFSET
+	for direction: Vector2 in [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2.UP]:
+		for distance in range(32, 225, 32):
+			var point := feet + direction * distance
+			if current_area.water_surface_at(point) != MapArea.WaterSurface.DRY:
+				return true
+	return false
+
+func _advance_fishing(delta: float) -> void:
+	var previous_time := _fishing_elapsed
+	_fishing_elapsed += delta
+	var frame := floori(_fishing_elapsed / FISHING_FRAME_TIME)
+	match _fishing_phase:
+		FishingPhase.CASTING:
+			if frame < SPECIAL_FRAMES.CAST.size():
+				_set_player_sprite_texture(SPECIAL_FRAMES.CAST[frame])
+			else:
+				_fishing_phase = FishingPhase.WAITING
+				_fishing_elapsed = 0.0
+				_set_player_sprite_texture(SPECIAL_FRAMES.WAIT[0])
+		FishingPhase.WAITING:
+			if not _read_move_direction().is_zero_approx():
+				_cancel_fishing()
+				return
+			_set_player_sprite_texture(SPECIAL_FRAMES.WAIT[frame % SPECIAL_FRAMES.WAIT.size()])
+			if previous_time < FISHING_WAIT_TIME and _fishing_elapsed >= FISHING_WAIT_TIME:
+				_notify_message("A bite! Press R to reel in.")
+		FishingPhase.REELING:
+			if frame < SPECIAL_FRAMES.REEL.size():
+				_set_player_sprite_texture(SPECIAL_FRAMES.REEL[frame])
+			else:
+				var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
+				if inventory:
+					_fishing_tablet_caught = inventory.add_item(FISHING_TABLET, 1) == 1
+				_cancel_fishing()
+
+func _cancel_fishing() -> void:
+	if _fishing_phase == FishingPhase.NONE:
+		return
+	_fishing_phase = FishingPhase.NONE
+	_fishing_elapsed = 0.0
+	_update_player_sprite()
+
 func _try_interact_with_nearby_object() -> bool:
 	if transitioning or not current_area or _respawn_pending or is_attacking or is_dashing() or _gather_target or not _gather_frames.is_empty():
 		return false
+	var nearest_station: Node2D
+	var station_distance := INF
 	for node in get_tree().get_nodes_in_group("construction_sites"):
-		if node.has_method("is_player_nearby") and node.has_method("interact") and bool(node.call("is_player_nearby")):
-			node.call("interact", self)
-			return true
+		var site := node as ConstructionSite
+		if site and site.is_player_nearby():
+			var distance := global_position.distance_squared_to(site.get_deposit_position())
+			if distance < station_distance:
+				nearest_station = site
+				station_distance = distance
+	if nearest_station:
+		for node in get_tree().get_nodes_in_group("e_interactables"):
+			var bench := node as CraftingBench
+			if bench and bench.is_player_nearby():
+				var distance := global_position.distance_squared_to(bench.global_position)
+				if distance < station_distance:
+					nearest_station = bench
+					station_distance = distance
+		nearest_station.call("interact", self)
+		return true
 
 	var nearest_resource: Node2D
 	var nearest_distance := INF
@@ -681,6 +813,7 @@ func take_damage(amount: float, attacker_position: Vector2 = Vector2.INF) -> voi
 	_hurt_knockback_velocity = push_direction.normalized()
 	_hurt_knockback_left = hurt_knockback_duration
 	_cancel_gather_action()
+	_cancel_fishing()
 	_play_hurt_flash()
 	if health_current <= 0.0 and not _respawn_pending:
 		_respawn_pending = true
@@ -720,6 +853,7 @@ func preview_faint_sequence() -> void:
 
 func _respawn_at_main_base(hit_by_attacker: bool, preview: bool = false) -> void:
 	transitioning = true
+	_cancel_fishing()
 	_walk_velocity = Vector2.ZERO
 	is_attacking = false
 	_swing_progress = -1.0
@@ -766,7 +900,15 @@ func _respawn_at_main_base(hit_by_attacker: bool, preview: bool = false) -> void
 	camera.reset_smoothing()
 	_stop_run_animation()
 	_stop_idle_animation()
-	_update_player_sprite()
+	var sprite_offset := player_sprite.offset
+	if base:
+		facing_direction = Vector2.DOWN
+		_movement_animation_direction = Vector2.DOWN
+		player_sprite.flip_h = false
+		player_sprite.offset = sprite_offset - Vector2(16, 0)
+		_set_player_sprite_texture(SPECIAL_FRAMES.WAKE[0])
+	else:
+		_update_player_sprite()
 	player_sprite.show()
 	if not preview:
 		set_health(health_max)
@@ -778,6 +920,12 @@ func _respawn_at_main_base(hit_by_attacker: bool, preview: bool = false) -> void
 	fade_out.tween_property(fade, "modulate:a", 0.0, transition_duration)
 	await fade_out.finished
 	fade.get_parent().visible = false
+	if base:
+		for frame in SPECIAL_FRAMES.WAKE:
+			_set_player_sprite_texture(frame)
+			await get_tree().create_timer(1.0 / 12.0, false).timeout
+		player_sprite.offset = sprite_offset
+		_update_player_sprite()
 	pause_menu.set_process_input(true)
 	transitioning = false
 	_respawn_pending = false
@@ -1036,7 +1184,7 @@ func _create_player_hud() -> void:
 		inventory.item_add_failed.connect(_on_inventory_item_add_failed)
 	var controls_hint := Label.new()
 	controls_hint.name = "ControlsHint"
-	controls_hint.text = "WASD / Arrow Keys: Move   •   Space: Attack   •   Shift: Dash   •   E: Interact / Chop   •   F: Normal Lights   •   G: Resin Lights   •   I: Inventory   •   M: Toggle Map"
+	controls_hint.text = "WASD / Arrows: Move   •   Space: Attack   •   Shift: Dash   •   E: Interact   •   R: Fish / Reel   •   F: Normal Lights   •   G: Resin Lights   •   I: Inventory   •   M: Map"
 	controls_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	controls_hint.offset_left = 20.0
 	controls_hint.offset_top = -46.0
@@ -1097,10 +1245,19 @@ func _set_active_area(active_area: MapArea) -> void:
 			area.visible = area == active_area
 
 func _set_camera_bounds(area: MapArea) -> void:
-	camera.limit_left = int(area.global_position.x)
-	camera.limit_top = int(area.global_position.y)
-	camera.limit_right = int(area.global_position.x + area.area_size.x)
-	camera.limit_bottom = int(area.global_position.y + area.area_size.y)
+	if _camera_area != area:
+		if is_instance_valid(_camera_area):
+			_camera_area.layout_changed.disconnect(_refresh_camera_bounds)
+		_camera_area = area
+		_camera_area.layout_changed.connect(_refresh_camera_bounds)
+	_refresh_camera_bounds()
+
+func _refresh_camera_bounds() -> void:
+	var bounds := Rect2(_camera_area.global_position, _camera_area.area_size)
+	camera.limit_left = floori(bounds.position.x)
+	camera.limit_top = floori(bounds.position.y)
+	camera.limit_right = ceili(bounds.end.x)
+	camera.limit_bottom = ceili(bounds.end.y)
 
 func _draw() -> void:
 	pass
@@ -1209,7 +1366,7 @@ func _stop_run_animation() -> void:
 	_run_animation_frame = 0
 
 func attack() -> void:
-	if is_attacking or transitioning or _respawn_pending or _gather_target or not _gather_frames.is_empty():
+	if is_attacking or transitioning or _respawn_pending or _fishing_phase != FishingPhase.NONE or _gather_target or not _gather_frames.is_empty():
 		return
 	var movement_input := _read_move_direction()
 	var running := not movement_input.is_zero_approx() or is_dashing()
