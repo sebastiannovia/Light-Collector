@@ -11,17 +11,35 @@ const LIGHT_CORE := preload("res://gameplay/Monsters/monster_light_core.gd")
 const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
 const EYE := 0
 const MOUTH := 1
-const ATTACK_ROTATION := [Attack.EYE, Attack.SWIPE, Attack.SWIPE]
+const ATTACK_ROTATION := [Attack.EYE, Attack.SWIPE]
 const REAR_ALL := preload("res://Assets/Main_boss/boss_back_tails_3.png")
 const REAR_EYE_AND_LIGHT := preload("res://Assets/Main_boss/boss_back_tails_eyesandlight.png")
 const REAR_MOUTH_AND_LIGHT := preload("res://Assets/Main_boss/boss_back_tails_mouthandlight.png")
 const REAR_LIGHT := preload("res://Assets/Main_boss/boss_back_tails_onlylight.png")
+
+const BODY_IDLE_FRAMES: Array[Texture2D] = [
+	preload("res://Assets/Animations/Boss/boss_main_body_idle_1.png"),
+	preload("res://Assets/Animations/Boss/boss_main_body_idle_2.png"),
+	preload("res://Assets/Animations/Boss/boss_main_body_idle_3.png"),
+	preload("res://Assets/Animations/Boss/boss_main_body_idle_4.png"),
+]
+const EYE_INDICATOR_FRAMES: Array[Texture2D] = [
+	preload("res://Assets/Animations/Boss/boss_eye_tail_indicator_1.png"),
+	preload("res://Assets/Animations/Boss/boss_eye_tail_indicator_2.png"),
+	preload("res://Assets/Animations/Boss/boss_eye_tail_indicator_3.png"),
+	preload("res://Assets/Animations/Boss/boss_eye_tail_indicator_4.png"),
+	preload("res://Assets/Animations/Boss/boss_eye_tail_indicator_5.png"),
+	preload("res://Assets/Animations/Boss/boss_eye_tail_indicator_6.png"),
+	preload("res://Assets/Animations/Boss/boss_eye_tail_indicator_7.png"),
+]
 
 @export_group("Force Field")
 @export var arena := Rect2(-1100, -665, 2200, 1530):
 	set(value):
 		arena = value.abs()
 		queue_redraw()
+## Wall height in boss-local pixels. The wall is active during combat.
+@export var rear_wall_y := -440.0
 @export var field_color := Color("bd72ff")
 @export_group("Reward")
 @export_range(0, 24, 1) var core_light_reward := 6
@@ -54,12 +72,18 @@ var _attack := Attack.NONE
 var _attack_time := 0.0
 var _delay := 0.0
 var _next_attack := 0
-var _next_swipe_side := MOUTH
 var _attacking_tail := -1
 var _attack_hit := false
 var _eye_target := Vector2.ZERO
 var _swipe_direction := 1.0
 
+var _fight_camera: Camera2D
+var _rear_art_top := 0.0
+var _ground_effects: Node2D
+var _rear_wall: CollisionShape2D
+var _animation_time := 0.0
+
+@onready var _body: Sprite2D = $Body
 @onready var _tails: Array[BossTail] = [$EyeTail, $MouthTail]
 @onready var _back_tails: Sprite2D = $BackTails
 @onready var _effects: Node2D = $AttackEffects
@@ -77,6 +101,23 @@ func _ready() -> void:
 	for side in range(_tails.size()):
 		_tails[side].defeated.connect(_on_tail_defeated.bind(side))
 		_tails[side].set_active(false)
+	_fight_camera = Camera2D.new()
+	_fight_camera.enabled = false
+	add_child(_fight_camera)
+	var rear_visible_pixels := _back_tails.texture.get_image().get_used_rect()
+	_rear_art_top = _back_tails.position.y + (_back_tails.get_rect().position.y + rear_visible_pixels.position.y) * _back_tails.scale.y
+	_ground_effects = Node2D.new()
+	_ground_effects.material = _effects.material
+	_ground_effects.draw.connect(_draw_eye_ground_effect)
+	add_child(_ground_effects)
+	var wall := StaticBody2D.new()
+	wall.collision_layer = 1 << 2
+	wall.collision_mask = 0
+	add_child(wall)
+	_rear_wall = CollisionShape2D.new()
+	_rear_wall.shape = RectangleShape2D.new()
+	_rear_wall.disabled = true
+	wall.add_child(_rear_wall)
 	_effects.draw.connect(_draw_attack_effects)
 	_create_tail_status_guide()
 	_panel.hide()
@@ -90,6 +131,9 @@ func _find_player() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_visible_in_tree():
+		_animation_time += delta
+		_body.texture = BODY_IDLE_FRAMES[int(_animation_time * 5.0) % BODY_IDLE_FRAMES.size()]
 	if not is_instance_valid(_player):
 		return
 	if _hud_time > 0.0:
@@ -106,8 +150,10 @@ func _physics_process(delta: float) -> void:
 	if _player.health_current <= 0.0 or _player.transitioning:
 		_release_arena()
 		return
+	_update_fight_camera()
 	_field_time += delta
 	_effects.queue_redraw()
+	_ground_effects.queue_redraw()
 	for side in range(_tails.size()):
 		if _replacement_time[side] > 0.0:
 			_replacement_time[side] = maxf(0.0, _replacement_time[side] - delta)
@@ -121,6 +167,8 @@ func _physics_process(delta: float) -> void:
 			_begin_attack()
 	else:
 		_advance_attack(delta)
+	var eye_progress := _attack_time / (eye_aim_time + eye_fall_time) if _attack == Attack.EYE else -1.0
+	_tails[EYE].update_eye_animation(_animation_time, eye_progress)
 
 
 func _begin_fight() -> void:
@@ -129,13 +177,27 @@ func _begin_fight() -> void:
 	_effects.queue_redraw()
 	_hud_time = 0.0
 	_player.movement_bounds = Rect2(to_global(arena.position), arena.size)
+	# Keep the player on the arena side even when entering from the north in the showroom.
+	var wall_front := clampf(rear_wall_y, arena.position.y + 48.0, arena.end.y - 180.0)
+	var wall_shape := _rear_wall.shape as RectangleShape2D
+	wall_shape.size = Vector2(arena.size.x + 64.0, 48.0)
+	_rear_wall.position = Vector2(arena.get_center().x, wall_front - 24.0)
+	_rear_wall.set_deferred("disabled", false)
+	var feet_shape := _player.feet_collision
+	var feet_half_height := (feet_shape.shape as RectangleShape2D).size.y * 0.5
+	var front_limit := to_global(Vector2(0, wall_front - feet_shape.position.y + feet_half_height + 2.0)).y
+	_player.global_position.y = maxf(_player.global_position.y, front_limit)
+	_player.movement_bounds.position.y = front_limit
+	_player.movement_bounds.size.y = to_global(arena.end).y - front_limit
+	_update_fight_camera()
+	_fight_camera.enabled = true
+	_fight_camera.make_current()
 	for side in range(_tails.size()):
 		_remaining[side] = tails_per_side
 		_replacement_time[side] = 0.0
 		_summon_tail(side)
 	_update_back_tails()
 	_next_attack = 0
-	_next_swipe_side = MOUTH
 	_delay = 1.35
 	_title.text = "The Hollow Fox"
 	_update_tail_count()
@@ -219,19 +281,15 @@ func _begin_attack() -> void:
 					continue
 				_attacking_tail = EYE
 			Attack.SWIPE:
-				var side := _next_swipe_side
-				if not _tails[side].visible:
-					side = 1 - side
-				if not _tails[side].visible:
+				if not _tails[MOUTH].visible:
 					continue
-				_attacking_tail = side
-				_next_swipe_side = 1 - side
-				_swipe_direction = 1.0 if _tails[side].position.x < arena.get_center().x else -1.0
+				_attacking_tail = MOUTH
+				_swipe_direction = 1.0 if _tails[MOUTH].position.x < arena.get_center().x else -1.0
 		_attack = candidate
 		break
 	_attack_time = 0.0
 	_attack_hit = false
-	_eye_target = to_local(_player.global_position)
+	_eye_target = to_local(_player.global_position + PlayerController.PLAYER_FEET_OFFSET)
 	_effects.queue_redraw()
 
 
@@ -243,7 +301,7 @@ func _advance_attack(delta: float) -> void:
 			var impact_time := eye_aim_time + eye_fall_time
 			if not _attack_hit:
 				# The marker and projectile follow the player through the final frame of the fall.
-				_eye_target = player_point
+				_eye_target = to_local(_player.global_position + PlayerController.PLAYER_FEET_OFFSET)
 				if _attack_time >= impact_time:
 					_attack_hit = true
 					_player.take_damage(eye_damage, global_position)
@@ -294,12 +352,28 @@ func _end_attack() -> void:
 	_attack = Attack.NONE
 	_delay = attack_pause
 	_effects.queue_redraw()
+	_ground_effects.queue_redraw()
+
+
+func _update_fight_camera() -> void:
+	var top := minf(arena.position.y, _rear_art_top) - 8.0
+	var frame := arena.grow_individual(80.0, arena.position.y - top, 80.0, 20.0)
+	var viewport_size := get_viewport_rect().size
+	var zoom := minf(viewport_size.x / frame.size.x, viewport_size.y / frame.size.y)
+	_fight_camera.position = Vector2(frame.get_center().x, top + viewport_size.y / (2.0 * zoom))
+	_fight_camera.zoom = Vector2.ONE * zoom
+	_fight_camera.offset = _player.camera.offset
+	_fight_camera.offset.y = minf(_fight_camera.offset.y, 8.0)
 
 
 func _release_arena() -> void:
 	_fighting = false
 	_end_attack()
 	_player.movement_bounds = Rect2()
+	_rear_wall.set_deferred("disabled", true)
+	_fight_camera.enabled = false
+	_player.camera.make_current()
+	_player.camera.reset_smoothing()
 	for tail in _tails:
 		tail.set_active(false)
 	if not _won:
@@ -378,16 +452,30 @@ func _draw_force_field() -> void:
 			_effects.draw_circle(tip, 2.5, Color(field_color.lightened(0.65), opacity), true)
 
 
-func _draw_eye_strike() -> void:
-	if _attack_time < eye_aim_time:
+func _draw_eye_ground_effect() -> void:
+	if _attack != Attack.EYE:
 		return
 	var impact_time := eye_aim_time + eye_fall_time
-	var color := Color("fff1ba")
+	var indicator_frame := mini(int(_attack_time / impact_time * 4.0), 3)
 	if _attack_hit:
+		indicator_frame = 4 + mini(int((_attack_time - impact_time) / 0.22 * 3.0), 2)
+	var indicator := EYE_INDICATOR_FRAMES[indicator_frame]
+	var indicator_size := indicator.get_size() * (eye_radius * 2.0 / 332.0)
+	var indicator_offset := Vector2(296.0, 204.0) * (eye_radius * 2.0 / 332.0)
+	_ground_effects.draw_texture_rect(indicator, Rect2(_eye_target - indicator_offset, indicator_size), false)
+	if _attack_hit:
+		var color := Color("fff1ba")
 		var impact := clampf((_attack_time - impact_time) / 0.22, 0.0, 1.0)
-		_effects.draw_circle(_eye_target, eye_radius, Color(color, 0.42 * (1.0 - impact)), true)
-		_effects.draw_arc(_eye_target, eye_radius * lerpf(0.35, 1.0, impact), 0, TAU, 48, Color(color, 1.0 - impact), 5.0, true)
+		_ground_effects.draw_set_transform(_eye_target, 0.0, Vector2(1.0, 264.0 / 332.0))
+		_ground_effects.draw_circle(Vector2.ZERO, eye_radius, Color(color, 0.42 * (1.0 - impact)), true)
+		_ground_effects.draw_arc(Vector2.ZERO, eye_radius * lerpf(0.35, 1.0, impact), 0, TAU, 48, Color(color, 1.0 - impact), 5.0, true)
+		_ground_effects.draw_set_transform(Vector2.ZERO)
+
+
+func _draw_eye_strike() -> void:
+	if _attack_time < eye_aim_time or _attack_hit:
 		return
+	var color := Color("fff1ba")
 	var progress := clampf((_attack_time - eye_aim_time) / eye_fall_time, 0.0, 1.0)
 	var projectile := _eye_target + Vector2.UP * lerpf(420.0, 0.0, progress * progress)
 	_effects.draw_line(projectile + Vector2.UP * 84.0, projectile, Color(color, 0.4), 12.0, true)
@@ -400,7 +488,7 @@ func _draw_eye_strike() -> void:
 
 func _draw_swipe(progress: float) -> void:
 	var tail := _tails[_attacking_tail]
-	var color := tail.eye_color if _attacking_tail == EYE else tail.mouth_color
+	var color := tail.mouth_color
 	var fill := color.darkened(0.50)
 	var left_edge := PackedVector2Array()
 	var right_edge := PackedVector2Array()

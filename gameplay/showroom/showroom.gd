@@ -280,7 +280,7 @@ func _add_boss_playground() -> void:
 	var boss := BOSS_SCENE.instantiate() as Node2D
 	boss.name = "ShowroomBoss"
 	boss.position = Vector2(SHOWROOM_WIDTH * 0.5, 5800.0)
-	var story_boss := get_node_or_null("MapAreas/Boss Cave/MainBoss")
+	var story_boss := get_node_or_null("MapAreas/Boss_Cave/MainBoss")
 	if story_boss:
 		boss.set("eye_damage", story_boss.get("eye_damage"))
 		boss.set("swipe_damage", story_boss.get("swipe_damage"))

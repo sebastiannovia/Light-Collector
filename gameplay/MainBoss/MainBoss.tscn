@@ -29,20 +29,21 @@ script = ExtResource("1_ucsil")
 
 [node name="BackTails" type="Sprite2D" parent="." unique_id=572946437]
 z_index = 2
-position = Vector2(0, -470)
-scale = Vector2(0.9, 0.9)
+position = Vector2(73, -616)
+scale = Vector2(0.8, 0.8)
 texture = ExtResource("2_g5oj0")
 
 [node name="Body" type="Sprite2D" parent="." unique_id=394743460]
 z_index = 4
 position = Vector2(0, -242)
+scale = Vector2(0.8, 0.8)
 texture = ExtResource("3_hicwj")
 
 [node name="EyeTail" parent="." unique_id=1603387546 instance=ExtResource("3_4bqvr")]
-position = Vector2(520, -110)
+position = Vector2(-393, -234)
 
 [node name="MouthTail" parent="." unique_id=883865029 instance=ExtResource("3_4bqvr")]
-position = Vector2(-520, -110)
+position = Vector2(421, -213)
 is_eye_tail = false
 
 [node name="AttackEffects" type="Node2D" parent="." unique_id=1085838081]

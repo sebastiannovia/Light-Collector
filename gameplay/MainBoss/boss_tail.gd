@@ -4,8 +4,24 @@ extends StaticBody2D
 signal defeated
 
 const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
-const EYE_HIT_POINTS := [Vector2(153, -74), Vector2(185, -22), Vector2(189, 26), Vector2(168, 92), Vector2(116, 144), Vector2(29, 148), Vector2(2, 119), Vector2(22, 72), Vector2(86, 1)]
-const MOUTH_HIT_POINTS := [Vector2(-175, -58), Vector2(-190, 17), Vector2(-174, 76), Vector2(-139, 122), Vector2(-75, 156), Vector2(-38, 158), Vector2(-39, 130), Vector2(-20, 96), Vector2(-80, 46), Vector2(-92, -6)]
+const EYE_HITBOX_OFFSET := Vector2(-138.0, 40.0)
+const MOUTH_HITBOX_OFFSET := Vector2(136.0, 17.0)
+
+const EYE_IDLE_FRAMES: Array[Texture2D] = [
+	preload("res://Assets/Animations/Boss/boss_eye_tail_idle_1.png"),
+	preload("res://Assets/Animations/Boss/boss_eye_tail_idle_2.png"),
+	preload("res://Assets/Animations/Boss/boss_eye_tail_idle_3.png"),
+	preload("res://Assets/Animations/Boss/boss_eye_tail_idle_4.png"),
+]
+const EYE_ATTACK_FRAMES: Array[Texture2D] = [
+	preload("res://Assets/Animations/Boss/boss_eye_tail_attacking_1.png"),
+	preload("res://Assets/Animations/Boss/boss_eye_tail_attacking_2.png"),
+	preload("res://Assets/Animations/Boss/boss_eye_tail_attacking_3.png"),
+	preload("res://Assets/Animations/Boss/boss_eye_tail_attacking_4.png"),
+	preload("res://Assets/Animations/Boss/boss_eye_tail_attacking_5.png"),
+	preload("res://Assets/Animations/Boss/boss_eye_tail_attacking_6.png"),
+	preload("res://Assets/Animations/Boss/boss_eye_tail_attacking_7.png"),
+]
 
 @export var eye_texture: Texture2D
 @export var mouth_texture: Texture2D
@@ -32,11 +48,17 @@ func _ready() -> void:
 
 func _apply_art() -> void:
 	sprite.texture = eye_texture if is_eye_tail else mouth_texture
-	# Both PNGs are drawn with their broad ends facing the opposite side.
-	sprite.flip_h = true
-	var silhouette := ConvexPolygonShape2D.new()
-	silhouette.set_point_cloud(PackedVector2Array(EYE_HIT_POINTS if is_eye_tail else MOUTH_HIT_POINTS))
-	hit_shape.shape = silhouette
+	set_swipe_angle(sprite.rotation)
+
+
+func update_eye_animation(idle_time: float, attack_progress: float = -1.0) -> void:
+	if not is_eye_tail:
+		return
+	if attack_progress >= 0.0:
+		var frame := mini(int(attack_progress * EYE_ATTACK_FRAMES.size()), EYE_ATTACK_FRAMES.size() - 1)
+		sprite.texture = EYE_ATTACK_FRAMES[frame]
+	else:
+		sprite.texture = EYE_IDLE_FRAMES[int(idle_time * 5.0) % EYE_IDLE_FRAMES.size()]
 
 
 func set_active(active: bool) -> void:
@@ -46,6 +68,8 @@ func set_active(active: bool) -> void:
 
 func set_swipe_angle(angle: float) -> void:
 	sprite.rotation = angle
+	var offset := EYE_HITBOX_OFFSET if is_eye_tail else MOUTH_HITBOX_OFFSET
+	hit_shape.position = offset.rotated(angle)
 	hit_shape.rotation = angle
 
 
@@ -66,8 +90,8 @@ func take_damage(amount: float, attacker_position: Vector2) -> void:
 		return
 	health = maxf(0.0, health - amount)
 	_show_damage_feedback(amount)
-	var impact_side := (attacker_position - global_position).normalized()
-	var impact := sprite.global_position + impact_side * 50.0
+	var impact_side := (attacker_position - hit_shape.global_position).normalized()
+	var impact := hit_shape.global_position + impact_side * 50.0
 	var fx_parent := get_parent() as Node2D
 	if fx_parent:
 		ACTION_FX.burst(fx_parent, impact, ACTION_FX.Kind.HIT, 350, impact_side + Vector2.UP * 0.5)
@@ -94,7 +118,7 @@ func _show_damage_feedback(amount: float) -> void:
 	popup.add_theme_constant_override("outline_size", 6)
 	popup.z_as_relative = false
 	popup.z_index = 350
-	popup.position = global_position + Vector2(-36.0, -180.0)
+	popup.position = hit_shape.global_position + Vector2(-36.0, -205.0)
 	get_tree().current_scene.add_child(popup)
 	var tween := popup.create_tween()
 	tween.set_parallel(true)
@@ -106,8 +130,9 @@ func _show_damage_feedback(amount: float) -> void:
 func _draw() -> void:
 	if Engine.is_editor_hint():
 		return
-	draw_string(ThemeDB.fallback_font, Vector2(-118, -195), _tail_name, HORIZONTAL_ALIGNMENT_CENTER, 236, 22, _color)
-	var bar := Rect2(-118, -181, 236, 15)
+	var offset := EYE_HITBOX_OFFSET if is_eye_tail else MOUTH_HITBOX_OFFSET
+	draw_string(ThemeDB.fallback_font, offset + Vector2(-118, -195), _tail_name, HORIZONTAL_ALIGNMENT_CENTER, 236, 22, _color)
+	var bar := Rect2(offset + Vector2(-118, -181), Vector2(236, 15))
 	draw_rect(bar.grow(3.0), Color("170f25"))
 	bar.size.x *= float(health) / float(maximum_health)
 	draw_rect(bar, _color)
