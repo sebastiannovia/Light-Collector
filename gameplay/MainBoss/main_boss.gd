@@ -12,6 +12,7 @@ const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
 const EYE := 0
 const MOUTH := 1
 const ATTACK_ROTATION := [Attack.EYE, Attack.SWIPE]
+const EYE_IMPACT_DURATION := 0.22
 const REAR_ALL := preload("res://Assets/Main_boss/boss_back_tails_3.png")
 const REAR_EYE_AND_LIGHT := preload("res://Assets/Main_boss/boss_back_tails_eyesandlight.png")
 const REAR_MOUTH_AND_LIGHT := preload("res://Assets/Main_boss/boss_back_tails_mouthandlight.png")
@@ -54,6 +55,7 @@ const EYE_INDICATOR_FRAMES: Array[Texture2D] = [
 @export_range(0.1, 6.0, 0.05) var attack_pause := 1.15
 @export_range(0.1, 5.0, 0.05) var eye_aim_time := 0.62
 @export_range(0.1, 5.0, 0.05) var eye_fall_time := 0.78
+@export_range(0.1, 2.0, 0.05) var eye_recovery_time := 0.45
 @export_range(24.0, 350.0, 1.0) var eye_radius := 120.0
 @export_range(0.0, 1000.0, 1.0) var eye_damage := 150.0
 @export_range(0.1, 5.0, 0.05) var swipe_windup := 0.72
@@ -82,6 +84,7 @@ var _rear_art_top := 0.0
 var _ground_effects: Node2D
 var _rear_wall: CollisionShape2D
 var _animation_time := 0.0
+var _eye_idle_time := 0.0
 
 @onready var _body: Sprite2D = $Body
 @onready var _tails: Array[BossTail] = [$EyeTail, $MouthTail]
@@ -167,8 +170,17 @@ func _physics_process(delta: float) -> void:
 			_begin_attack()
 	else:
 		_advance_attack(delta)
-	var eye_progress := _attack_time / (eye_aim_time + eye_fall_time) if _attack == Attack.EYE else -1.0
-	_tails[EYE].update_eye_animation(_animation_time, eye_progress)
+	var eye_progress := -1.0
+	if _attack == Attack.EYE:
+		_eye_idle_time = 0.0
+		var impact_time := eye_aim_time + eye_fall_time
+		if _attack_time < impact_time:
+			eye_progress = _attack_time / impact_time
+		else:
+			eye_progress = clampf(1.0 - (_attack_time - impact_time) / eye_recovery_time, 0.0, 1.0)
+	_tails[EYE].update_eye_animation(_eye_idle_time, eye_progress)
+	if _attack != Attack.EYE:
+		_eye_idle_time += delta
 
 
 func _begin_fight() -> void:
@@ -305,7 +317,7 @@ func _advance_attack(delta: float) -> void:
 				if _attack_time >= impact_time:
 					_attack_hit = true
 					_player.take_damage(eye_damage, global_position)
-			if _attack_time >= impact_time + 0.22:
+			if _attack_time >= impact_time + maxf(eye_recovery_time, EYE_IMPACT_DURATION):
 				_end_attack()
 		Attack.SWIPE:
 			_advance_swipe(delta, player_point)
@@ -458,14 +470,16 @@ func _draw_eye_ground_effect() -> void:
 	var impact_time := eye_aim_time + eye_fall_time
 	var indicator_frame := mini(int(_attack_time / impact_time * 4.0), 3)
 	if _attack_hit:
-		indicator_frame = 4 + mini(int((_attack_time - impact_time) / 0.22 * 3.0), 2)
+		if _attack_time >= impact_time + EYE_IMPACT_DURATION:
+			return
+		indicator_frame = 4 + mini(int((_attack_time - impact_time) / EYE_IMPACT_DURATION * 3.0), 2)
 	var indicator := EYE_INDICATOR_FRAMES[indicator_frame]
 	var indicator_size := indicator.get_size() * (eye_radius * 2.0 / 332.0)
 	var indicator_offset := Vector2(296.0, 204.0) * (eye_radius * 2.0 / 332.0)
 	_ground_effects.draw_texture_rect(indicator, Rect2(_eye_target - indicator_offset, indicator_size), false)
 	if _attack_hit:
 		var color := Color("fff1ba")
-		var impact := clampf((_attack_time - impact_time) / 0.22, 0.0, 1.0)
+		var impact := clampf((_attack_time - impact_time) / EYE_IMPACT_DURATION, 0.0, 1.0)
 		_ground_effects.draw_set_transform(_eye_target, 0.0, Vector2(1.0, 264.0 / 332.0))
 		_ground_effects.draw_circle(Vector2.ZERO, eye_radius, Color(color, 0.42 * (1.0 - impact)), true)
 		_ground_effects.draw_arc(Vector2.ZERO, eye_radius * lerpf(0.35, 1.0, impact), 0, TAU, 48, Color(color, 1.0 - impact), 5.0, true)

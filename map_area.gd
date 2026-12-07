@@ -144,8 +144,41 @@ func water_surface_at(world_point: Vector2) -> WaterSurface:
 		elif tile_type == "water":
 			surface = WaterSurface.DEEP
 		elif tile_type == "shore" and surface != WaterSurface.DEEP:
-			surface = WaterSurface.SHORE
+			var offset := (local_point - layer.map_to_local(cell)) / Vector2(layer.tile_set.tile_size)
+			surface = _shore_surface_at(layer, cell, offset)
 	return surface
+
+
+func _shore_surface_at(layer: TileMapLayer, cell: Vector2i, offset: Vector2) -> WaterSurface:
+	var source := layer.tile_set.get_source(layer.get_cell_source_id(cell)) as TileSetAtlasSource
+	if not source or not source.texture:
+		return WaterSurface.SHORE
+	var atlas_row := layer.get_cell_atlas_coords(cell).y
+	var alternative := layer.get_cell_alternative_tile(cell)
+	if alternative & TileSetAtlasSource.TRANSFORM_FLIP_H:
+		offset.x = -offset.x
+	if alternative & TileSetAtlasSource.TRANSFORM_FLIP_V:
+		offset.y = -offset.y
+	if alternative & TileSetAtlasSource.TRANSFORM_TRANSPOSE:
+		offset = Vector2(offset.y, offset.x)
+	# River shores paint grass on the outer quarter of the tile. Leave a small wading strip.
+	var left := offset.x <= -0.20
+	var right := offset.x >= 0.20
+	var top := offset.y <= -0.20
+	var bottom := offset.y >= 0.20
+	var walkable := true
+	match source.texture.resource_path.get_file():
+		"river_edges_animated_atlas.png":
+			walkable = [top, bottom, left, right][atlas_row]
+		"river_corners_animated_atlas.png":
+			walkable = [left or bottom, right or bottom, left and bottom, right and bottom][atlas_row]
+		"river_upper_corners_animated_atlas.png":
+			walkable = (left if atlas_row == 0 else right) and top
+		"water_animated_atlas.png":
+			walkable = offset.y <= -0.12 or (atlas_row == 3 and left)
+		"clay_shore_empty_animated.png", "clay_shore_one_animated.png", "clay_shore_two_animated.png":
+			walkable = offset.y <= -0.12
+	return WaterSurface.SHORE if walkable else WaterSurface.DEEP
 
 
 func can_spawn_monster_at(world_point: Vector2, clearance: float = 0.0) -> bool:

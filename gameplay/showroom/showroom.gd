@@ -269,10 +269,10 @@ func _add_flowerfield_and_pond() -> void:
 	bridge.tile_set = BRIDGE_TILESET
 	bridge.z_index = 1
 	_showroom_area.add_child(bridge)
-	bridge.set_cell(Vector2i(12, 14), 2, Vector2i.ZERO)
-	for row in range(15, 18):
+	bridge.set_cell(Vector2i(12, 13), 2, Vector2i.ZERO)
+	for row in range(14, 19):
 		bridge.set_cell(Vector2i(12, row), 0, Vector2i.ZERO)
-	bridge.set_cell(Vector2i(12, 18), 3, Vector2i.ZERO)
+	bridge.set_cell(Vector2i(12, 19), 3, Vector2i.ZERO)
 	_add_world_label("POND  •  R to cast, R again when you get a bite", Vector2(2510, 3500), Vector2(1380, 48), 20, Color("fff0bd"))
 
 
