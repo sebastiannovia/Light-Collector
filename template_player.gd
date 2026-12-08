@@ -206,6 +206,7 @@ const PAUSE_MENU_SCENE = preload("res://gameplay/pause_menu/pause_menu.tscn")
 @export_range(24.0, 180.0, 1.0) var attack_reach := 104.0
 @export_range(30.0, 180.0, 1.0) var attack_arc_degrees := 110.0
 @export_range(0.05, 1.0, 0.01) var attack_duration := 0.30
+@export_range(0.0, 3.0, 0.05) var attack_recovery_time := 0.65
 @export var sword_glow_color := Color("fff0b0")
 @export_range(0.0, 3.0, 0.05) var sword_glow_intensity := 1.35
 @export_range(1.0, 8.0, 0.5) var sword_glow_radius := 4.0
@@ -312,6 +313,7 @@ var _swing_direction := Vector2.DOWN
 var _swing_progress := -1.0
 var _dash_direction := Vector2.DOWN
 var _dash_time_left := 0.0
+var _attack_recovery_left := 0.0
 var _dash_cooldown_left := 0.0
 var _dash_afterimage_elapsed := 0.0
 var _damage_invulnerability_left := 0.0
@@ -560,6 +562,7 @@ func _update_shore_splash(motion: Vector2) -> void:
 		_shore_step_distance += motion.length()
 
 func _physics_process(delta: float) -> void:
+	_attack_recovery_left = maxf(0.0, _attack_recovery_left - delta)
 	if is_attacking:
 		_advance_swing(delta)
 
@@ -782,7 +785,7 @@ func _try_interact_with_nearby_object() -> bool:
 		if distance <= float(resource.get("interaction_range")) and distance < nearest_distance:
 			nearest_resource = resource
 			nearest_distance = distance
-	if nearest_resource:
+	if nearest_resource and can_collect_resources():
 		return _start_gather_action(nearest_resource)
 
 	for node in get_tree().get_nodes_in_group("e_interactables"):
@@ -1332,7 +1335,12 @@ func _refresh_camera_bounds() -> void:
 	camera.limit_bottom = ceili(bounds.end.y)
 
 func _draw() -> void:
-	pass
+	if not is_dashing() or _respawn_pending or transitioning:
+		return
+	var label_position := Vector2(-85, -112)
+	var font := ThemeDB.fallback_font
+	draw_string_outline(font, label_position, "INVULNERABLE", HORIZONTAL_ALIGNMENT_CENTER, 170, 19, 6, Color("15334e"))
+	draw_string(font, label_position, "INVULNERABLE", HORIZONTAL_ALIGNMENT_CENTER, 170, 19, Color("c9f8ff"))
 
 func _update_eye_glow(delta: float) -> void:
 	if not _eye_glow_material:
@@ -1438,7 +1446,7 @@ func _stop_run_animation() -> void:
 	_run_animation_frame = 0
 
 func attack(aim_override := Vector2.ZERO) -> void:
-	if is_attacking or transitioning or tutorial_controls_locked or _respawn_pending or _fishing_phase != FishingPhase.NONE or _gather_target or not _gather_frames.is_empty():
+	if is_attacking or _attack_recovery_left > 0.0 or transitioning or tutorial_controls_locked or _respawn_pending or _fishing_phase != FishingPhase.NONE or _gather_target or not _gather_frames.is_empty():
 		return
 	var movement_input := _read_move_direction()
 	var running := not movement_input.is_zero_approx() or is_dashing()
@@ -1471,7 +1479,13 @@ func _attack_frames_for_direction(direction: Vector2, running: bool) -> Array[Te
 	return PLAYER_RUN_ATTACK_FRONT_FRAMES if running else PLAYER_ATTACK_FRONT_FRAMES
 
 
+func can_collect_resources() -> bool:
+	return not current_area or current_area.resource_collection_enabled
+
+
 func _start_gather_action(target: Node2D) -> bool:
+	if not can_collect_resources():
+		return false
 	var tree := target as HarvestableTree
 	var rock := target as HarvestableRock
 	var resource_position := target.global_position
@@ -1590,6 +1604,7 @@ func _cancel_gather_action() -> void:
 func _advance_swing(delta: float) -> void:
 	if transitioning or _swing_progress >= 1.0:
 		is_attacking = false
+		_attack_recovery_left = attack_recovery_time
 		_swing_progress = -1.0
 		_update_player_sprite()
 		queue_redraw()
@@ -1675,6 +1690,7 @@ func _start_dash(fallback_direction := Vector2.ZERO) -> void:
 	_dash_time_left = dash_duration
 	_dash_cooldown_left = dash_cooldown
 	_dash_afterimage_elapsed = dash_afterimage_interval
+	queue_redraw()
 	_spawn_movement_dust(_dash_direction, PLAYER_MOVEMENT_FX.Dust.DASH_START)
 
 

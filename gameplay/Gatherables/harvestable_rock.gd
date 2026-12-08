@@ -77,7 +77,7 @@ func _process(_delta: float) -> void:
 	_nearby_player = false
 	if not _depleted:
 		for node in get_tree().get_nodes_in_group("map_player"):
-			if node is Node2D and (node as Node2D).global_position.distance_to(global_position) <= interaction_range:
+			if node is Node2D and (node as Node2D).global_position.distance_to(global_position) <= interaction_range and (not node.has_method("can_collect_resources") or node.call("can_collect_resources")):
 				_nearby_player = true
 				break
 	if was_nearby != _nearby_player:
@@ -87,7 +87,7 @@ func is_player_nearby() -> bool:
 	return _nearby_player and not _depleted and is_visible_in_tree()
 
 func interact(player: Node) -> bool:
-	if not is_player_nearby():
+	if not is_player_nearby() or (player.has_method("can_collect_resources") and not player.call("can_collect_resources")):
 		return false
 	hit_count += 1
 	hit.emit(hit_count, hits_required)

@@ -4,6 +4,7 @@ class_name ConstructionSite
 const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
 const OCCLUSION_SHADER := preload("res://gameplay/Gatherables/tree_occlusion.gdshader")
 
+signal interacted
 signal resources_deposited(item_id: StringName, quantity: int, stage_index: int)
 signal stage_completed(stage_index: int, stage_name: String)
 signal construction_completed
@@ -126,6 +127,7 @@ func get_deposit_position() -> Vector2:
 func interact(player: Node) -> bool:
 	if is_complete() or not is_player_nearby():
 		return false
+	interacted.emit()
 	var inventory := _find_inventory(player)
 	if not inventory:
 		_last_feedback = "No inventory available"

@@ -5,10 +5,10 @@ signal monster_spawned(monster: Node2D, area: MapArea)
 
 @export_group("Spawn")
 @export var spawning_enabled := true
-@export_range(1.0, 600.0, 1.0) var spawn_interval := 18.0
+@export_range(1.0, 600.0, 1.0) var spawn_interval := 10.0
 @export_range(0.0, 120.0, 1.0) var first_spawn_delay := 4.0
-@export_range(1, 10, 1) var minimum_per_wave := 1
-@export_range(1, 10, 1) var maximum_per_wave := 2
+@export_range(1, 10, 1) var minimum_per_wave := 2
+@export_range(1, 10, 1) var maximum_per_wave := 3
 @export_range(0, 100, 1) var maximum_alive_global := 18
 @export_range(0.0, 1200.0, 16.0) var minimum_player_distance := 640.0
 @export_range(32.0, 512.0, 16.0) var area_edge_margin := 160.0
@@ -24,7 +24,7 @@ signal monster_spawned(monster: Node2D, area: MapArea)
 	preload("res://gameplay/Monsters/Spinner.tscn")
 ]
 @export var spawn_weights: Array[float] = [1.0, 1.0, 0.65]
-@export var maximum_per_type_per_area: Array[int] = [4, 4, 2]
+@export var maximum_per_type_per_area: Array[int] = [5, 5, 3]
 
 var _cycle: DayNightCycle
 var _player: Node2D
@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 	for _index in range(wave_size):
 		if _alive_count_for_area(area) >= area.maximum_alive_monsters:
 			break
-		if _alive_count_global() >= maximum_alive_global:
+		if _alive_count_visible() >= maximum_alive_global:
 			break
 		var scene_index := _choose_scene_index(area)
 		if scene_index < 0:
@@ -166,10 +166,10 @@ func _alive_count_for_area(area: MapArea) -> int:
 	return count
 
 
-func _alive_count_global() -> int:
+func _alive_count_visible() -> int:
 	var count := 0
 	for node in get_tree().get_nodes_in_group("monsters"):
-		if node.get("is_alive") == true:
+		if node is CanvasItem and node.is_visible_in_tree() and node.get("is_alive") == true:
 			count += 1
 	return count
 

@@ -133,9 +133,7 @@ func _draw_status_hud() -> void:
 func _draw_status_bar(font: Font, label: String, value: float, maximum: float, fill_color: Color, row_y: float, bar_size: Vector2, inner_width: float) -> void:
 	var left := style.status_position.x + style.status_padding
 	var label_y := row_y + style.status_font_size
-	var value_text := "%d / %d" % [roundi(value), roundi(maximum)]
-	draw_string(font, Vector2(left, label_y), label, HORIZONTAL_ALIGNMENT_LEFT, inner_width * 0.58, style.status_font_size, style.status_text_color)
-	draw_string(font, Vector2(left, label_y), value_text, HORIZONTAL_ALIGNMENT_RIGHT, inner_width, style.status_value_font_size, style.status_value_color)
+	draw_string(font, Vector2(left, label_y), label, HORIZONTAL_ALIGNMENT_LEFT, inner_width, style.status_font_size, style.status_text_color)
 	var bar_position := Vector2(left, label_y + style.status_label_bar_gap)
 	var bar_rect := Rect2(bar_position, bar_size)
 	draw_style_box(_make_panel_style(style.status_bar_background, style.status_border_color.darkened(0.45), 1, style.status_corner_radius), bar_rect)

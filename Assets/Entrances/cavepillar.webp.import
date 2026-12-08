@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cn6k5dtsjn0tj"
-path="res://.godot/imported/bossWall.png-733488c03ff7dd270e847bd733e2f73e.ctex"
+uid="uid://by3pa0yx6v8fy"
+path="res://.godot/imported/cavepillar.webp-992632a44192ac970ca35e6c34637d56.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Boss_Wall/bossWall.png"
-dest_files=["res://.godot/imported/bossWall.png-733488c03ff7dd270e847bd733e2f73e.ctex"]
+source_file="res://Assets/Entrances/cavepillar.webp"
+dest_files=["res://.godot/imported/cavepillar.webp-992632a44192ac970ca35e6c34637d56.ctex"]
 
 [params]
 

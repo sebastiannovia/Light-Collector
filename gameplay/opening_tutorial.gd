@@ -13,8 +13,6 @@ var _phase := Phase.APPROACH
 var _player: PLAYER
 var _base: MapArea
 var _jumper: MONSTER
-var _tree: HarvestableTree
-var _rock: HarvestableRock
 var _hud: HUD
 var _focus_target: Node2D
 var _focus_offset := Vector2.ZERO
@@ -25,11 +23,7 @@ var _has_wood := false
 var _has_stone := false
 var _attack_key := "Space"
 var _inventory: PlayerInventory
-var _resources: Array[Node] = []
-var _gather_refresh := 0.0
 var _controls_hint: Control
-var _prompt_resource: Node2D
-var _camera_home_offset := Vector2.ZERO
 var _owns_pause := false
 
 
@@ -105,11 +99,6 @@ func _process(delta: float) -> void:
 				_phase = Phase.ATTACK
 				_cue("Strike", "Catch it before it recovers", _attack_key, _jumper)
 				_pause_for_input()
-		Phase.GATHER:
-			_gather_refresh -= delta
-			if _gather_refresh <= 0.0:
-				_gather_refresh = 0.12
-				_guide_gathering()
 		Phase.INVENTORY:
 			if _inventory.is_ui_visible():
 				_finish_tutorial()
@@ -174,7 +163,7 @@ func _begin_leap() -> void:
 	await get_tree().create_timer(0.44, false).timeout
 	_landing_point = _jumper.lock_scripted_leap(_player.global_position)
 	_phase = Phase.DASH
-	_cue("Dash", "Aim out of the ring", "Shift", _player)
+	_cue("Dash", "Invulnerable while dashing. Aim out of the ring.", "Shift", _player)
 	_pause_for_input()
 
 
@@ -225,46 +214,22 @@ func _find_route_exit(from_area: MapArea) -> Dictionary:
 
 
 func _play_base_intro() -> void:
-	_player.tutorial_controls_locked = true
-	_tree = _base.get_node("GatheringGrove/TrailTree") as HarvestableTree
-	_rock = _base.get_node_or_null("StoneDeposits/TrailRock") as HarvestableRock
-	_resources.assign(_base.get_node("GatheringGrove").get_children())
-	_resources.append_array(_base.get_node("StoneDeposits").get_children())
-	_inventory.item_added.connect(_on_supply_collected)
+	var beacon := _base.get_node("MainBaseBeacon") as ConstructionSite
+	beacon.interacted.connect(_on_beacon_interacted, CONNECT_ONE_SHOT)
+	_cue("Visit the beacon", "Press E at the supply container to start the day", "E", beacon, beacon.get_deposit_position() - beacon.global_position)
+
+
+func _on_beacon_interacted() -> void:
 	_has_wood = _inventory.has_item(&"wood")
 	_has_stone = _inventory.has_item(&"stone")
-
-	var camera := _player.camera
-	_camera_home_offset = camera.offset
-	var camera_origin := camera.get_screen_center_position()
-	_hud.cinematic = true
-	_cue("Main Base", "Gather wood and stone for the tower")
-	await get_tree().create_timer(0.95, false).timeout
-	if is_instance_valid(_tree) and not _has_wood:
-		var tree_focus := _tree.global_position + Vector2(0, -85)
-		_cue("Wood", "Chop a tree", "", _tree, Vector2(0, -85))
-		await _pan_camera(camera, _camera_home_offset + tree_focus - camera_origin, 0.75)
-		await get_tree().create_timer(0.40, false).timeout
-	if is_instance_valid(_rock) and not _has_stone:
-		_cue("Stone", "Mine a rock", "", _rock)
-		await _pan_camera(camera, _camera_home_offset + _rock.global_position - camera_origin, 0.70)
-		await get_tree().create_timer(0.40, false).timeout
-	_hud.cinematic = false
-	_cue("")
-	await _pan_camera(camera, _camera_home_offset, 0.60)
-	_player.tutorial_controls_locked = false
+	_inventory.item_added.connect(_on_supply_collected)
 	_phase = Phase.GATHER
+	_hud.acknowledge()
 	_guide_gathering()
 
 
-func _pan_camera(camera: Camera2D, offset: Vector2, duration: float) -> void:
-	var pan := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
-	pan.tween_property(camera, "offset", offset, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	await pan.finished
-
-
 func _on_supply_collected(item: StringName, quantity: int) -> void:
-	if _phase != Phase.GATHER or quantity <= 0 or _player.current_area != _base:
+	if _phase != Phase.GATHER or quantity <= 0 or not _player.can_collect_resources():
 		return
 	if item == &"wood" and not _has_wood:
 		_has_wood = true
@@ -281,44 +246,12 @@ func _guide_gathering() -> void:
 		_phase = Phase.INVENTORY
 		_cue("Open your pack", "Wood and stone collected", "I")
 		return
-	if _player.current_area != _base:
-		_cue("Return to Main Base", "Gather supplies in the clearing", "", null, Vector2.ZERO, 4.0)
-		return
-
-	var nearest: Node2D
-	var distance := INF
-	for resource in _resources:
-		if not is_instance_valid(resource) or resource.is_queued_for_deletion() or not resource.is_in_group("e_interactables"):
-			continue
-		var tree := resource as HarvestableTree
-		var rock := resource as HarvestableRock
-		if not ((tree and not _has_wood) or (rock and not _has_stone)):
-			continue
-		var node := resource as Node2D
-		var origin := _player.global_position + (PLAYER.PLAYER_FEET_OFFSET if tree else Vector2.ZERO)
-		var gap := origin.distance_to(node.global_position)
-		if gap < distance:
-			nearest = node
-			distance = gap
-	if not nearest:
-		return
-	var is_tree := nearest is HarvestableTree
-	var offset := Vector2(0, -65) if is_tree else Vector2.ZERO
-	if distance <= float(nearest.get("interaction_range")):
-		var hits := int(nearest.get("hit_count"))
-		var required := int(nearest.get("hits_required"))
-		var detail := "%d / %d strikes" % [hits, required]
-		_cue("Chop" if is_tree else "Mine", detail, "E", nearest, offset)
-	else:
-		var objective := "Gather wood and stone"
-		var detail := "Approach a tree or a rock"
-		if _has_wood:
-			objective = "Gather stone"
-			detail = "Wood collected  ·  Find a rock"
-		elif _has_stone:
-			objective = "Gather wood"
-			detail = "Stone collected  ·  Find a tree"
-		_cue(objective, detail, "", nearest, offset)
+	var supplies := "wood and stone"
+	if _has_wood:
+		supplies = "stone"
+	elif _has_stone:
+		supplies = "wood"
+	_cue("Gather %s" % supplies, "Find trees and rocks outside Main Base")
 
 
 func _finish_tutorial() -> void:
@@ -334,20 +267,9 @@ func _finish_tutorial() -> void:
 
 
 func _cue(title: String, detail := "", key := "", target: Node2D = null, offset := Vector2.ZERO, compact_after := 0.0) -> void:
-	_use_resource_prompt(target if key == "E" else null)
 	_hud.cue(title, detail, key, compact_after)
 	_focus_target = target
 	_focus_offset = offset
-
-
-func _use_resource_prompt(resource: Node2D) -> void:
-	if is_instance_valid(_prompt_resource):
-		if _prompt_resource == resource:
-			return
-		_prompt_resource.set("prompt_visible", true)
-	_prompt_resource = resource
-	if _prompt_resource:
-		_prompt_resource.set("prompt_visible", false)
 
 
 func _pause_for_input() -> void:
@@ -365,7 +287,6 @@ func _resume() -> void:
 
 
 func _exit_tree() -> void:
-	_use_resource_prompt(null)
 	if is_instance_valid(_player) and _player.is_inside_tree() and not _player.is_queued_for_deletion():
 		_player.stop_moving_for_tutorial()
 		_player.tutorial_controls_locked = false

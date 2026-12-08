@@ -67,6 +67,7 @@ const ATTACK_PATH_STEP := 16.0
 @export var showroom_preview := false
 
 @export_group("Charge Animation")
+@export_range(0.0, 180.0, 1.0) var charge_hop_height := 76.0
 @export var charge_angry_side_frames: Array[Texture2D] = []
 @export var charge_angry_from_you_frames: Array[Texture2D] = []
 @export var charge_angry_to_you_frames: Array[Texture2D] = []
@@ -679,7 +680,7 @@ func _advance_windup(delta: float) -> void:
 			return
 		_attack_travel_left = attack_travel_time
 		if attack_pattern == AttackPattern.CHARGE:
-			_start_attack_animation(_attack_heading)
+			_start_charge_animation(_attack_heading, true)
 
 
 func _advance_attack_travel(delta: float) -> void:
@@ -707,6 +708,9 @@ func _advance_attack_travel(delta: float) -> void:
 			_handle_charge_contact(collision.get_collider())
 		_hit_charge_path(previous, global_position)
 	_update_depth_order()
+	if attack_pattern == AttackPattern.CHARGE:
+		sprite.position = _charger_frame_position(sprite.texture)
+		sprite.position.y -= sin(PI * progress) * charge_hop_height
 	if blocked or _attack_travel_left <= 0.0:
 		if attack_pattern == AttackPattern.LEAP:
 			_attack_destination = global_position
@@ -945,7 +949,17 @@ func _stop_movement_animation() -> void:
 
 func _set_sprite_texture(texture: Texture2D) -> void:
 	sprite.texture = texture
+	if display_name == "Charger" and attack_pattern == AttackPattern.CHARGE:
+		sprite.position = _charger_frame_position(texture)
 	_update_sprite_collision()
+
+
+func _charger_frame_position(texture: Texture2D) -> Vector2:
+	if not texture or not _idle_texture:
+		return _sprite_rest_position
+	var rest_bottom := (_get_sprite_bounds(_idle_texture).end.y - _idle_texture.get_height() * 0.5) * _sprite_rest_scale.y
+	var frame_bottom := (_get_sprite_bounds(texture).end.y - texture.get_height() * 0.5) * sprite.scale.y
+	return _sprite_rest_position + Vector2(0, rest_bottom - frame_bottom)
 
 
 func _get_sprite_bounds(texture: Texture2D) -> Rect2:
@@ -1076,7 +1090,10 @@ func _update_depth_order() -> void:
 	var sprite_bottom := _sprite_rest_position.y
 	if sprite.texture:
 		var visible_rect := _get_sprite_bounds(sprite.texture)
-		sprite_bottom = sprite.position.y + (visible_rect.end.y - sprite.texture.get_height() * 0.5) * sprite.scale.y
+		var sprite_y := sprite.position.y
+		if attack_pattern == AttackPattern.CHARGE and _attack_travel_left > 0.0:
+			sprite_y = _charger_frame_position(sprite.texture).y
+		sprite_bottom = sprite_y + (visible_rect.end.y - sprite.texture.get_height() * 0.5) * sprite.scale.y
 	var sort_y := global_position.y + sprite_bottom
 	if _area:
 		sort_y -= _area.global_position.y

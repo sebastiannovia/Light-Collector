@@ -22,8 +22,11 @@ const FOREST_PATH_ATLAS := "res://Tiles/Atlases/forest_paths.png"
 
 @export_group("Monster Spawning")
 @export var monster_spawning_enabled := true
-@export_range(0, 100, 1) var maximum_alive_monsters := 8
+@export_range(0, 100, 1) var maximum_alive_monsters := 10
 @export var allowed_monster_scenes: Array[PackedScene] = []
+
+@export_group("Resources")
+@export var resource_collection_enabled := true
 
 @export_group("Path Lights")
 @export_range(1.0, 1200.0, 1.0) var normal_path_light_seconds := 180.0

@@ -21,6 +21,7 @@ var permanent_night: bool:
 	get:
 		return day_number > DAY_SECONDS.size()
 
+var first_day_held := false
 var _phase_elapsed := 0.0
 var _display_minute := -1
 var _display_day := 0
@@ -38,8 +39,18 @@ func _process(delta: float) -> void:
 	_advance_time(delta)
 
 
+func hold_first_day() -> void:
+	first_day_held = true
+	_phase_elapsed = DAY_SECONDS[0] * inverse_lerp(NIGHT_END, NIGHT_START, 8.0)
+	_update_view()
+
+
+func release_first_day() -> void:
+	first_day_held = false
+
+
 func _advance_time(seconds: float) -> void:
-	if permanent_night:
+	if permanent_night or first_day_held:
 		return
 	var remaining := maxf(seconds, 0.0)
 	while remaining > 0.0 and not permanent_night:

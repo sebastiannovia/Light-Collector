@@ -262,6 +262,8 @@ func is_player_nearby() -> bool:
 func is_in_front_of_player(player: Node) -> bool:
 	if _depleted or (resin_overlay and _remaining_yield <= 0) or not is_instance_valid(player) or not player is Node2D:
 		return false
+	if player.has_method("can_collect_resources") and not player.call("can_collect_resources"):
+		return false
 	var player_node := player as Node2D
 	var player_point := player_node.global_position
 	if player_node.has_method("get_depth_sort_y"):

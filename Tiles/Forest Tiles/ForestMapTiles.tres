@@ -28,6 +28,8 @@
 [ext_resource type="Texture2D" uid="uid://dvxnj8aofadnx" path="res://Tiles/Paths/path_straight_transparent.png" id="20_om0rg"]
 [ext_resource type="Texture2D" uid="uid://cisffvy0nknhb" path="res://Tiles/Paths/path_upndown_transparent.png" id="21_geyuw"]
 [ext_resource type="Texture2D" uid="uid://rfx7xjgby6ts" path="res://Tiles/Paths/path_uptoright_transparent.png" id="22_lx4jg"]
+[ext_resource type="Texture2D" uid="uid://dbm4vfbfi3ii6" path="res://Tiles/Atlases/corrupted_grass_atlas.png" id="23_lx4jg"]
+[ext_resource type="Texture2D" uid="uid://dwp4ckf6dpypd" path="res://Tiles/Atlases/half_corrupted_grass_atlas.png" id="25_ehrla"]
 [ext_resource type="Texture2D" uid="uid://biy2eeyiismhm" path="res://Tiles/Atlases/water_edge_forest_walls_animated_atlas.png" id="water_forest_walls"]
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_nycyh"]
@@ -307,6 +309,23 @@ texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
 0:0/0/custom_data_1 = "path"
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_83vep"]
+resource_name = "Corrupted Grass"
+texture = ExtResource("23_lx4jg")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+3:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+3:2/0 = 0
+
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_tubx6"]
 texture = ExtResource("4_wa5g2")
 texture_region_size = Vector2i(256, 256)
@@ -318,6 +337,23 @@ texture_region_size = Vector2i(256, 256)
 1:1/0 = 0
 2:1/0 = 0
 3:1/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_rdrmk"]
+resource_name = "Half Corrupted Grass"
+texture = ExtResource("25_ehrla")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+3:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+3:2/0 = 0
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_8g6vd"]
 texture = ExtResource("5_0aqnp")
@@ -391,4 +427,6 @@ sources/25 = SubResource("TileSetAtlasSource_water_forest_walls")
 sources/26 = SubResource("TileSetAtlasSource_ldrja")
 sources/27 = SubResource("TileSetAtlasSource_r4c2l")
 sources/28 = SubResource("TileSetAtlasSource_7aumy")
+sources/29 = SubResource("TileSetAtlasSource_83vep")
+sources/30 = SubResource("TileSetAtlasSource_rdrmk")
 pattern_0 = SubResource("TileMapPattern_nycyh")
