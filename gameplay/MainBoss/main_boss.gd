@@ -13,6 +13,14 @@ const EYE := 0
 const MOUTH := 1
 const ATTACK_ROTATION := [Attack.EYE, Attack.SWIPE]
 const EYE_IMPACT_DURATION := 0.22
+const TONGUE_EXTEND_TIME := 0.24
+const TONGUE_RETRACT_TIME := 0.32
+const MOUTH_CLOSE_TIME := 0.30
+const TONGUE_SEGMENTS := 34
+const TONGUE_COLOR := Color("10081c")
+const TONGUE_SHADOW := Color("0a0512")
+const TONGUE_HIGHLIGHT := Color("2a1746")
+const NO_TAIL := -1
 const REAR_ALL := preload("res://Assets/Main_boss/boss_back_tails_3.png")
 const REAR_EYE_AND_LIGHT := preload("res://Assets/Main_boss/boss_back_tails_eyesandlight.png")
 const REAR_MOUTH_AND_LIGHT := preload("res://Assets/Main_boss/boss_back_tails_mouthandlight.png")
@@ -68,23 +76,29 @@ var _fighting := false
 var _field_time := 0.0
 var _won := false
 var _hud_time := 0.0
-var _remaining: Array[int] = [0, 0]
+var _reserve: Array[int] = [0, 0]
+var _pending_tail: Array[int] = [NO_TAIL, NO_TAIL]
 var _replacement_time := [0.0, 0.0]
 var _attack := Attack.NONE
 var _attack_time := 0.0
 var _delay := 0.0
 var _next_attack := 0
+var _next_slot := 0
 var _attacking_tail := -1
 var _attack_hit := false
 var _eye_target := Vector2.ZERO
 var _swipe_direction := 1.0
+var _tongue_center := PackedVector2Array()
+var _tongue_outline := PackedVector2Array()
+var _tongue_striking := false
+var _mouth_progress := -1.0
 
 var _fight_camera: Camera2D
 var _rear_art_top := 0.0
 var _ground_effects: Node2D
+var _tongue_canvas: Node2D
 var _rear_wall: CollisionShape2D
 var _animation_time := 0.0
-var _eye_idle_time := 0.0
 
 @onready var _body: Sprite2D = $Body
 @onready var _tails: Array[BossTail] = [$EyeTail, $MouthTail]
@@ -113,6 +127,12 @@ func _ready() -> void:
 	_ground_effects.material = _effects.material
 	_ground_effects.draw.connect(_draw_eye_ground_effect)
 	add_child(_ground_effects)
+	_tongue_canvas = Node2D.new()
+	_tongue_canvas.name = "Tongue"
+	# Draw behind the tail sprites (z = 3) so the teeth occlude the root.
+	_tongue_canvas.z_index = _tails[0].z_index - 1
+	_tongue_canvas.draw.connect(_draw_swipe)
+	add_child(_tongue_canvas)
 	var wall := StaticBody2D.new()
 	wall.collision_layer = 1 << 2
 	wall.collision_mask = 0
@@ -157,11 +177,13 @@ func _physics_process(delta: float) -> void:
 	_field_time += delta
 	_effects.queue_redraw()
 	_ground_effects.queue_redraw()
+	_tongue_canvas.queue_redraw()
 	for side in range(_tails.size()):
 		if _replacement_time[side] > 0.0:
 			_replacement_time[side] = maxf(0.0, _replacement_time[side] - delta)
 			if _replacement_time[side] == 0.0:
-				_summon_tail(side)
+				_summon_tail(side, _pending_tail[side], true)
+				_pending_tail[side] = NO_TAIL
 				_update_back_tails()
 	_update_tail_count()
 	if _attack == Attack.NONE:
@@ -170,17 +192,18 @@ func _physics_process(delta: float) -> void:
 			_begin_attack()
 	else:
 		_advance_attack(delta)
-	var eye_progress := -1.0
-	if _attack == Attack.EYE:
-		_eye_idle_time = 0.0
-		var impact_time := eye_aim_time + eye_fall_time
-		if _attack_time < impact_time:
-			eye_progress = _attack_time / impact_time
-		else:
-			eye_progress = clampf(1.0 - (_attack_time - impact_time) / eye_recovery_time, 0.0, 1.0)
-	_tails[EYE].update_eye_animation(_eye_idle_time, eye_progress)
-	if _attack != Attack.EYE:
-		_eye_idle_time += delta
+	for side in range(_tails.size()):
+		var progress := -1.0
+		if side == _attacking_tail:
+			if _attack == Attack.EYE:
+				var impact_time := eye_aim_time + eye_fall_time
+				if _attack_time < impact_time:
+					progress = _attack_time / impact_time
+				else:
+					progress = clampf(1.0 - (_attack_time - impact_time) / eye_recovery_time, 0.0, 1.0)
+			elif _attack == Attack.SWIPE:
+				progress = _mouth_progress
+		_tails[side].update_animation(_animation_time, progress)
 
 
 func _begin_fight() -> void:
@@ -205,39 +228,56 @@ func _begin_fight() -> void:
 	_fight_camera.enabled = true
 	_fight_camera.make_current()
 	for side in range(_tails.size()):
-		_remaining[side] = tails_per_side
+		_reserve[side] = tails_per_side - 1
+		_pending_tail[side] = NO_TAIL
 		_replacement_time[side] = 0.0
-		_summon_tail(side)
+		_summon_tail(side, side)
 	_update_back_tails()
 	_next_attack = 0
+	_next_slot = 0
 	_delay = 1.35
 	_title.text = "The Hollow Fox"
 	_update_tail_count()
 	_panel.show()
 
 
-func _summon_tail(side: int) -> void:
-	# The first tail per side has twice the base share of the boss health pool.
+func _summon_tail(side: int, kind: int, from_reserve := false) -> void:
+	var tail := _tails[side]
+	tail.is_eye_tail = kind == EYE
 	var share := boss_health / (2.0 * (tails_per_side + 1))
-	var multiplier := 2.0 if _remaining[side] == tails_per_side else 1.0
-	_tails[side].summon(share * multiplier)
+	tail.summon(share if from_reserve else share * 2.0, from_reserve)
 
 
 func _on_tail_defeated(side: int) -> void:
-	_remaining[side] -= 1
 	if _attacking_tail == side:
 		_end_attack()
-	if _remaining[EYE] + _remaining[MOUTH] == 0:
+
+	var replacement := _take_reserve()
+	if replacement != NO_TAIL:
+		_pending_tail[side] = replacement
+		_replacement_time[side] = replacement_delay
+	elif not _tails[0].visible and not _tails[1].visible and _pending_tail.count(NO_TAIL) == _tails.size():
 		_finish_fight()
 		return
-	if _remaining[side] > 0:
-		_replacement_time[side] = replacement_delay
+	_update_back_tails()
 	_update_tail_count()
 
+
+func _take_reserve() -> int:
+	var available: Array[int] = []
+	for kind in range(_reserve.size()):
+		if _reserve[kind] > 0:
+			available.append(kind)
+	if available.is_empty():
+		return NO_TAIL
+	var kind := available[randi_range(0, available.size() - 1)]
+	_reserve[kind] -= 1
+	return kind
+
+
 func _update_back_tails() -> void:
-	# The rear sprite shows only the reserves that have yet to enter the fight.
-	var eye_in_reserve := _remaining[EYE] > int(_tails[EYE].visible)
-	var mouth_in_reserve := _remaining[MOUTH] > int(_tails[MOUTH].visible)
+	var eye_in_reserve := _reserve[EYE] > 0 or _pending_tail.has(EYE)
+	var mouth_in_reserve := _reserve[MOUTH] > 0 or _pending_tail.has(MOUTH)
 	if eye_in_reserve and mouth_in_reserve:
 		_back_tails.texture = REAR_ALL
 	elif eye_in_reserve:
@@ -249,15 +289,21 @@ func _update_back_tails() -> void:
 
 
 func _update_tail_count() -> void:
-	_detail.text = "Destroy all tails. A replacement appears when a tail is regenerating."
-	for side in range(2):
-		var side_name := "Eye" if side == EYE else "Mouth"
-		var state := ""
-		if _replacement_time[side] > 0.0:
-			state = "  •  REGENERATING %.1fs" % _replacement_time[side]
-		_tail_status_labels[side].text = "%s tails: %d / %d%s" % [side_name, _remaining[side], tails_per_side, state]
-		_tail_status_bars[side].max_value = maxf(1.0, tails_per_side)
-		_tail_status_bars[side].value = _remaining[side]
+	_detail.text = "Destroy all tails. Fallen tails can be replaced by a reserve."
+	for kind in range(2):
+		var side_name := "Eye" if kind == EYE else "Mouth"
+		var count := _reserve[kind] + _pending_tail.count(kind)
+		var next_arrival := INF
+		for side in range(_tails.size()):
+			var tail := _tails[side]
+			if tail.visible and tail.is_eye_tail == (kind == EYE):
+				count += 1
+			if _pending_tail[side] == kind:
+				next_arrival = minf(next_arrival, _replacement_time[side])
+		var state := "  •  REGENERATING %.1fs" % next_arrival if is_finite(next_arrival) else ""
+		_tail_status_labels[kind].text = "%s tails: %d / %d%s" % [side_name, count, tails_per_side, state]
+		_tail_status_bars[kind].max_value = tails_per_side
+		_tail_status_bars[kind].value = count
 
 
 func _create_tail_status_guide() -> void:
@@ -281,33 +327,28 @@ func _create_tail_status_guide() -> void:
 
 
 func _begin_attack() -> void:
-	if not _tails[EYE].visible and not _tails[MOUTH].visible:
-		return
-	# Preserve the rotation while skipping attacks whose tail is absent.
+	# Keep alternating attack types and use either slot when the reserve changes sides.
 	for _step in range(ATTACK_ROTATION.size()):
 		var candidate: Attack = ATTACK_ROTATION[_next_attack]
 		_next_attack = (_next_attack + 1) % ATTACK_ROTATION.size()
-		match candidate:
-			Attack.EYE:
-				if not _tails[EYE].visible:
-					continue
-				_attacking_tail = EYE
-			Attack.SWIPE:
-				if not _tails[MOUTH].visible:
-					continue
-				_attacking_tail = MOUTH
-				_swipe_direction = 1.0 if _tails[MOUTH].position.x < arena.get_center().x else -1.0
-		_attack = candidate
-		break
-	_attack_time = 0.0
-	_attack_hit = false
-	_eye_target = to_local(_player.global_position + PlayerController.PLAYER_FEET_OFFSET)
-	_effects.queue_redraw()
+		for offset in range(_tails.size()):
+			var side := (_next_slot + offset) % _tails.size()
+			var tail := _tails[side]
+			if not tail.can_attack() or tail.is_eye_tail != (candidate == Attack.EYE):
+				continue
+			_attack = candidate
+			_attacking_tail = side
+			_next_slot = (side + 1) % _tails.size()
+			_swipe_direction = -1.0 if tail.mirror_art else 1.0
+			_attack_time = 0.0
+			_attack_hit = false
+			_eye_target = to_local(_player.feet_collision.global_position)
+			_effects.queue_redraw()
+			return
 
 
 func _advance_attack(delta: float) -> void:
 	_attack_time += delta
-	var player_point := to_local(_player.global_position)
 	match _attack:
 		Attack.EYE:
 			var impact_time := eye_aim_time + eye_fall_time
@@ -320,51 +361,117 @@ func _advance_attack(delta: float) -> void:
 			if _attack_time >= impact_time + maxf(eye_recovery_time, EYE_IMPACT_DURATION):
 				_end_attack()
 		Attack.SWIPE:
-			_advance_swipe(delta, player_point)
+			_advance_swipe()
 	_effects.queue_redraw()
 
 
-func _advance_swipe(delta: float, player_point: Vector2) -> void:
-	var tail := _tails[_attacking_tail]
+func _advance_swipe() -> void:
 	if _attack_time < swipe_windup:
-		tail.set_swipe_angle(-_swipe_direction * 0.35 * (_attack_time / swipe_windup))
+		_mouth_progress = _attack_time / swipe_windup
 		return
-	var progress := _swipe_progress(_attack_time)
-	tail.set_swipe_angle(_swipe_direction * lerpf(-0.35, 0.45, progress))
-	if not _attack_hit:
-		var y_fraction := clampf(inverse_lerp(arena.position.y, arena.end.y, player_point.y), 0.0, 1.0)
-		var previous_x := _swipe_x(_swipe_progress(_attack_time - delta), y_fraction)
-		var current_x := _swipe_x(progress, y_fraction)
-		var half_width := _swipe_half_width(y_fraction)
-		if player_point.x >= minf(previous_x, current_x) - half_width and player_point.x <= maxf(previous_x, current_x) + half_width:
+
+	var elapsed := _attack_time - swipe_windup
+	var moving_time := elapsed - TONGUE_EXTEND_TIME
+	var retract_time := moving_time - swipe_duration
+	_mouth_progress = 1.0
+	if retract_time >= TONGUE_RETRACT_TIME:
+		_tongue_striking = false
+		_tongue_center.clear()
+		_tongue_outline.clear()
+		var close_progress := (retract_time - TONGUE_RETRACT_TIME) / MOUTH_CLOSE_TIME
+		if close_progress >= 1.0:
+			_end_attack()
+		else:
+			_mouth_progress = 1.0 - close_progress
+		return
+
+	var reach := smoothstep(0.0, TONGUE_EXTEND_TIME, elapsed)
+	if retract_time > 0.0:
+		reach = 1.0 - smoothstep(0.0, TONGUE_RETRACT_TIME, retract_time)
+	var progress := clampf(moving_time / swipe_duration, 0.0, 1.0)
+	var tail := _tails[_attacking_tail]
+	var root := to_local(tail.get_tongue_origin())
+	var previous := _tongue_outline
+	_update_tongue(root, to_local(tail.get_tongue_exit()), progress, reach)
+	var was_striking := _tongue_striking
+	_tongue_striking = moving_time >= 0.0 and retract_time <= 0.0 and not _tongue_outline.is_empty()
+	if _tongue_striking and not _attack_hit:
+		var feet := to_local(_player.feet_collision.global_position)
+		if _tongue_hits(feet, previous if was_striking else PackedVector2Array()):
 			_attack_hit = true
-			_player.take_damage(swipe_damage, tail.global_position)
-	if progress >= 1.0:
-		_end_attack()
+			_player.take_damage(swipe_damage, tail.get_tongue_origin())
 
 
-func _swipe_progress(time: float) -> float:
-	return clampf((time - swipe_windup) / swipe_duration, 0.0, 1.0)
+func _update_tongue(root: Vector2, mouth_exit: Vector2, progress: float, reach: float) -> void:
+	var angle := lerpf(1.32, -1.32, progress) * _swipe_direction
+	var heading := Vector2.DOWN.rotated(angle)
+	var limits := arena.grow(swipe_width * 0.5)
+	var reach_x := INF
+	if absf(heading.x) > 0.001:
+		reach_x = ((limits.end.x if heading.x > 0.0 else limits.position.x) - root.x) / heading.x
+	var reach_y := (limits.end.y - root.y) / heading.y
+	var tip := root + heading * minf(reach_x, reach_y)
+	var outer_length := mouth_exit.distance_to(tip)
+	var throat_length := root.distance_to(mouth_exit)
+	var whole_length := throat_length + outer_length
+	_tongue_center = PackedVector2Array()
+	if whole_length * reach < 2.0 or outer_length < 2.0:
+		_tongue_outline = PackedVector2Array()
+		return
+
+	var throat_fraction := throat_length / whole_length
+	var bend := minf(165.0, outer_length * 0.26)
+	var first_control := mouth_exit + root.direction_to(mouth_exit) * bend
+	var last_control := tip - heading * bend * 0.85
+	for index in range(TONGUE_SEGMENTS + 1):
+		var along := float(index) / TONGUE_SEGMENTS * reach
+		if along <= throat_fraction:
+			_tongue_center.append(root.lerp(mouth_exit, along / throat_fraction))
+		else:
+			var outer_progress := inverse_lerp(throat_fraction, 1.0, along)
+			_tongue_center.append(mouth_exit.bezier_interpolate(first_control, last_control, tip, outer_progress))
+	_tongue_outline = _tongue_ribbon(swipe_width * minf(reach * 2.0, 1.0) * 0.5)
 
 
-func _swipe_x(progress: float, y_fraction: float) -> float:
-	var travel := lerpf(-1.0, 1.0, progress) * (arena.size.x * 0.5 + swipe_width)
-	var bend := sin(progress * PI) * sin(y_fraction * PI) * minf(145.0, arena.size.x * 0.1)
-	return arena.get_center().x + _swipe_direction * (travel + bend)
+func _tongue_ribbon(half_width: float) -> PackedVector2Array:
+	var near_edge := PackedVector2Array()
+	var far_edge := PackedVector2Array()
+	for index in range(TONGUE_SEGMENTS + 1):
+		var along := float(index) / TONGUE_SEGMENTS
+		var before := _tongue_center[maxi(0, index - 1)]
+		var after := _tongue_center[mini(TONGUE_SEGMENTS, index + 1)]
+		var normal := before.direction_to(after).orthogonal()
+		var profile := lerpf(0.38, 1.0, smoothstep(0.0, 0.30, along))
+		profile *= 1.0 - smoothstep(0.30, 1.01, along)
+		var offset := normal * (maxf(profile, 0.008) * half_width)
+		near_edge.append(_tongue_center[index] + offset)
+		far_edge.append(_tongue_center[index] - offset)
+	far_edge.reverse()
+	return near_edge + far_edge
 
 
-func _swipe_half_width(y_fraction: float) -> float:
-	return swipe_width * 0.5 * lerpf(1.0, 0.38, y_fraction)
+func _tongue_hits(point: Vector2, previous: PackedVector2Array) -> bool:
+	if Geometry2D.is_point_in_polygon(point, _tongue_outline):
+		return true
+	if previous.size() != _tongue_outline.size():
+		return false
+	# Sample the in-between shape so a fast-moving tip cannot slip between physics frames.
+	for index in previous.size():
+		previous[index] = previous[index].lerp(_tongue_outline[index], 0.5)
+	return Geometry2D.is_point_in_polygon(point, previous)
 
 
 func _end_attack() -> void:
-	if _attack == Attack.SWIPE:
-		_tails[_attacking_tail].set_swipe_angle(0.0)
-	_attacking_tail = -1
+	_tongue_center.clear()
+	_tongue_outline.clear()
+	_tongue_striking = false
+	_mouth_progress = -1.0
+	_attacking_tail = NO_TAIL
 	_attack = Attack.NONE
 	_delay = attack_pause
 	_effects.queue_redraw()
 	_ground_effects.queue_redraw()
+	_tongue_canvas.queue_redraw()
 
 
 func _update_fight_camera() -> void:
@@ -389,7 +496,7 @@ func _release_arena() -> void:
 	for tail in _tails:
 		tail.set_active(false)
 	if not _won:
-		_back_tails.texture = REAR_ALL
+		_back_tails.texture = REAR_ALL if tails_per_side > 1 else REAR_LIGHT
 
 
 func _retry() -> void:
@@ -435,9 +542,6 @@ func _draw_attack_effects() -> void:
 	match _attack:
 		Attack.EYE:
 			_draw_eye_strike()
-		Attack.SWIPE:
-			if _attack_time >= swipe_windup:
-				_draw_swipe(_swipe_progress(_attack_time))
 
 func _draw_force_field() -> void:
 	var corners := PackedVector2Array([
@@ -500,28 +604,24 @@ func _draw_eye_strike() -> void:
 	]), color)
 
 
-func _draw_swipe(progress: float) -> void:
-	var tail := _tails[_attacking_tail]
-	var color := tail.mouth_color
-	var fill := color.darkened(0.50)
-	var left_edge := PackedVector2Array()
-	var right_edge := PackedVector2Array()
-	var center := PackedVector2Array()
-	const SEGMENTS := 24
-	for index in range(SEGMENTS + 1):
-		var fraction := float(index) / float(SEGMENTS)
-		var point := Vector2(_swipe_x(progress, fraction), lerpf(arena.position.y, arena.end.y, fraction))
-		var half_width := _swipe_half_width(fraction)
-		left_edge.append(point - Vector2(half_width, 0))
-		right_edge.append(point + Vector2(half_width, 0))
-		center.append(point)
-	var origin := tail.position + Vector2(0, -115)
-	var root := center[0]
-	var attachment := PackedVector2Array([origin, Vector2(origin.x, root.y - 110), root])
-	_effects.draw_polyline(attachment, Color(fill, 0.68), swipe_width * 0.55, true)
-	var reversed_edge := right_edge.duplicate()
-	reversed_edge.reverse()
-	_effects.draw_colored_polygon(left_edge + reversed_edge, fill)
-	var leading_edge := right_edge if _swipe_direction > 0.0 else left_edge
-	_effects.draw_polyline(leading_edge, color, 8.0, true)
-	_effects.draw_polyline(center, Color(color, 0.65), 5.0, true)
+func _draw_swipe() -> void:
+	if _attack != Attack.SWIPE or _mouth_progress < 1.0:
+		return
+	var interior := _tails[_attacking_tail].get_mouth_interior()
+	for index in interior.size():
+		interior[index] = to_local(interior[index])
+	_tongue_canvas.draw_colored_polygon(interior, TONGUE_SHADOW)
+	if _tongue_outline.is_empty():
+		return
+
+	var colors := PackedColorArray()
+	for index in _tongue_outline.size():
+		var on_top := index <= TONGUE_SEGMENTS
+		var along := index if on_top else _tongue_outline.size() - index - 1
+		var exposed := smoothstep(1.0, 9.0, float(along))
+		var edge := TONGUE_COLOR.lerp(TONGUE_HIGHLIGHT, exposed * 0.45) if on_top else TONGUE_COLOR
+		colors.append(TONGUE_SHADOW.lerp(edge, exposed))
+	_tongue_canvas.draw_polygon(_tongue_outline, colors)
+	var perimeter := _tongue_outline.duplicate()
+	perimeter.append(perimeter[0])
+	_tongue_canvas.draw_polyline(perimeter, TONGUE_SHADOW, 3.0, true)

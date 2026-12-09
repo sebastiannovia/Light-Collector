@@ -45,6 +45,7 @@ position = Vector2(-393, -234)
 [node name="MouthTail" parent="." unique_id=883865029 instance=ExtResource("3_4bqvr")]
 position = Vector2(421, -213)
 is_eye_tail = false
+mirror_art = true
 
 [node name="AttackEffects" type="Node2D" parent="." unique_id=1085838081]
 z_index = 340

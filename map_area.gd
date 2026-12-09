@@ -28,6 +28,11 @@ const FOREST_PATH_ATLAS := "res://Tiles/Atlases/forest_paths.png"
 @export_group("Resources")
 @export var resource_collection_enabled := true
 
+@export_group("Lighting")
+@export var underground := false
+## Limits what the player can see to nearby ground and passages in direct line of sight.
+@export var fog_of_war_enabled := false
+
 @export_group("Path Lights")
 @export_range(1.0, 1200.0, 1.0) var normal_path_light_seconds := 180.0
 @export_range(0, 255, 1) var path_tile_source_id := 0

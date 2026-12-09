@@ -25,6 +25,15 @@
 [ext_resource type="Texture2D" uid="uid://d27cdjfkt1g78" path="res://Tiles/Atlases/clay_shore_empty_animated.png" id="27_21flk"]
 [ext_resource type="Texture2D" uid="uid://7lfshlecj5js" path="res://Tiles/Atlases/clay_shore_one_animated.png" id="28_52re1"]
 [ext_resource type="Texture2D" uid="uid://b8v8fpquqd1v4" path="res://Tiles/Atlases/clay_shore_two_animated.png" id="29_h1ikj"]
+[ext_resource type="Texture2D" uid="uid://fjc1gpoynqe4" path="res://Tiles/Rock Wall/rock_wall_01.png" id="30_13dnl"]
+[ext_resource type="Texture2D" uid="uid://dj6d0r3pfnmge" path="res://Tiles/Rock Wall/rock_wall_02.png" id="31_l6bkn"]
+[ext_resource type="Texture2D" uid="uid://ds1c48ms6l7gk" path="res://Tiles/Rock Wall/rock_wall_hole_01.png" id="32_ayvr8"]
+[ext_resource type="Texture2D" uid="uid://cpolay128f1pm" path="res://Assets/Entrances/cave_entrance.png" id="33_6oh4t"]
+[ext_resource type="Texture2D" uid="uid://cbceh21nq604f" path="res://Assets/Entrances/cave_entrance_floor.png" id="34_6jl4e"]
+[ext_resource type="Texture2D" uid="uid://b3266ksvb3trg" path="res://Assets/Entrances/cave_entrance_building.png" id="36_jw03g"]
+[ext_resource type="Texture2D" uid="uid://2ufvmrhpo3fg" path="res://Assets/Entrances/catacomb_entrance.png" id="37_lu38l"]
+[ext_resource type="Texture2D" uid="uid://3mvpxq8jdt3e" path="res://Assets/Entrances/catacomb_entrance_floor.png" id="38_fmbde"]
+[ext_resource type="Texture2D" uid="uid://c2g0rjsdjomkt" path="res://Assets/Entrances/catacomb_entrance_building.png" id="39_clqya"]
 [ext_resource type="Texture2D" uid="uid://ca8cdf1kkebxe" path="res://Tiles/Flower/flowerfield_01.png" id="flowerfield_1"]
 [ext_resource type="Texture2D" uid="uid://cxl5386yva01h" path="res://Tiles/Flower/flowerfield_02.png" id="flowerfield_2"]
 [ext_resource type="Texture2D" uid="uid://b56bk641i27ms" path="res://Tiles/Flower/flowerfield_03.png" id="flowerfield_3"]
@@ -515,6 +524,31 @@ texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
 0:0/0/custom_data_0 = "shore"
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_vlui3"]
+texture = ExtResource("30_13dnl")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_3kocc"]
+texture = ExtResource("31_l6bkn")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_rh3ba"]
+texture = ExtResource("32_ayvr8")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_klbq4"]
+texture = ExtResource("33_6oh4t")
+texture_region_size = Vector2i(968, 456)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_6ytot"]
+texture = ExtResource("34_6jl4e")
+texture_region_size = Vector2i(968, 456)
+0:0/0 = 0
+
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_27au1"]
 resource_name = "Water and Lake Connections"
 texture = ExtResource("5_4nc2k")
@@ -638,6 +672,26 @@ texture_region_size = Vector2i(256, 256)
 0:3/animation_frame_43/duration = 0.075
 0:3/0 = 0
 0:3/0/custom_data_0 = "shore"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_rhs6y"]
+texture = ExtResource("36_jw03g")
+texture_region_size = Vector2i(968, 456)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_frx56"]
+texture = ExtResource("37_lu38l")
+texture_region_size = Vector2i(968, 456)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_hipob"]
+texture = ExtResource("38_fmbde")
+texture_region_size = Vector2i(968, 456)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_fv8kf"]
+texture = ExtResource("39_clqya")
+texture_region_size = Vector2i(968, 456)
+0:0/0 = 0
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_adbt7"]
 resource_name = "Shore - Straight Edges"
@@ -916,4 +970,13 @@ sources/31 = SubResource("TileSetAtlasSource_water_forest_walls")
 sources/32 = SubResource("TileSetAtlasSource_13dnl")
 sources/33 = SubResource("TileSetAtlasSource_l6bkn")
 sources/34 = SubResource("TileSetAtlasSource_ayvr8")
+sources/35 = SubResource("TileSetAtlasSource_vlui3")
+sources/36 = SubResource("TileSetAtlasSource_3kocc")
+sources/37 = SubResource("TileSetAtlasSource_rh3ba")
+sources/38 = SubResource("TileSetAtlasSource_klbq4")
+sources/39 = SubResource("TileSetAtlasSource_6ytot")
+sources/40 = SubResource("TileSetAtlasSource_rhs6y")
+sources/41 = SubResource("TileSetAtlasSource_frx56")
+sources/42 = SubResource("TileSetAtlasSource_hipob")
+sources/43 = SubResource("TileSetAtlasSource_fv8kf")
 pattern_0 = SubResource("TileMapPattern_flowerfield")

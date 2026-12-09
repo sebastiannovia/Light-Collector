@@ -9,6 +9,7 @@ const NIGHT_SECONDS: Array[float] = [180.0, 185.0, 195.0, 200.0, 210.0]
 const NIGHT_START := 20.0
 const NIGHT_END := 5.0
 const HOURS_PER_CYCLE := 24.0
+const UNDERGROUND_COLOR := Color(0.33, 0.32, 0.41)
 const NIGHT_COLOR := Color(0.27, 0.36, 0.59)
 const DAWN_COLOR := Color(0.89, 0.66, 0.57)
 const DAY_COLOR := Color(1.0, 1.0, 0.97)
@@ -22,6 +23,7 @@ var permanent_night: bool:
 		return day_number > DAY_SECONDS.size()
 
 var first_day_held := false
+var _underground := false
 var _phase_elapsed := 0.0
 var _display_minute := -1
 var _display_day := 0
@@ -37,6 +39,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_advance_time(delta)
+
+
+func set_underground(enabled: bool) -> void:
+	_underground = enabled
+	color = _ambient_color()
 
 
 func hold_first_day() -> void:
@@ -92,6 +99,8 @@ func _update_view() -> void:
 
 
 func _ambient_color() -> Color:
+	if _underground:
+		return UNDERGROUND_COLOR
 	if hour < NIGHT_END or hour >= NIGHT_START:
 		return NIGHT_COLOR
 	if hour < 6.25:

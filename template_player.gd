@@ -1291,6 +1291,10 @@ func _on_inventory_item_add_failed(item_id: StringName, _quantity: int) -> void:
 	_notify_message("Can't carry more %s. Inventory full or item limit reached." % item_name, Color("ffadad"))
 
 func _entry_position(area: MapArea, exit_direction: String, crossing_point: Vector2) -> Vector2:
+	if exit_direction == "south":
+		var north_arrival := area.get_node_or_null(^"NorthArrival") as Marker2D
+		if north_arrival:
+			return north_arrival.global_position
 	match exit_direction:
 		"north":
 			return Vector2(_closest_pathway_center(area, "south", crossing_point.x), area.global_position.y + area.area_size.y - 96.0)
@@ -1314,6 +1318,8 @@ func _closest_pathway_center(area: MapArea, side: String, coordinate: float) -> 
 	return closest_center
 
 func _set_active_area(active_area: MapArea) -> void:
+	if is_instance_valid(_day_night_cycle):
+		_day_night_cycle.set_underground(active_area.underground)
 	for node in get_tree().get_nodes_in_group("map_areas"):
 		var area := node as MapArea
 		if area:
@@ -1367,6 +1373,8 @@ func _set_player_sprite_texture(texture: Texture2D) -> void:
 		_eye_glow_material.set_shader_parameter("sprite_pixel_size", Vector2.ONE / Vector2(texture.get_size()))
 
 func _night_glow_amount() -> float:
+	if current_area and current_area.underground:
+		return 1.0
 	if not is_instance_valid(_day_night_cycle):
 		return 0.0
 	if _day_night_cycle.permanent_night:
