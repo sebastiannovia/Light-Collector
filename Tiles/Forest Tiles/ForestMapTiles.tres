@@ -72,6 +72,8 @@
 [ext_resource type="Texture2D" uid="uid://cl621ynlwhx1x" path="res://Tiles/Atlases/river_upper_corners_animated_atlas.png" id="69_yl44i"]
 [ext_resource type="Texture2D" uid="uid://dl4o517fllqu0" path="res://Tiles/Atlases/rock_wall_atlas.png" id="70_mke42"]
 [ext_resource type="Texture2D" uid="uid://dqmu3ey3psrbj" path="res://Tiles/Atlases/water_animated_atlas.png" id="71_l0e5k"]
+[ext_resource type="Texture2D" uid="uid://d24b401qrjot7" path="res://Tiles/waterfall/waterfall_spritesheet.png" id="72_vrmva"]
+[ext_resource type="Texture2D" uid="uid://daucyesvn1b2m" path="res://Assets/Entrances/cave_entrance_floor_path_01.png" id="73_xjc4q"]
 [ext_resource type="Texture2D" uid="uid://biy2eeyiismhm" path="res://Tiles/Atlases/water_edge_forest_walls_animated_atlas.png" id="water_forest_walls"]
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_nycyh"]
@@ -1200,6 +1202,38 @@ texture_region_size = Vector2i(256, 256)
 20:4/0 = 0
 21:4/0 = 0
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_mke42"]
+resource_name = "Animated Waterfall"
+texture = ExtResource("72_vrmva")
+texture_region_size = Vector2i(256, 256)
+0:0/size_in_atlas = Vector2i(3, 2)
+0:0/animation_columns = 14
+0:0/animation_frame_0/duration = 0.075
+0:0/animation_frame_1/duration = 0.075
+0:0/animation_frame_2/duration = 0.075
+0:0/animation_frame_3/duration = 0.075
+0:0/animation_frame_4/duration = 0.075
+0:0/animation_frame_5/duration = 0.075
+0:0/animation_frame_6/duration = 0.075
+0:0/animation_frame_7/duration = 0.075
+0:0/animation_frame_8/duration = 0.075
+0:0/animation_frame_9/duration = 0.075
+0:0/animation_frame_10/duration = 0.075
+0:0/animation_frame_11/duration = 0.075
+0:0/animation_frame_12/duration = 0.075
+0:0/animation_frame_13/duration = 0.075
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_l0e5k"]
+texture = ExtResource("73_xjc4q")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_4sknv"]
 texture = ExtResource("9_8g6vd")
 texture_region_size = Vector2i(256, 256)
@@ -1289,4 +1323,6 @@ sources/72 = SubResource("TileSetAtlasSource_w4as0")
 sources/58 = SubResource("TileSetAtlasSource_ca6rq")
 sources/59 = SubResource("TileSetAtlasSource_rxhad")
 sources/60 = SubResource("TileSetAtlasSource_yl44i")
+sources/73 = SubResource("TileSetAtlasSource_mke42")
+sources/74 = SubResource("TileSetAtlasSource_l0e5k")
 pattern_0 = SubResource("TileMapPattern_nycyh")

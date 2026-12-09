@@ -2,6 +2,20 @@
 extends Resource
 class_name PlayerHUDStyle
 
+@export_group("Illustrated HUD")
+@export var status_empty_texture: Texture2D
+@export var status_filled_texture: Texture2D
+@export_range(0.1, 2.0, 0.01) var status_art_scale := 0.6
+@export var health_art_region := Rect2(78, 78, 411, 82)
+@export var sleep_art_region := Rect2(82, 226, 387, 91)
+@export var lights_art_region := Rect2(144, 380, 126, 106)
+@export var resin_lights_art_region := Rect2(146, 542, 129, 112)
+@export var lights_count_region := Rect2(65, 391, 80, 83)
+@export var resin_lights_count_region := Rect2(68, 551, 80, 83)
+@export var clock_art_center := Vector2(409, 447)
+@export_range(4.0, 100.0, 1.0) var clock_hand_length := 45.0
+@export var level_art_center := Vector2(410, 550)
+
 @export_group("Status HUD - Layout")
 @export var status_position := Vector2(28.0, 28.0)
 @export var status_panel_size := Vector2(320.0, 174.0)

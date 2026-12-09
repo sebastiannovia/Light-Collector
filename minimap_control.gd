@@ -1,8 +1,10 @@
 extends Control
 class_name HandDrawnMinimap
+const MAP_PAPER := preload("res://UI/map_paper.gd")
 
 const WORLD_ROOM_SIZE := Vector2(3840.0, 2160.0)
 const ROOM_SIZE := 32.0
+const FULL_MAP_PAUSE := &"full_map_open"
 
 var map_player: Node2D
 var panel_size := Vector2(248.0, 176.0)
@@ -14,8 +16,8 @@ var line_wobble := 1.4
 var reveal_duration := 0.8
 var show_area_names := true
 var show_unknown_paths := true
-var paper_color := Color("99703fff")
-var ink_color := Color("0f0f0fff")
+var paper_color := MAP_PAPER.PAPER_COLOR
+var ink_color := MAP_PAPER.INK_COLOR
 var current_color := Color("b25f42")
 var handwritten_font: Font
 
@@ -26,6 +28,10 @@ var _active_area: MapArea
 var _screen_scale := Vector2.ONE
 var _screen_origin := Vector2.ZERO
 var _clip_rect := Rect2()
+var _expanded := false
+var _corner := 1
+var _margin := Vector2(28.0, 28.0)
+var _compact_layer := 5
 
 func configure(map_owner: Node2D, settings: Dictionary) -> void:
 	map_player = map_owner
@@ -42,7 +48,12 @@ func configure(map_owner: Node2D, settings: Dictionary) -> void:
 	ink_color = settings.get("ink_color", ink_color)
 	current_color = settings.get("current_color", current_color)
 	handwritten_font = settings.get("handwritten_font", handwritten_font)
-	_custom_place(settings.get("corner", 1), settings.get("offset", Vector2(28.0, 28.0)))
+	_corner = settings.get("corner", _corner)
+	_margin = settings.get("offset", _margin)
+	_compact_layer = (get_parent() as CanvasLayer).layer
+	_custom_place(_corner, _margin)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_viewport().size_changed.connect(_resize_full_map)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_refresh_areas()
 	if map_player and map_player.has_signal("area_changed"):
@@ -51,6 +62,63 @@ func configure(map_owner: Node2D, settings: Dictionary) -> void:
 	if starting_area:
 		_on_area_changed(starting_area)
 	queue_redraw()
+
+func reveal_all_rooms() -> int:
+	_refresh_areas()
+	for area in _areas:
+		var id := area.get_instance_id()
+		_discovered[id] = area
+		_reveal_progress[id] = 1.0
+	queue_redraw()
+	return _areas.size()
+
+
+func open_full_map() -> void:
+	if _expanded or get_tree().paused:
+		return
+	_expanded = true
+	(get_parent() as CanvasLayer).layer = 19
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_resize_full_map()
+	get_tree().set_meta(FULL_MAP_PAUSE, true)
+	get_tree().paused = true
+
+
+func _resize_full_map() -> void:
+	if not _expanded:
+		return
+	set_anchors_preset(Control.PRESET_CENTER)
+	custom_minimum_size = Vector2.ZERO
+	var half_size := (get_viewport_rect().size * Vector2(0.84, 0.82)).min(Vector2(1460.0, 850.0)) * 0.5
+	offset_left = -half_size.x
+	offset_top = -half_size.y
+	offset_right = half_size.x
+	offset_bottom = half_size.y
+	queue_redraw()
+
+
+func _input(event: InputEvent) -> void:
+	if not _expanded or not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if event.keycode == KEY_M or event.is_action_pressed(&"menu_pause"):
+		get_viewport().set_input_as_handled()
+		_expanded = false
+		(get_parent() as CanvasLayer).layer = _compact_layer
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_custom_place(_corner, _margin)
+		_release_map_pause()
+		queue_redraw()
+
+
+func _exit_tree() -> void:
+	if _expanded:
+		_release_map_pause()
+
+
+func _release_map_pause() -> void:
+	get_tree().remove_meta(FULL_MAP_PAUSE)
+	get_tree().paused = false
+
 
 func _custom_place(corner: int, margin: Vector2) -> void:
 	custom_minimum_size = panel_size
@@ -96,15 +164,17 @@ func _on_area_changed(area: MapArea) -> void:
 	queue_redraw()
 
 func _set_reveal_progress(value: float, area_id: int) -> void:
-	_reveal_progress[area_id] = value
+	_reveal_progress[area_id] = maxf(value, _reveal_progress.get(area_id, 0.0))
 	queue_redraw()
 
 func _draw() -> void:
+	if _expanded:
+		draw_rect(Rect2(-position, get_viewport_rect().size), Color(0.08, 0.06, 0.09, 0.65))
+	MAP_PAPER.draw_frame(self, size, paper_color, ink_color)
 	if _areas.is_empty():
 		_refresh_areas()
 	if _areas.is_empty():
 		return
-	_draw_paper()
 	_update_transform()
 	if not _clip_rect.has_area():
 		return
@@ -112,24 +182,31 @@ func _draw() -> void:
 	_draw_rooms()
 	_draw_player_marker()
 	_draw_active_label()
-
-func _draw_paper() -> void:
-	draw_rect(Rect2(Vector2.ZERO, panel_size), paper_color)
-	var border := _wobbly_rect(Rect2(Vector2(3, 3), panel_size - Vector2(6, 6)), 8182, 1.4)
-	draw_polyline(border, ink_color, 1.8, true)
-	var inner_border := _wobbly_rect(Rect2(Vector2(7, 7), panel_size - Vector2(14, 14)), 6147, 0.65)
-	draw_polyline(inner_border, Color(ink_color, 0.35), 1.0, true)
+	if _expanded:
+		var font := handwritten_font if handwritten_font else ThemeDB.fallback_font
+		draw_string(font, Vector2(28, 40), "World Map", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 26, ink_color)
+		draw_string(font, Vector2(28, size.y - 20), "M / Esc  ·  Close map", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 56.0, 18, ink_color)
 
 func _update_transform() -> void:
 	var label_height := 20.0 if show_area_names else 0.0
-	var content_size := panel_size - Vector2(padding * 2.0, padding * 2.0 + label_height)
-	_clip_rect = Rect2(Vector2(padding, padding), content_size)
+	var inset := Vector2(30, 61) if _expanded else Vector2(padding, padding)
+	var content_size := size - inset * 2.0 - Vector2(0.0, label_height)
+	_clip_rect = Rect2(inset, content_size)
 	if content_size.x <= 0.0 or content_size.y <= 0.0:
 		_clip_rect.size = Vector2.ZERO
 		return
 	var active := _active_area if is_instance_valid(_active_area) else _areas[0]
 	var focus_point := active.global_position + active.area_size * 0.5
 	_screen_scale = Vector2.ONE * ROOM_SIZE * map_scale / WORLD_ROOM_SIZE
+	if _expanded:
+		var discovered_bounds := Rect2(active.global_position, active.area_size)
+		for area in _areas:
+			if _discovered.has(area.get_instance_id()):
+				discovered_bounds = discovered_bounds.merge(Rect2(area.global_position, area.area_size))
+		var grid_size := (discovered_bounds.size / WORLD_ROOM_SIZE).max(Vector2.ONE)
+		var units := minf(160.0, minf(content_size.x / grid_size.x, content_size.y / grid_size.y))
+		_screen_scale = Vector2.ONE * units / WORLD_ROOM_SIZE
+		focus_point = discovered_bounds.get_center()
 	_screen_origin = _clip_rect.get_center() - focus_point * _screen_scale
 
 func _world_to_screen(world_position: Vector2) -> Vector2:
@@ -148,7 +225,7 @@ func _draw_rooms() -> void:
 			continue
 		var progress: float = _reveal_progress.get(area_id, 1.0)
 		var seed_value := hash(str(area.get_path()))
-		var outline := _wobbly_rect(room_rect, seed_value, line_wobble)
+		var outline := MAP_PAPER.wobbly_rect(room_rect, seed_value, line_wobble)
 		var fill := area.minimap_color
 		fill.a *= 0.45 * progress * progress
 		var clipped_outline := _clip_polygon(outline, _clip_rect)
@@ -156,10 +233,14 @@ func _draw_rooms() -> void:
 			draw_colored_polygon(clipped_outline, fill)
 		_draw_partial_line(outline, progress, ink_color, line_width)
 		var inset := minf(1.8, minf(room_rect.size.x, room_rect.size.y) * 0.2)
-		var second_line := _wobbly_rect(room_rect.grow(-inset), seed_value + 743, line_wobble * 0.75)
+		var second_line := MAP_PAPER.wobbly_rect(room_rect.grow(-inset), seed_value + 743, line_wobble * 0.75)
 		var second_ink := current_color if area == _active_area else Color(ink_color, 0.45)
 		var second_progress := clampf((progress - 0.15) / 0.85, 0.0, 1.0)
 		_draw_partial_line(second_line, second_progress, second_ink, maxf(1.0, line_width * 0.65))
+		if _expanded and show_area_names and progress >= 1.0 and room_rect.size.x >= 54.0 and room_rect.size.y >= 28.0:
+			var font := handwritten_font if handwritten_font else ThemeDB.fallback_font
+			draw_string(font, room_rect.position + Vector2(3, 15), area.area_label,
+				HORIZONTAL_ALIGNMENT_CENTER, room_rect.size.x - 6.0, 13, ink_color)
 
 func _draw_connections() -> void:
 	var drawn_connections: Dictionary = {}
@@ -249,27 +330,6 @@ func _draw_exit_mark(point: Vector2, side: String) -> void:
 	var tip := point + outward * 5.0
 	var mark := PackedVector2Array([point - across * 3.0, tip, point + across * 3.0])
 	_draw_partial_line(mark, 1.0, ink_color, maxf(1.0, line_width * 0.85))
-
-func _wobbly_rect(rect: Rect2, seed_value: int, amount: float) -> PackedVector2Array:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var points := PackedVector2Array()
-	var top_left := rect.position
-	var top_right := Vector2(rect.end.x, rect.position.y)
-	var bottom_right := rect.end
-	var bottom_left := Vector2(rect.position.x, rect.end.y)
-	var corners := [top_left, top_right, bottom_right, bottom_left]
-	for side_index in range(4):
-		var start: Vector2 = corners[side_index]
-		var finish: Vector2 = corners[(side_index + 1) % 4]
-		var edge := finish - start
-		var normal := Vector2(-edge.y, edge.x).normalized()
-		for step in range(4):
-			var fraction := float(step) / 4.0
-			var jitter := rng.randf_range(-amount, amount) if step > 0 else 0.0
-			points.append(start.lerp(finish, fraction) + normal * jitter)
-	points.append(top_left)
-	return points
 
 func _draw_partial_line(points: PackedVector2Array, progress: float, color: Color, width: float) -> void:
 	if points.size() < 2 or progress <= 0.0:

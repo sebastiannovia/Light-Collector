@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://dj30aprprj3fc"]
+
+[ext_resource type="Script" uid="uid://ddf8x5bqwt12f" path="res://UI/wood_text_panel.gd" id="1_b28vg"]
+
+[node name="WoodTextPanel" type="PanelContainer" unique_id=1594120657]
+offset_right = 934.0
+offset_bottom = 500.0
+script = ExtResource("1_b28vg")

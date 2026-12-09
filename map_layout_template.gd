@@ -19,9 +19,19 @@ func _ready() -> void:
 	var comics := COMIC_SEQUENCE.new()
 	comics.name = "ComicSequence"
 	add_child(comics)
+	comics.sequence_finished.connect(_on_comic_finished)
 	comics.play_opening()
 
 	var tutorial := OPENING_TUTORIAL.new()
 	tutorial.name = "OpeningTutorial"
 	add_child(tutorial)
 	tutorial.setup($Player, $"MapAreas/Start", base)
+
+
+func _on_comic_finished(sequence_name: String) -> void:
+	if sequence_name == "opening":
+		$Player.show_game_tip_once(
+			"opening_world",
+			"Your Home Is Gone",
+			"The world is full of monsters that feed on any light source weak enough for them to consume. Your home is gone.\nYou will have to learn how to survive on your own.\n\nTIP\nWASD or Arrow Keys — Move\nSPACEBAR — Attack\nSHIFT — Dash\nE — Interact with objects\nESC — Open the menu and review previous tips"
+		)

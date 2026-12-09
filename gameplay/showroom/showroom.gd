@@ -10,6 +10,7 @@ const ROCK_SCENE := preload("res://gameplay/Gatherables/harvestable_rock.tscn")
 const CONSTRUCTION_SCENE := preload("res://gameplay/construction/main_base_construction.tscn")
 const BOSS_SCENE := preload("res://gameplay/MainBoss/MainBoss.tscn")
 const MAP_TILESET := preload("res://MapTiles.tres")
+const FOREST_TILESET := preload("res://Tiles/Forest Tiles/ForestMapTiles.tres")
 const BRIDGE_TILESET := preload("res://Tiles/Bridges/BridgeTiles.tres")
 const PATH_LIGHT := preload("res://light_placement_marker.gd")
 const LIGHT_CORE := preload("res://gameplay/Monsters/monster_light_core.gd")
@@ -199,15 +200,6 @@ func _add_material_playground() -> void:
 	_showroom_area.add_child(resin_tree)
 	_add_world_label("RESIN TREE  •  Press E to tap", Vector2(1840, 3040), Vector2(540, 36), 16, Color("fff0bd"))
 
-	var clay := ROCK_SCENE.instantiate() as HarvestableRock
-	clay.name = "ShowroomClay"
-	clay.position = Vector2(365, 2795)
-	clay.yield_item_id = &"clay"
-	clay.prompt_text = "[E] Dig Clay"
-	clay.deposit_tint = Color("e6a483")
-	clay.hits_required = 1
-	_showroom_area.add_child(clay)
-
 	_spawn_drop(&"forest_mushroom", 3, Vector2(610, 2880))
 	_spawn_drop(&"flower", 3, Vector2(900, 2880))
 	_add_world_label("CONSUMABLES  •  Right-click to use", Vector2(515, 2930), Vector2(480, 36), 16, Color("fff0bd"))
@@ -261,8 +253,8 @@ func _add_flowerfield_and_pond() -> void:
 		var right_edge_row := [0, 2, 6][row - 15] as int
 		ground.set_cell(Vector2i(14, row), FOREST_WATER_WALL_SOURCE, Vector2i(0, right_edge_row))
 	for column in range(11, 14):
-		ground.set_cell(Vector2i(column, 14), SHORE_SOURCE, Vector2i(0, 0))
 		ground.set_cell(Vector2i(column, 18), SHORE_SOURCE, Vector2i(0, 1))
+	_add_pond_clay(ground)
 
 	var bridge := TileMapLayer.new()
 	bridge.name = "BridgeArt"
@@ -274,6 +266,23 @@ func _add_flowerfield_and_pond() -> void:
 		bridge.set_cell(Vector2i(12, row), 0, Vector2i.ZERO)
 	bridge.set_cell(Vector2i(12, 19), 3, Vector2i.ZERO)
 	_add_world_label("POND  •  R to cast, R again when you get a bite", Vector2(2510, 3500), Vector2(1380, 48), 20, Color("fff0bd"))
+
+
+func _add_pond_clay(ground: TileMapLayer) -> void:
+	var shore := TileMapLayer.new()
+	shore.name = "WorldArt"
+	shore.tile_set = FOREST_TILESET
+	_showroom_area.add_child(shore)
+	var deposits := [1, 0, 2]
+	for index in deposits.size():
+		var cell := Vector2i(11 + index, 14)
+		var quantity: int = deposits[index]
+		var source_id := MapArea.clay_source_id(FOREST_TILESET, quantity)
+		if source_id >= 0:
+			shore.set_cell(cell, source_id, Vector2i.ZERO)
+		else:
+			ground.set_cell(cell, SHORE_SOURCE, Vector2i.ZERO)
+	_showroom_area.register_clay_deposits(shore)
 
 
 func _add_boss_playground() -> void:
@@ -414,11 +423,12 @@ func _add_hud_hint() -> void:
 	add_child(layer)
 
 	var panel := PanelContainer.new()
-	panel.offset_left = 12.0
-	panel.offset_top = 12.0
-	panel.offset_right = 410.0
-	panel.offset_bottom = 54.0
 	layer.add_child(panel)
+	panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	panel.offset_left = -199.0
+	panel.offset_top = 12.0
+	panel.offset_right = 199.0
+	panel.offset_bottom = 54.0
 
 	var label := Label.new()
 	label.text = "SHOWROOM  •  F6 Respawn Preview  •  F1 Main Menu"

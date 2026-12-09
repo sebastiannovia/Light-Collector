@@ -128,6 +128,8 @@ var _roam_destination := Vector2.ZERO
 var _roam_pause_left := 0.0
 var _roam_stuck_left := 0.0
 var _rng := RandomNumberGenerator.new()
+var _waiting_for_player_respawn := false
+var _spawn_dust_pending := true
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var body_shape: CollisionShape2D = $CollisionShape2D
@@ -188,6 +190,10 @@ func _ready() -> void:
 
 
 func _bind_cycle() -> void:
+	var player := get_tree().get_first_node_in_group("map_player")
+	if player and player.has_signal("died") and player.has_signal("respawned"):
+		player.connect("died", _on_player_died)
+		player.connect("respawned", _on_player_respawned)
 	_cycle = get_tree().get_first_node_in_group("day_night_cycle") as DayNightCycle
 	if not _cycle:
 		return
@@ -282,13 +288,34 @@ func _configure_spinner_animations() -> void:
 
 func _on_night_changed(night: bool) -> void:
 	if night:
-		health = starting_health
 		is_alive = true
-		position = _spawn_position
-		_target_safe_spawn()
-		_attack_cooldown_left = 0.0
-		_update_depth_order()
+		_reset_at_spawn()
 	_refresh_active()
+
+
+func _on_player_died() -> void:
+	_waiting_for_player_respawn = true
+	_refresh_active()
+	if is_alive:
+		_reset_at_spawn()
+
+
+func _on_player_respawned() -> void:
+	_waiting_for_player_respawn = false
+	_refresh_active()
+
+
+func _reset_at_spawn() -> void:
+	health = starting_health
+	position = _spawn_position
+	_target_safe_spawn()
+	_roam_origin = global_position
+	_attack_cooldown_left = 0.0
+	_spawn_dust_pending = true
+	if _damage_flash_tween and _damage_flash_tween.is_running():
+		_damage_flash_tween.kill()
+	sprite.self_modulate = Color.WHITE
+	_update_depth_order()
 
 
 func _target_safe_spawn() -> void:
@@ -310,7 +337,7 @@ func _is_valid_spawn_ground(point: Vector2) -> bool:
 
 
 func _refresh_active() -> void:
-	var can_activate := is_alive and _spawn_clear and _cycle and _cycle.is_night and (not _area or _area.is_visible_in_tree())
+	var can_activate := not _waiting_for_player_respawn and is_alive and _spawn_clear and _cycle and _cycle.is_night and (not _area or _area.is_visible_in_tree())
 	if can_activate != _active:
 		_apply_active(can_activate)
 
@@ -333,6 +360,15 @@ func _apply_active(enabled: bool) -> void:
 	if _knockback_tween and _knockback_tween.is_running():
 		_knockback_tween.kill()
 	_stop_movement_animation()
+	if enabled and _spawn_dust_pending:
+		_spawn_dust_pending = false
+		_emit_magic_dust.call_deferred()
+
+
+func _emit_magic_dust() -> void:
+	var effect_parent := _area if _area else get_parent() as Node2D
+	if effect_parent:
+		ACTION_FX.magic_cloud(effect_parent, global_position, z_index + 4, glow_color)
 
 
 func _physics_process(delta: float) -> void:
@@ -1056,6 +1092,7 @@ func _play_damage_flash() -> void:
 
 
 func _die() -> void:
+	_emit_magic_dust()
 	is_alive = false
 	_apply_active(false)
 	defeated.emit()

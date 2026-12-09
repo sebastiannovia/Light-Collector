@@ -409,9 +409,6 @@ func _draw() -> void:
 		return
 	var tree_top := texture_offset.y - (_selected_tree_texture.get_height() * tree_scale if _selected_tree_texture else 188.0)
 	draw_string(ThemeDB.fallback_font, Vector2(-130, tree_top - 34.0), "%s  %d/%d" % [prompt_text, hit_count, hits_required], HORIZONTAL_ALIGNMENT_CENTER, 260, 16, Color("ffd166"))
-	for index in hits_required:
-		var bar_color := Color("75a85a") if index < hit_count else Color("263746")
-		draw_rect(Rect2(-hits_required * 9.0 + index * 18.0, tree_top - 15.0, 14, 5), bar_color)
 
 func _draw_placeholder_tree() -> void:
 	draw_colored_polygon(PackedVector2Array([

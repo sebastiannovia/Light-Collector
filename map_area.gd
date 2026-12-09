@@ -6,6 +6,11 @@ signal layout_changed
 
 const FLOOR_SATURATION_SHADER := preload("res://floor_saturation.gdshader")
 const FOREST_PATH_ATLAS := "res://Tiles/Atlases/forest_paths.png"
+const CLAY_SHORE_TEXTURES := [
+	"clay_shore_empty_animated.png",
+	"clay_shore_one_animated.png",
+	"clay_shore_two_animated.png",
+]
 
 @export var area_label := "NEW AREA":
 	set(value):
@@ -133,25 +138,30 @@ enum WaterSurface { DRY, SHORE, DEEP }
 func _register_clay_deposits() -> void:
 	for child in get_children():
 		var layer := child as TileMapLayer
-		if not layer or not layer.tile_set:
-			continue
-		var one_source := _find_clay_source_id(layer, "clay_shore_one_animated.png")
-		var two_source := _find_clay_source_id(layer, "clay_shore_two_animated.png")
-		if one_source < 0 or two_source < 0:
-			continue
-		for cell in layer.get_used_cells():
-			var source_id := layer.get_cell_source_id(cell)
-			if source_id == one_source:
-				_create_clay_deposit(layer, cell, 1)
-			elif source_id == two_source:
-				_create_clay_deposit(layer, cell, 2)
+		if layer:
+			register_clay_deposits(layer)
 
 
-func _find_clay_source_id(layer: TileMapLayer, texture_name: String) -> int:
-	for index in layer.tile_set.get_source_count():
-		var source_id := layer.tile_set.get_source_id(index)
-		var source := layer.tile_set.get_source(source_id) as TileSetAtlasSource
-		if source and source.texture and source.texture.resource_path.get_file() == texture_name:
+func register_clay_deposits(layer: TileMapLayer) -> void:
+	if not resource_collection_enabled or not layer.tile_set:
+		return
+	var one_source := clay_source_id(layer.tile_set, 1)
+	var two_source := clay_source_id(layer.tile_set, 2)
+	if one_source < 0 or two_source < 0:
+		return
+	for cell in layer.get_used_cells():
+		var source_id := layer.get_cell_source_id(cell)
+		if source_id == one_source:
+			_create_clay_deposit(layer, cell, 1)
+		elif source_id == two_source:
+			_create_clay_deposit(layer, cell, 2)
+
+
+static func clay_source_id(tiles: TileSet, quantity: int) -> int:
+	for index in tiles.get_source_count():
+		var source_id := tiles.get_source_id(index)
+		var source := tiles.get_source(source_id) as TileSetAtlasSource
+		if source and source.texture and source.texture.resource_path.get_file() == CLAY_SHORE_TEXTURES[quantity]:
 			return source_id
 	return -1
 
@@ -160,7 +170,8 @@ func _create_clay_deposit(layer: TileMapLayer, cell: Vector2i, quantity_left: in
 	var deposit := HarvestableRock.new()
 	deposit.name = "ClayDeposit_%d_%d" % [cell.x, cell.y]
 	deposit.position = to_local(layer.to_global(layer.map_to_local(cell)))
-	deposit.art_height = 0.0
+	# The animated tile provides all of the art for this deposit.
+	deposit.rock_texture = null
 	deposit.hits_required = 2
 	deposit.stone_quantity = 1
 	deposit.interaction_range = 176.0
@@ -173,8 +184,7 @@ func _create_clay_deposit(layer: TileMapLayer, cell: Vector2i, quantity_left: in
 func _on_clay_deposit_mined(_item_id: StringName, _quantity: int, layer: TileMapLayer, cell: Vector2i, quantity_left: int, alternative: int) -> void:
 	if not is_instance_valid(layer) or not layer.tile_set:
 		return
-	var next_texture := "clay_shore_one_animated.png" if quantity_left > 0 else "clay_shore_empty_animated.png"
-	var next_source := _find_clay_source_id(layer, next_texture)
+	var next_source := clay_source_id(layer.tile_set, quantity_left)
 	if next_source < 0:
 		return
 	layer.set_cell(cell, next_source, Vector2i.ZERO, alternative)
@@ -329,6 +339,27 @@ func get_light_container() -> Node2D:
 		container.y_sort_enabled = true
 		ground.add_child(container)
 	return container
+
+func update_path_light_budget(world_point: Vector2) -> void:
+	var container := get_node_or_null("GroundArt/PlacedLights")
+	if not container:
+		return
+	var nearby: Array[LightPlacementMarker] = []
+	for child in container.get_children():
+		var marker := child as LightPlacementMarker
+		if not marker or not marker.budgeted_light:
+			continue
+		if marker.can_cast_light_at(world_point):
+			nearby.append(marker)
+		else:
+			marker.set_casting_light(false)
+	nearby.sort_custom(func(a: LightPlacementMarker, b: LightPlacementMarker) -> bool:
+		return a.light_priority_at(world_point) < b.light_priority_at(world_point)
+	)
+	# Keep headroom for the monsters, cores and other lights in the room.
+	for index in range(nearby.size()):
+		nearby[index].set_casting_light(index < 4)
+
 
 func has_light_pair_for_path(cell: Vector2i) -> bool:
 	return _lit_path_cells.has(cell)

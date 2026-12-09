@@ -51,7 +51,7 @@ func _process(delta: float) -> void:
 	_spawn_timer = maxf(spawn_interval, 1.0)
 	if not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("map_player") as Node2D
-	if not is_instance_valid(_player):
+	if not is_instance_valid(_player) or _player.get("transitioning") or _player.get("health_current") <= 0.0:
 		return
 	var area := _get_player_area()
 	if not area or not area.monster_spawning_enabled:

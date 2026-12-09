@@ -1,9 +1,13 @@
 extends CanvasLayer
 
+signal sequence_finished(sequence_name: String)
+
 const OPENING_PANELS: Array[Texture2D] = [
 	preload("res://comics/start_comic_panel_1.png"),
 	preload("res://comics/start_comic_panel_2.png"),
 	preload("res://comics/start_comic_panel_3.png"),
+	preload("res://comics/start_comic_panel_6.png"),
+	preload("res://comics/start_comic_panel_7.png"),
 ]
 const BOSS_PANELS: Array[Texture2D] = [
 	preload("res://comics/boss_comic_panel_1.png"),
@@ -14,18 +18,16 @@ const BOSS_PANELS: Array[Texture2D] = [
 ]
 
 const FADE_IN_TIME := 0.65
-const PANEL_HOLD_TIME := 2.0
 
 var _screen: Control
 var _panel_stack: Control
 var _current_panel: TextureRect
-var _skip_hint: Label
+var _advance_hint: Label
 var _counter: Label
 var _panels: Array[Texture2D] = []
 var _panel_layers: Array[TextureRect] = []
 var _sequence_name := ""
 var _panel_index := 0
-var _phase := 0
 var _phase_time := 0.0
 var _playing := false
 var _was_paused := false
@@ -73,22 +75,21 @@ func _build_overlay() -> void:
 	_counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.add_child(_counter)
 
-	_skip_hint = Label.new()
-	_skip_hint.name = "SkipHint"
-	_skip_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_skip_hint.offset_left = -300.0
-	_skip_hint.offset_top = -76.0
-	_skip_hint.offset_right = -32.0
-	_skip_hint.offset_bottom = -32.0
-	_skip_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_skip_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_skip_hint.text = "ENTER  Skip"
-	_skip_hint.add_theme_font_size_override("font_size", 22)
-	_skip_hint.add_theme_color_override("font_color", Color("fff1cb"))
-	_skip_hint.add_theme_color_override("font_outline_color", Color("15131a"))
-	_skip_hint.add_theme_constant_override("outline_size", 6)
-	_skip_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_screen.add_child(_skip_hint)
+	_advance_hint = Label.new()
+	_advance_hint.name = "AdvanceHint"
+	_advance_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_advance_hint.offset_left = -300.0
+	_advance_hint.offset_top = -76.0
+	_advance_hint.offset_right = -32.0
+	_advance_hint.offset_bottom = -32.0
+	_advance_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_advance_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_advance_hint.add_theme_font_size_override("font_size", 22)
+	_advance_hint.add_theme_color_override("font_color", Color("fff1cb"))
+	_advance_hint.add_theme_color_override("font_outline_color", Color("15131a"))
+	_advance_hint.add_theme_constant_override("outline_size", 6)
+	_advance_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.add_child(_advance_hint)
 
 
 func play_opening() -> void:
@@ -106,10 +107,10 @@ func _start_sequence(sequence_name: String, panels: Array[Texture2D]) -> void:
 	_sequence_name = sequence_name
 	_panels = panels
 	_panel_index = 0
-	_phase = 0
 	_phase_time = 0.0
 	_playing = true
 	_was_paused = get_tree().paused
+	get_tree().set_meta(&"story_input_pause", true)
 	get_tree().paused = true
 	visible = true
 	_show_panel()
@@ -129,7 +130,7 @@ func _show_panel() -> void:
 	_panel_stack.add_child(_current_panel)
 	_panel_layers.append(_current_panel)
 	_counter.text = "%02d / %02d" % [_panel_index + 1, _panels.size()]
-	_phase = 0
+	_advance_hint.text = "ENTER  Finish" if _panel_index + 1 == _panels.size() else "ENTER  Next Panel"
 	_phase_time = 0.0
 
 
@@ -148,42 +149,31 @@ func _input(event: InputEvent) -> void:
 	var key_event := event as InputEventKey
 	if key_event.pressed and not key_event.echo and key_event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 		get_viewport().set_input_as_handled()
-		_finish_sequence(true)
+		_panel_index += 1
+		if _panel_index >= _panels.size():
+			_finish_sequence()
+		else:
+			_show_panel()
 
 
 func _process(delta: float) -> void:
-	if not _playing:
+	if not _playing or _phase_time >= FADE_IN_TIME:
 		return
-	_phase_time += delta
-	match _phase:
-		0:
-			var progress := clampf(_phase_time / FADE_IN_TIME, 0.0, 1.0)
-			_current_panel.modulate.a = progress
-			_current_panel.scale = Vector2.ONE * lerpf(1.035, 1.0, _ease_out(progress))
-			if progress >= 1.0:
-				_phase = 1
-				_phase_time = 0.0
-		1:
-			if _phase_time >= PANEL_HOLD_TIME:
-				_panel_index += 1
-				if _panel_index >= _panels.size():
-					_finish_sequence(false)
-				else:
-					_show_panel()
+	_phase_time = minf(_phase_time + delta, FADE_IN_TIME)
+	var progress := _phase_time / FADE_IN_TIME
+	_current_panel.modulate.a = progress
+	_current_panel.scale = Vector2.ONE * lerpf(1.035, 1.0, _ease_out(progress))
 
 
 func _ease_out(value: float) -> float:
 	return 1.0 - pow(1.0 - value, 3.0)
 
 
-func _finish_sequence(skipped: bool) -> void:
-	if not _playing:
-		return
+func _finish_sequence() -> void:
 	_playing = false
 	visible = false
+	_clear_panel_layers()
+	get_tree().remove_meta(&"story_input_pause")
 	get_tree().paused = _was_paused
-	if skipped:
-		print("%s comic skipped" % _sequence_name)
-	else:
-		print("%s comic finished" % _sequence_name)
+	sequence_finished.emit(_sequence_name)
 	_sequence_name = ""

@@ -220,6 +220,11 @@ func _play_base_intro() -> void:
 
 
 func _on_beacon_interacted() -> void:
+	_player.show_game_tip_once(
+		"main_base_first_visit",
+		"A Purpose for the Old Structure",
+		"The base of an unfinished structure stands alone in the middle of the woods. It hasn’t been touched in a long time.\nMaybe you could make something out of this. Give it a purpose again.\nTogether, you and this building will banish the monsters from this land.\n… But you will have to finish building it first.\n\nTIP\nCollect resources and deposit them in the box to the right of the building. You’ll need Wood, Stone, Clay and sometimes Resin.\n\nWood — Press E at trees\nStone — Press E at rocks\nClay — Press E at beaches\nResin — Press E at Resin Trees"
+	)
 	_has_wood = _inventory.has_item(&"wood")
 	_has_stone = _inventory.has_item(&"stone")
 	_inventory.item_added.connect(_on_supply_collected)

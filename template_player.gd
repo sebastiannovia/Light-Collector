@@ -4,6 +4,8 @@ signal area_changed(area: MapArea)
 signal light_count_changed(count: int)
 signal health_changed(current: float, maximum: float)
 signal sleep_changed(current: float, maximum: float)
+signal died
+signal respawned
 
 enum FishingPhase { NONE, CASTING, WAITING, REELING }
 
@@ -13,6 +15,7 @@ const SLEEP_INTERVAL := 30.0
 const SLEEP_LOSS := 10.0
 
 const MINIMAP_SCRIPT = preload("res://minimap_control.gd")
+const DEBUG_MENU_SCRIPT := preload("res://gameplay/player_debug_menu.gd")
 const PLAYER_HUD_SCRIPT = preload("res://gameplay/player_hud.gd")
 const DEFAULT_PLAYER_HUD_STYLE = preload("res://gameplay/player_hud_default.tres")
 const LIGHT_MARKER_SCRIPT = preload("res://light_placement_marker.gd")
@@ -281,7 +284,7 @@ var respawn_area_override: MapArea
 var _camera_area: MapArea
 var transitioning := false
 var movement_bounds := Rect2()
-var minimap_view: Control
+var minimap_view: HandDrawnMinimap
 var light_count := 0
 var player_level := 1
 var _sleep_elapsed := 0.0
@@ -328,9 +331,15 @@ var _eye_glow_level := 0.0
 var _eye_glow_time := 0.0
 var _day_night_cycle: DayNightCycle
 var _respawn_pending := false
+var _path_light_refresh_left := 0.0
 var _fishing_phase := FishingPhase.NONE
 var _fishing_elapsed := 0.0
 var _fishing_tablet_caught := false
+var _debug_menu: PanelContainer
+var _debug_invincible := false
+var _debug_sleep_frozen := false
+const GAME_TIP_WINDOW := preload("res://gameplay/game_tip_window.gd")
+var _game_tip_window: GAME_TIP_WINDOW
 
 func _ready() -> void:
 	var pause_layer := CanvasLayer.new()
@@ -352,6 +361,9 @@ func _ready() -> void:
 	_set_player_sprite_texture(player_sprite.texture)
 	_update_eye_glow(0.0)
 	add_to_group("map_player")
+	_build_game_tip_window()
+	if OS.is_debug_build():
+		_build_debug_menu()
 	light_count = starting_light_count
 	health_current = clampf(health_current, 0.0, health_max)
 	sleep_current = clampf(sleep_current, 0.0, sleep_max)
@@ -367,6 +379,12 @@ func _ready() -> void:
 	_bind_base_progress.call_deferred()
 
 func _process(delta: float) -> void:
+	if not transitioning and not _respawn_pending and _game_tip_window.open_next():
+		return
+	_path_light_refresh_left -= delta
+	if current_area and _path_light_refresh_left <= 0.0:
+		_path_light_refresh_left = 0.20
+		current_area.update_path_light_budget(global_position)
 	if _respawn_pending:
 		return
 	_update_eye_glow(delta)
@@ -464,6 +482,11 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _input(event: InputEvent) -> void:
+	if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F10:
+		if _debug_menu:
+			_debug_menu.visible = not _debug_menu.visible
+		get_viewport().set_input_as_handled()
+		return
 	if not event.is_pressed() or event.is_echo():
 		return
 	var key := event as InputEventKey
@@ -663,7 +686,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.keycode == KEY_SHIFT:
 		_start_dash()
 	elif event.keycode == KEY_M and minimap_view:
-		minimap_view.visible = not minimap_view.visible
+		open_full_map()
+		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_I:
 		var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
 		if inventory:
@@ -812,6 +836,49 @@ func set_light_count(count: int) -> void:
 	if player_hud:
 		player_hud.call("set_lights", light_count)
 
+func _build_debug_menu() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "DebugMenuLayer"
+	layer.layer = 22
+	add_child(layer)
+	var menu := DEBUG_MENU_SCRIPT.new()
+	_debug_menu = menu
+	layer.add_child(menu)
+	menu.configure(self)
+
+
+func set_debug_invincible(enabled: bool) -> void:
+	_debug_invincible = enabled
+
+
+func set_debug_sleep_frozen(enabled: bool) -> void:
+	_debug_sleep_frozen = enabled
+	_sleep_elapsed = 0.0
+
+
+func debug_reveal_map() -> void:
+	if is_instance_valid(minimap_view):
+		var count := minimap_view.reveal_all_rooms()
+		_notify_message("Map revealed: %d areas." % count, Color("b9fbc0"))
+
+
+func debug_release_first_day() -> void:
+	if is_instance_valid(_day_night_cycle):
+		_day_night_cycle.release_first_day()
+		_notify_message("Day / night cycle released.", Color("b9fbc0"))
+
+
+func open_full_map() -> void:
+	if not is_instance_valid(minimap_view) or transitioning:
+		return
+	if is_instance_valid(_debug_menu):
+		_debug_menu.hide()
+	var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
+	if inventory and inventory.is_ui_visible():
+		inventory.toggle_ui(minimap_view)
+	minimap_view.open_full_map()
+
+
 func _bind_base_progress() -> void:
 	for node in get_tree().get_nodes_in_group("construction_sites"):
 		var site := node as ConstructionSite
@@ -835,13 +902,16 @@ func _on_base_progress_changed(stage_index: int) -> void:
 
 
 func set_health(value: float) -> void:
+	var was_above_half := health_current > health_max * 0.5
 	health_current = clampf(value, 0.0, health_max)
 	health_changed.emit(health_current, health_max)
 	if player_hud:
 		player_hud.call("set_health", health_current, health_max)
+	if was_above_half and health_current <= health_max * 0.5:
+		show_game_tip_once("health_half", "You Are Hurt", "Use healing herbs to stay alive.\n\nTIP\nEat flowers to fill up your health. If it runs out, you’ll pass out and lose resources.")
 
 func take_damage(amount: float, attacker_position: Vector2 = Vector2.INF) -> void:
-	if transitioning or _respawn_pending or amount <= 0.0 or health_current <= 0.0 or _damage_invulnerability_left > 0.0:
+	if _debug_invincible or transitioning or _respawn_pending or amount <= 0.0 or health_current <= 0.0 or _damage_invulnerability_left > 0.0:
 		return
 	if _dash_time_left > 0.0:
 		return
@@ -859,6 +929,7 @@ func take_damage(amount: float, attacker_position: Vector2 = Vector2.INF) -> voi
 	_play_hurt_flash()
 	if health_current <= 0.0 and not _respawn_pending:
 		_respawn_pending = true
+		died.emit()
 		_respawn_at_main_base.call_deferred(attacker_position != Vector2.INF)
 
 func is_dashing() -> bool:
@@ -977,6 +1048,8 @@ func _respawn_at_main_base(hit_by_attacker: bool, preview: bool = false) -> void
 	pause_menu.set_process_input(true)
 	transitioning = false
 	_respawn_pending = false
+	if not preview:
+		respawned.emit()
 
 func craft_resin_light() -> bool:
 	if transitioning or _respawn_pending or health_current <= 0.0:
@@ -998,6 +1071,7 @@ func craft_resin_light() -> bool:
 		return false
 	set_light_count(light_count - 1)
 	_notify_message("Resin Light crafted. Press G on a path.", Color("ffd092"))
+	show_game_tip_once("resin_light_crafted", "A Stronger Light", "This light crystal has been coated in hardened resin. It’s more sturdy than an average light crystal.\n\nTIP\nCombine Lights with Resin to strengthen them. Resin Lights will never go out.")
 	return true
 
 
@@ -1025,6 +1099,8 @@ func consume_inventory_item(item_id: StringName) -> bool:
 
 
 func _update_sleep_clock(delta: float) -> void:
+	if _debug_sleep_frozen:
+		return
 	_sleep_elapsed += delta
 	if _sleep_elapsed < SLEEP_INTERVAL:
 		return
@@ -1034,10 +1110,29 @@ func _update_sleep_clock(delta: float) -> void:
 
 
 func set_sleep(value: float) -> void:
+	if _debug_sleep_frozen and value < sleep_current:
+		return
+	var was_above_half := sleep_current > sleep_max * 0.5
 	sleep_current = clampf(value, 0.0, sleep_max)
 	sleep_changed.emit(sleep_current, sleep_max)
 	if player_hud:
 		player_hud.call("set_sleep", sleep_current, sleep_max)
+	if was_above_half and sleep_current <= sleep_max * 0.5:
+		show_game_tip_once("sleep_half", "You Are Getting Tired", "Maybe a substance could keep you awake.\n\nTIP\nEat Mushrooms to fill up your sleep. If it runs out, you’ll become weak and slow.")
+
+func _build_game_tip_window() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "ProvisionalTipsLayer"
+	layer.layer = 23
+	add_child(layer)
+	_game_tip_window = GAME_TIP_WINDOW.new()
+	layer.add_child(_game_tip_window)
+
+func show_game_tip_once(tip_id: String, title: String, body: String) -> void:
+	_game_tip_window.enqueue(tip_id, title, body)
+
+func get_game_tip_history() -> Array[Dictionary]:
+	return _game_tip_window.get_history()
 
 func _try_place_path_lights(use_resin := false) -> void:
 	if not current_area or transitioning or _respawn_pending:
@@ -1102,11 +1197,17 @@ func _try_place_path_lights(use_resin := false) -> void:
 		marker.position = path_center + offset * tile_size * 0.30
 		marker.use_resin = use_resin
 		marker.play_placement_fx = true
+		marker.budgeted_light = true
 		marker.z_as_relative = false
 		marker.z_index = clampi(roundi(current_area.to_local(container.to_global(marker.position)).y / 8.0), 1, 256)
 		container.add_child(marker, true)
 		markers.append(marker)
 	current_area.mark_path_lit(path_cell, markers, use_resin)
+	current_area.update_path_light_budget(global_position)
+	if use_resin:
+		show_game_tip_once("resin_path_light", "A Stronger Light", "This light crystal has been coated in hardened resin. It’s more sturdy than an average light crystal.\n\nTIP\nCombine Lights with Resin to strengthen them. Resin Lights will never go out.")
+	else:
+		show_game_tip_once("normal_path_light", "Light Keeps Monsters Away", "A light crystal has been stuck into the ground here. Its light will keep away monsters.\n\nTIP\nCollect light crystals by slaying monsters. You can light up paths by pressing F if you have enough light crystals.")
 	var message := "Path lit permanently." if use_resin else "Path lit. Normal lights burn out over time."
 	_notify_message(message, Color("b9fbc0"))
 
@@ -1152,6 +1253,8 @@ func get_path_exits(area: MapArea) -> Array[Dictionary]:
 
 func _neighbor_for_exit(area: MapArea, direction: String, crossing_point: Vector2) -> MapArea:
 	if tutorial_exit_locked:
+		if area.name == "Start" and direction != "east":
+			show_game_tip_once("stay_on_east_path", "Something Compels You East", "Something compels you to keep going east. You can explore more later.")
 		return null
 	var neighbor := _connected_exit_area(area, direction, crossing_point)
 	if neighbor and not _ground_blocks_motion(global_position, crossing_point):
@@ -1226,9 +1329,8 @@ func _create_minimap() -> void:
 	canvas.name = "HandDrawnMinimapLayer"
 	canvas.layer = 5
 	get_parent().add_child(canvas)
-	minimap_view = Control.new()
+	minimap_view = MINIMAP_SCRIPT.new()
 	minimap_view.name = "HandDrawnMinimap"
-	minimap_view.set_script(MINIMAP_SCRIPT)
 	canvas.add_child(minimap_view)
 	minimap_view.call("configure", self, {
 		"corner": minimap_corner,
@@ -1265,9 +1367,12 @@ func _create_player_hud() -> void:
 		inventory.item_added.connect(_on_inventory_item_added)
 	if inventory and not inventory.item_add_failed.is_connected(_on_inventory_item_add_failed):
 		inventory.item_add_failed.connect(_on_inventory_item_add_failed)
+	if inventory:
+		inventory.inventory_changed.connect(_refresh_hud_resin_lights.bind(inventory))
+		_refresh_hud_resin_lights(inventory)
 	var controls_hint := Label.new()
 	controls_hint.name = "ControlsHint"
-	controls_hint.text = "WASD / Arrows: Move   •   Space: Attack   •   Shift: Dash   •   E: Interact   •   R: Fish / Reel   •   F: Normal Lights   •   G: Resin Lights   •   I: Inventory   •   M: Map"
+	controls_hint.text = "WASD / Arrows: Move   •   Space: Attack   •   Shift: Dash   •   E: Interact   •   R: Fish / Reel   •   F: Normal Lights   •   G: Resin Lights   •   I: Inventory   •   M: Full Map"
 	controls_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	controls_hint.offset_left = 20.0
 	controls_hint.offset_top = -46.0
@@ -1281,6 +1386,10 @@ func _create_player_hud() -> void:
 	controls_hint.add_theme_constant_override("outline_size", 4)
 	controls_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	canvas.add_child(controls_hint)
+
+func _refresh_hud_resin_lights(inventory: PlayerInventory) -> void:
+	if is_instance_valid(player_hud):
+		player_hud.call("set_resin_lights", inventory.get_item_quantity(&"resin_light"))
 
 func _on_inventory_item_added(item_id: StringName, quantity: int) -> void:
 	if not player_hud:

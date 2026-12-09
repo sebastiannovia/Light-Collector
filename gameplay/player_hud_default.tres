@@ -1,6 +1,14 @@
-[gd_resource type="Resource" script_class="PlayerHUDStyle" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="PlayerHUDStyle" format=3 uid="uid://nergr1y64gcx"]
 
-[ext_resource type="Script" path="res://gameplay/player_hud_style.gd" id="1_style"]
+[ext_resource type="Script" uid="uid://oswinjefdd8u" path="res://gameplay/player_hud_style.gd" id="1_style"]
+[ext_resource type="Texture2D" uid="uid://c8yfwwl5xvykw" path="res://UI/character_ui_empty.png" id="2_empty"]
+[ext_resource type="Texture2D" uid="uid://cc42cd4shh4t2" path="res://UI/character_ui_filled.png" id="3_filled"]
 
 [resource]
 script = ExtResource("1_style")
+status_empty_texture = ExtResource("2_empty")
+status_filled_texture = ExtResource("3_filled")
+clock_art_center = Vector2(409, 447)
+status_position = Vector2(14, 0)
+status_font_size = 18
+status_value_font_size = 24

@@ -7,9 +7,10 @@ var health_max := 100.0
 var sleep := 100.0
 var sleep_max := 100.0
 var lights := 0
+var resin_lights := 0
 var player_level := 1
-var _clock_text := ""
-var _clock_night := false
+var _clock_angle := -PI
+var _has_clock_time := false
 var _notifications: Array[Dictionary] = []
 
 func _ready() -> void:
@@ -40,6 +41,10 @@ func set_level(value: int) -> void:
 
 func set_lights(value: int) -> void:
 	lights = maxi(0, value)
+	queue_redraw()
+
+func set_resin_lights(value: int) -> void:
+	resin_lights = maxi(0, value)
 	queue_redraw()
 
 func notify_item(item_name: String, quantity: int, icon: Texture2D = null, fallback_color: Color = Color("d69a55")) -> void:
@@ -80,34 +85,93 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if not style:
 		return
-	_draw_status_hud()
-	_draw_world_clock()
+	if style.status_empty_texture and style.status_filled_texture:
+		_draw_illustrated_status()
+	else:
+		_draw_status_hud()
+		_draw_world_clock()
 	_draw_notifications()
 
 
-func set_world_time(hour: float, is_night: bool, day_number: int, permanent_night: bool) -> void:
+func set_world_time(hour: float, is_night: bool, _day_number: int, permanent_night: bool) -> void:
+	_has_clock_time = true
+	var dawn := DayNightCycle.NIGHT_END
+	var dusk := DayNightCycle.NIGHT_START
 	if permanent_night:
-		_clock_text = "Permanent night"
+		_clock_angle = PI * 0.5
+	elif is_night:
+		var night_hour := dusk + fposmod(hour - dusk, DayNightCycle.HOURS_PER_CYCLE)
+		_clock_angle = PI * clampf(inverse_lerp(dusk, dawn + DayNightCycle.HOURS_PER_CYCLE, night_hour), 0.0, 1.0)
 	else:
-		var minute_of_day := floori(hour * 60.0)
-		var phase := "Night" if is_night else "Day"
-		_clock_text = "%s %d  %02d:%02d" % [phase, day_number, floori(hour), minute_of_day % 60]
-	_clock_night = is_night
+		_clock_angle = lerpf(-PI, 0.0, clampf(inverse_lerp(dawn, dusk, hour), 0.0, 1.0))
 	queue_redraw()
 
 
-func _draw_world_clock() -> void:
-	if _clock_text.is_empty():
+func _draw_illustrated_status() -> void:
+	var art_rect := Rect2(Vector2.ZERO, style.status_empty_texture.get_size())
+	draw_texture_rect(style.status_empty_texture, _place_art_region(art_rect), false)
+	_draw_art_fill(style.health_art_region, health, health_max)
+	_draw_art_fill(style.sleep_art_region, sleep, sleep_max)
+	if lights > 0:
+		_draw_art_fill(style.lights_art_region, 1.0, 1.0)
+	if resin_lights > 0:
+		_draw_art_fill(style.resin_lights_art_region, 1.0, 1.0)
+	_draw_art_text(style.lights_count_region, str(lights), style.status_value_font_size, style.status_value_color)
+	_draw_art_text(style.resin_lights_count_region, str(resin_lights), style.status_value_font_size, style.status_value_color)
+	var caption_size := Vector2(250.0, 34.0)
+	var level_region := Rect2(style.level_art_center - caption_size * 0.5, caption_size)
+	if _has_clock_time:
+		var clock_pivot := _place_art_region(Rect2(style.clock_art_center, Vector2.ZERO)).position
+		_draw_clock_hand(clock_pivot, style.clock_hand_length * style.status_art_scale)
+	_draw_art_text(level_region, "Lv. %d" % player_level, style.status_font_size, style.status_text_color)
+
+
+func _place_art_region(region: Rect2) -> Rect2:
+	return Rect2(style.status_position + region.position * style.status_art_scale, region.size * style.status_art_scale)
+
+
+func _draw_art_fill(region: Rect2, value: float, maximum: float) -> void:
+	if value <= 0.0 or maximum <= 0.0:
 		return
-	var origin := style.status_position + Vector2(0.0, style.status_panel_size.y + 6.0)
+	region.size.x *= clampf(value / maximum, 0.0, 1.0)
+	draw_texture_rect_region(style.status_filled_texture, _place_art_region(region), region)
+
+
+func _draw_art_text(region: Rect2, caption: String, font_size: int, color: Color) -> void:
+	if caption.is_empty():
+		return
 	var font: Font = style.status_font if style.status_font else ThemeDB.fallback_font
-	var font_size := style.status_font_size
-	var caption := _clock_text
-	var text_width := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var panel_size := Vector2(text_width + style.status_padding * 2.0, font.get_height(font_size) + 12.0)
-	var border := Color("687aab") if _clock_night else style.status_border_color
-	draw_style_box(_make_panel_style(style.status_panel_color, border, style.status_border_width, style.status_corner_radius), Rect2(origin, panel_size))
-	draw_string(font, origin + Vector2(style.status_padding, 6.0 + font.get_ascent(font_size)), caption, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, style.status_text_color)
+	var rect := _place_art_region(region)
+	var scaled_font_size := maxi(1, roundi(font_size * style.status_art_scale / 0.6))
+	var text_width := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1.0, scaled_font_size).x
+	if text_width > rect.size.x:
+		scaled_font_size = maxi(1, floori(scaled_font_size * rect.size.x / text_width))
+	var center_baseline := (font.get_ascent(scaled_font_size) - font.get_descent(scaled_font_size)) * 0.5
+	var baseline := rect.position + Vector2(0, rect.size.y * 0.5 + center_baseline)
+	draw_string_outline(font, baseline, caption, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, scaled_font_size, 5, Color("1b1323"))
+	draw_string(font, baseline, caption, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, scaled_font_size, color)
+
+
+func _draw_world_clock() -> void:
+	if not _has_clock_time:
+		return
+	var center := style.status_position + Vector2(24.0, style.status_panel_size.y + 30.0)
+	draw_circle(center, 22.0, style.status_border_color, true, -1.0, true)
+	draw_circle(center, 20.0, style.status_panel_color, true, -1.0, true)
+	draw_circle(center + Vector2(0, -14), 2.5, Color("ffd166"), true, -1.0, true)
+	draw_circle(center + Vector2(0, 14), 2.5, Color("ced3ff"), true, -1.0, true)
+	_draw_clock_hand(center, 15.0)
+
+
+func _draw_clock_hand(center: Vector2, length: float) -> void:
+	var tip := center + Vector2.from_angle(_clock_angle) * length
+	var width := maxf(1.5, length * 0.11)
+	var outline := Color("24182e")
+	var fill := Color("fff1cc")
+	draw_line(center, tip, outline, width + 2.0, true)
+	draw_line(center, tip, fill, width, true)
+	draw_circle(center, width + 1.0, outline, true, -1.0, true)
+	draw_circle(center, width - 0.5, fill, true, -1.0, true)
 
 
 func _draw_status_hud() -> void:

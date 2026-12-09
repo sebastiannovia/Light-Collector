@@ -3,6 +3,7 @@ extends Node2D
 class_name HarvestableRock
 
 const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
+const DEFAULT_ROCK_TEXTURE := preload("res://Assets/Rocks/rock_01.png")
 
 signal hit(hit_count: int, hits_required: int)
 signal mined(item_id: StringName, quantity: int)
@@ -12,7 +13,8 @@ signal mined(item_id: StringName, quantity: int)
 @export_range(32.0, 256.0, 1.0) var interaction_range := 176.0
 @export var prompt_text := "[E] Mine Rock"
 @export var yield_item_id: StringName = &"stone"
-@export var rock_texture: Texture2D:
+@export_group("Rock Appearance")
+@export var rock_texture: Texture2D = DEFAULT_ROCK_TEXTURE:
 	set(value):
 		rock_texture = value
 		if is_node_ready():
@@ -101,7 +103,8 @@ func interact(player: Node) -> bool:
 	var inventory := _player_inventory(player)
 	if hit_count < hits_required:
 		if inventory:
-			inventory.set_feedback("Rock hit %d / %d" % [hit_count, hits_required])
+			var action := "Clay dug" if yield_item_id == &"clay" else "Rock hit"
+			inventory.set_feedback("%s %d / %d" % [action, hit_count, hits_required])
 		queue_redraw()
 		return true
 
@@ -140,8 +143,4 @@ func _draw() -> void:
 	if not prompt_visible or (not Engine.is_editor_hint() and not is_player_nearby()):
 		return
 	var prompt_y := -art_height * 0.5 - 12.0 if art_height > 0.0 else -49.0
-	var bar_y := art_height * 0.5 + 8.0 if art_height > 0.0 else 43.0
 	draw_string(ThemeDB.fallback_font, Vector2(-110, prompt_y), "%s  %d/%d" % [prompt_text, hit_count, hits_required], HORIZONTAL_ALIGNMENT_CENTER, 220, 16, Color("ffd166"))
-	for index in hits_required:
-		var bar_color := Color("d69a55") if index < hit_count else Color("263746")
-		draw_rect(Rect2(-hits_required * 9.0 + index * 18.0, bar_y, 14, 5), bar_color)
