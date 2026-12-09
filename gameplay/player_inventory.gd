@@ -18,6 +18,7 @@ var _stacks: Array[Dictionary] = []
 var _database: ItemDatabase
 var _ui: Control
 var _message := ""
+var _pending_rewards: Array[StringName] = []
 
 func _ready() -> void:
 	rows = maxi(1, rows)
@@ -31,6 +32,70 @@ func _ready() -> void:
 		if not matches.is_empty():
 			_database = matches[0] as ItemDatabase
 	add_to_group("player_inventory")
+	inventory_changed.connect(_schedule_pending_rewards)
+
+
+func award_quest_item(item_id: StringName) -> void:
+	if has_item(item_id) or _pending_rewards.has(item_id) or not _definition(item_id):
+		return
+	if can_add_item(item_id, 1):
+		add_item(item_id, 1)
+		return
+	_pending_rewards.append(item_id)
+	if get_parent().has_method("_notify_message"):
+		get_parent().call("_notify_message", "Reward saved. Make room in your inventory.")
+
+
+func _schedule_pending_rewards() -> void:
+	if not _pending_rewards.is_empty():
+		_claim_pending_rewards.call_deferred()
+
+
+func _claim_pending_rewards() -> void:
+	for id in _pending_rewards.duplicate():
+		if has_item(id) or can_add_item(id, 1):
+			_pending_rewards.erase(id)
+			if not has_item(id):
+				add_item(id, 1)
+
+
+func lose_third_on_faint(light_count: int) -> Dictionary:
+	var quantities: Dictionary[StringName, int] = {}
+	for stack in _stacks:
+		if stack.quantity <= 0:
+			continue
+		var id: StringName = stack.item_id
+		var definition := _definition(id)
+		if definition and not definition.keep_on_faint:
+			quantities[id] = quantities.get(id, 0) + int(stack.quantity)
+	if light_count > 0:
+		quantities[&"light"] = light_count
+
+	var losses: Dictionary[StringName, int] = {}
+	var remainders: Array[StringName] = []
+	var total := 0
+	var assigned := 0
+	for id in quantities:
+		var count := quantities[id]
+		@warning_ignore("integer_division")
+		var third := count / 3
+		total += count
+		assigned += third
+		losses[id] = third
+		if count % 3 != 0:
+			remainders.append(id)
+	remainders.sort_custom(func(a: StringName, b: StringName) -> bool:
+		return quantities[a] % 3 > quantities[b] % 3)
+	@warning_ignore("integer_division")
+	var extra := total / 3 - assigned
+	for index in range(extra):
+		losses[remainders[index]] += 1
+
+	var items_lost := 0
+	for id in losses:
+		if id != &"light" and losses[id] > 0 and remove_item(id, losses[id]):
+			items_lost += losses[id]
+	return {"items": items_lost, "lights": losses.get(&"light", 0)}
 
 func configure_database(database: ItemDatabase) -> void:
 	_database = database

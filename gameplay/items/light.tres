@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://gameplay/item_definition.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://Assets/Lights/monster_drop.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = &"light"
+display_name = "Light"
+description = "A small light source condensed into a crystal by a monster's body. Its glow won't last forever."
+icon = ExtResource("2_icon")

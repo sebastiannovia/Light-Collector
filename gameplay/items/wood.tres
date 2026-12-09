@@ -1,12 +1,14 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://dfx0sj0kdl6na"]
 
 [ext_resource type="Script" uid="uid://i584axpxrco5" path="res://gameplay/item_definition.gd" id="1_bk6in"]
+[ext_resource type="Texture2D" uid="uid://d238cxjashtpe" path="res://Assets/ItemIcons/wood.png" id="1_li2n1"]
 
 [resource]
 script = ExtResource("1_bk6in")
 item_id = &"wood"
 display_name = "Wood"
-description = "Sturdy timber used to build and repair structures."
+description = "A sturdy log. It would make a fine building material."
 max_stack_size = 50
 max_carry_quantity = 100
+icon = ExtResource("1_li2n1")
 world_color = Color(0.7176471, 0.48235294, 0.27058825, 1)

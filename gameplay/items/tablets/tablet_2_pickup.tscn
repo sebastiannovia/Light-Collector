@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://bd61dj78s23xw"]
+
+[ext_resource type="PackedScene" uid="uid://c7taihxsb0gs0" path="res://gameplay/item_drop.tscn" id="1_base"]
+[ext_resource type="Texture2D" uid="uid://cx5f0004gww4x" path="res://Assets/ItemIcons/Tablet/tablet_3.png" id="2_2dmno"]
+
+[node name="Tablet2Pickup" unique_id=1692218469 instance=ExtResource("1_base")]
+item_id = &"tablet_2"
+display_quantity = false
+preview_icon = ExtResource("2_2dmno")

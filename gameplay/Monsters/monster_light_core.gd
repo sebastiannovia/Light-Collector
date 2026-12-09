@@ -44,6 +44,10 @@ func _process(delta: float) -> void:
 		return
 	if global_position.distance_squared_to(player.global_position) > collection_radius * collection_radius:
 		return
+	if boss_core:
+		var inventory := player.get_node_or_null("PlayerInventory") as PlayerInventory
+		if inventory:
+			inventory.award_quest_item(&"friends_light")
 	player.call("add_light", light_amount)
 	var parent := get_parent() as Node2D
 	if parent:

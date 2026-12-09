@@ -1,12 +1,14 @@
-[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+[gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://beq53jbbca8xq"]
 
-[ext_resource type="Script" path="res://gameplay/item_definition.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://okrd78xkf7nw" path="res://Assets/ItemIcons/clay.svg" id="1_1lhct"]
+[ext_resource type="Script" uid="uid://i584axpxrco5" path="res://gameplay/item_definition.gd" id="1_item"]
 
 [resource]
 script = ExtResource("1_item")
 item_id = &"clay"
 display_name = "Clay"
-description = "Dug from deposits along the river and lake. Used to build the beacon."
+description = "Wet and soft. Perfect for holding things together when it dries and becomes rock solid."
 max_stack_size = 30
 max_carry_quantity = 120
+icon = ExtResource("1_1lhct")
 world_color = Color(0.67, 0.39, 0.27, 1)

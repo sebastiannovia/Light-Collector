@@ -1,12 +1,18 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://dms4thwt06vc3"]
 
+[ext_resource type="PackedScene" uid="uid://b46v5yaxw63fu" path="res://gameplay/items/tablets/tablet_5_pickup.tscn" id="1_okdja"]
 [ext_resource type="Script" uid="uid://i584axpxrco5" path="res://gameplay/item_definition.gd" id="1_sni67"]
+[ext_resource type="Texture2D" uid="uid://bkqvpwgmfr5u7" path="res://Assets/ItemIcons/Tablet/tablet_5.png" id="2_ee7qv"]
 
 [resource]
 script = ExtResource("1_sni67")
 item_id = &"tablet_5"
-display_name = "Tablet 5"
-description = "Tablet 5 description"
+display_name = "Eye Tablet"
+description = "A stone tablet with an eye on it. The picture almost seems to bulge out of the rock."
 max_stack_size = 1
 max_carry_quantity = 1
+icon = ExtResource("2_ee7qv")
+ground_icon_size = 64.0
 world_color = Color(0.82, 0.66, 0.38, 1)
+drop_scene = ExtResource("1_okdja")
+keep_on_faint = true

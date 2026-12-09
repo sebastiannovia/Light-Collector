@@ -29,6 +29,10 @@ func _ready() -> void:
 
 
 func _on_comic_finished(sequence_name: String) -> void:
+	if sequence_name == "boss":
+		var inventory := $Player/PlayerInventory as PlayerInventory
+		inventory.award_quest_item(&"your_friend")
+		return
 	if sequence_name == "opening":
 		$Player.show_game_tip_once(
 			"opening_world",

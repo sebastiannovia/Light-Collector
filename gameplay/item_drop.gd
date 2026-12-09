@@ -1,3 +1,4 @@
+@tool
 extends Node2D
 class_name WorldItemDrop
 
@@ -9,12 +10,19 @@ signal collected(item_id: StringName, quantity: int)
 @export var display_quantity := true
 ## Index in the item's Ground Icons array. Use -1 to choose from the node's path.
 @export var ground_icon_variant := -1
+## Lets a standalone pickup display its art in the editor without an ItemDatabase.
+@export var preview_icon: Texture2D:
+	set(value):
+		preview_icon = value
+		queue_redraw()
 
 var _database: ItemDatabase
 var _feedback := ""
 var _flower_time := 0.0
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		return
 	if item_id == &"flower":
 		var marker_material := CanvasItemMaterial.new()
 		marker_material.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
@@ -27,7 +35,7 @@ func _ready() -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree():
+	if Engine.is_editor_hint() or not is_visible_in_tree():
 		return
 	if item_id == &"flower":
 		_flower_time += delta
@@ -65,6 +73,8 @@ func _process(delta: float) -> void:
 			return
 
 func _draw() -> void:
+	if Engine.is_editor_hint() and not preview_icon:
+		return
 	var definition := _database.get_definition(item_id) if _database else null
 	var color := definition.world_color if definition else Color("d69a55")
 	draw_circle(Vector2(0, 8), 17, Color(0, 0, 0, 0.25))
@@ -77,9 +87,12 @@ func _draw() -> void:
 			star + Vector2.DOWN * 8, star + Vector2.LEFT * 5,
 		]), Color("fff4d3"))
 	var ground_icon := _get_ground_icon(definition)
+	if not ground_icon:
+		ground_icon = preview_icon
 	if ground_icon:
 		var icon_size := ground_icon.get_size()
-		var display_size := icon_size * (definition.ground_icon_size / maxf(icon_size.x, icon_size.y))
+		var ground_size := definition.ground_icon_size if definition else 64.0
+		var display_size := icon_size * (ground_size / maxf(icon_size.x, icon_size.y))
 		draw_texture_rect(ground_icon, Rect2(-display_size * 0.5, display_size), false)
 	else:
 		draw_circle(Vector2.ZERO, 14, color)

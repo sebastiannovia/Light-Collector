@@ -1,6 +1,8 @@
 extends Control
 class_name InventoryUI
 
+const TEXT_PAGES := preload("res://UI/text_pages.gd")
+const LIGHT := preload("res://gameplay/items/light.tres")
 const WINDOW_SIZE := Vector2(520, 390)
 const SLOT_SIZE := Vector2(64, 64)
 const SLOT_GAP := 8.0
@@ -18,6 +20,7 @@ var _slide_tween: Tween
 var _dragging_slot := -1
 var _hovered_slot := -1
 var _mouse_position := Vector2.ZERO
+var _light_count_label: Label
 
 func configure(source: PlayerInventory, minimap: Control) -> void:
 	inventory = source
@@ -31,11 +34,28 @@ func configure(source: PlayerInventory, minimap: Control) -> void:
 	mouse_exited.connect(_clear_hover)
 	if not inventory.inventory_changed.is_connected(queue_redraw):
 		inventory.inventory_changed.connect(queue_redraw)
+	var actor := inventory.get_parent()
+	if actor.has_signal("light_count_changed"):
+		_light_count_label = Label.new()
+		_light_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_light_count_label.mouse_filter = Control.MOUSE_FILTER_PASS
+		_light_count_label.tooltip_text = LIGHT.description
+		_light_count_label.add_theme_color_override(&"font_color", Color("ffd166"))
+		add_child(_light_count_label)
+		_light_count_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		_light_count_label.offset_left = -212.0
+		_light_count_label.offset_right = -50.0
+		_light_count_label.offset_top = 12.0
+		_set_light_count(int(actor.get("light_count")))
+		actor.connect("light_count_changed", _set_light_count)
 	_place_panel()
 	queue_redraw()
 
 func toggle_panel() -> void:
 	_set_open(not _is_open)
+
+func _set_light_count(count: int) -> void:
+	_light_count_label.text = "%s  %d" % [LIGHT.display_name, count]
 
 func _set_open(open: bool) -> void:
 	_is_open = open
@@ -101,7 +121,7 @@ func _draw() -> void:
 			if filled:
 				var definition := inventory.get_item_definition(slots[index].item_id)
 				if definition and definition.icon:
-					draw_texture_rect(definition.icon, Rect2(origin + Vector2(12, 8), Vector2(40, 40)), false)
+					_draw_slot_icon(definition.icon, origin)
 				elif definition:
 					draw_circle(origin + SLOT_SIZE * 0.5, 13.0, definition.world_color)
 				draw_string(ThemeDB.fallback_font, origin + Vector2(4, 58), str(slots[index].quantity), HORIZONTAL_ALIGNMENT_RIGHT, 56, 14, TEXT_COLOR)
@@ -170,7 +190,7 @@ func _draw_item_tooltip(slots: Array[Dictionary]) -> void:
 	var definition := inventory.get_item_definition(item_id)
 	var item_name := definition.display_name if definition and not definition.display_name.is_empty() else String(item_id)
 	var description: String = definition.description if definition and not definition.description.is_empty() else "No description available."
-	var lines := _wrap_description(description, 30)
+	var lines := TEXT_PAGES.wrap_lines(description, ThemeDB.fallback_font, 12, 206.0)
 	var tooltip_size := Vector2(224, 43 + lines.size() * 15)
 	var origin := _slot_origin(_hovered_slot)
 	var tooltip_position := origin + Vector2(SLOT_SIZE.x + 10, 0)
@@ -202,25 +222,16 @@ func _draw_dragged_item(slots: Array[Dictionary]) -> void:
 	draw_style_box(ghost_style, Rect2(origin, SLOT_SIZE))
 	var definition := inventory.get_item_definition(stack.item_id)
 	if definition and definition.icon:
-		draw_texture_rect(definition.icon, Rect2(origin + Vector2(12, 8), Vector2(40, 40)), false)
+		_draw_slot_icon(definition.icon, origin)
 	elif definition:
 		draw_circle(origin + SLOT_SIZE * 0.5, 13.0, definition.world_color)
 	draw_string(ThemeDB.fallback_font, origin + Vector2(4, 58), str(stack.quantity), HORIZONTAL_ALIGNMENT_RIGHT, 56, 14, TEXT_COLOR)
 
-func _wrap_description(text: String, max_characters: int) -> Array[String]:
-	var result: Array[String] = []
-	var current := ""
-	for word in text.split(" "):
-		if current.is_empty():
-			current = word
-		elif current.length() + word.length() + 1 <= max_characters:
-			current += " " + word
-		else:
-			result.append(current)
-			current = word
-	if not current.is_empty():
-		result.append(current)
-	return result
+func _draw_slot_icon(icon: Texture2D, slot_origin: Vector2) -> void:
+	var icon_size := icon.get_size()
+	var fitted_size := icon_size * (40.0 / maxf(icon_size.x, icon_size.y))
+	var center := slot_origin + Vector2(SLOT_SIZE.x * 0.5, 28.0)
+	draw_texture_rect(icon, Rect2(center - fitted_size * 0.5, fitted_size), false)
 
 func _slot_origin(index: int) -> Vector2:
 	var row := floori(float(index) / float(inventory.columns))

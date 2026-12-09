@@ -169,7 +169,18 @@ static func clay_source_id(tiles: TileSet, quantity: int) -> int:
 func _create_clay_deposit(layer: TileMapLayer, cell: Vector2i, quantity_left: int) -> void:
 	var deposit := HarvestableRock.new()
 	deposit.name = "ClayDeposit_%d_%d" % [cell.x, cell.y]
-	deposit.position = to_local(layer.to_global(layer.map_to_local(cell)))
+	var tile_center := layer.map_to_local(cell)
+	deposit.position = to_local(layer.to_global(tile_center))
+	var alternative := layer.get_cell_alternative_tile(cell)
+	var dry_side := Vector2.UP
+	# Invert the transform used by _shore_surface_at to find the dry side on the map.
+	if alternative & TileSetAtlasSource.TRANSFORM_TRANSPOSE:
+		dry_side = Vector2(dry_side.y, dry_side.x)
+	if alternative & TileSetAtlasSource.TRANSFORM_FLIP_H:
+		dry_side.x = -dry_side.x
+	if alternative & TileSetAtlasSource.TRANSFORM_FLIP_V:
+		dry_side.y = -dry_side.y
+	deposit.shore_landward_direction = (layer.to_global(tile_center + dry_side) - layer.to_global(tile_center)).normalized()
 	# The animated tile provides all of the art for this deposit.
 	deposit.rock_texture = null
 	deposit.hits_required = 2
@@ -177,7 +188,7 @@ func _create_clay_deposit(layer: TileMapLayer, cell: Vector2i, quantity_left: in
 	deposit.interaction_range = 176.0
 	deposit.prompt_text = "[E] Dig Clay"
 	deposit.yield_item_id = &"clay"
-	deposit.mined.connect(_on_clay_deposit_mined.bind(layer, cell, quantity_left - 1, layer.get_cell_alternative_tile(cell)))
+	deposit.mined.connect(_on_clay_deposit_mined.bind(layer, cell, quantity_left - 1, alternative))
 	add_child(deposit)
 
 
@@ -339,27 +350,6 @@ func get_light_container() -> Node2D:
 		container.y_sort_enabled = true
 		ground.add_child(container)
 	return container
-
-func update_path_light_budget(world_point: Vector2) -> void:
-	var container := get_node_or_null("GroundArt/PlacedLights")
-	if not container:
-		return
-	var nearby: Array[LightPlacementMarker] = []
-	for child in container.get_children():
-		var marker := child as LightPlacementMarker
-		if not marker or not marker.budgeted_light:
-			continue
-		if marker.can_cast_light_at(world_point):
-			nearby.append(marker)
-		else:
-			marker.set_casting_light(false)
-	nearby.sort_custom(func(a: LightPlacementMarker, b: LightPlacementMarker) -> bool:
-		return a.light_priority_at(world_point) < b.light_priority_at(world_point)
-	)
-	# Keep headroom for the monsters, cores and other lights in the room.
-	for index in range(nearby.size()):
-		nearby[index].set_casting_light(index < 4)
-
 
 func has_light_pair_for_path(cell: Vector2i) -> bool:
 	return _lit_path_cells.has(cell)

@@ -1,14 +1,15 @@
-[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+[gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://dj0yhe4r0asy1"]
 
-[ext_resource type="Script" path="res://gameplay/item_definition.gd" id="1_item"]
-[ext_resource type="Texture2D" path="res://Assets/Resin/resin_goop_03.png" id="2_icon"]
+[ext_resource type="Script" uid="uid://i584axpxrco5" path="res://gameplay/item_definition.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://b5dmn3f0k8iow" path="res://Assets/Resin/resin_goop_03.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_item")
 item_id = &"resin"
 display_name = "Resin"
-description = "Tapped from resin trees. Used for permanent lights and the beacon."
+description = "A clump of hardened resin from a tree. It’s sturdy enough that monsters can’t break through it.
+Combine with a light at the Crafting Bench"
 max_stack_size = 30
 max_carry_quantity = 90
-world_color = Color(0.97, 0.62, 0.24, 1)
 icon = ExtResource("2_icon")
+world_color = Color(0.97, 0.62, 0.24, 1)

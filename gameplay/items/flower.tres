@@ -1,15 +1,14 @@
-[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+[gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://cfqn4fyo7u5nk"]
 
-[ext_resource type="Script" path="res://gameplay/item_definition.gd" id="1_item"]
-
-[ext_resource type="Texture2D" path="res://Assets/flowers/flower_1pinkwhite.png" id="flower_1"]
-[ext_resource type="Texture2D" path="res://Assets/flowers/flower_1purple.png" id="flower_2"]
-[ext_resource type="Texture2D" path="res://Assets/flowers/flower_1red.png" id="flower_3"]
-[ext_resource type="Texture2D" path="res://Assets/flowers/flower_2yellow.png" id="flower_4"]
-[ext_resource type="Texture2D" path="res://Assets/flowers/flower_3bigwhite.png" id="flower_5"]
-[ext_resource type="Texture2D" path="res://Assets/flowers/flower_3pink.png" id="flower_6"]
-[ext_resource type="Texture2D" path="res://Assets/flowers/flower_3pinkwhite.png" id="flower_7"]
-[ext_resource type="Texture2D" path="res://Assets/flowers/flower_4red.png" id="flower_8"]
+[ext_resource type="Script" uid="uid://i584axpxrco5" path="res://gameplay/item_definition.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://cr3ojds2dc7n7" path="res://Assets/flowers/flower_1pinkwhite.png" id="flower_1"]
+[ext_resource type="Texture2D" uid="uid://c6s6m4djnam7l" path="res://Assets/flowers/flower_1purple.png" id="flower_2"]
+[ext_resource type="Texture2D" uid="uid://b6f0rueioc87e" path="res://Assets/flowers/flower_1red.png" id="flower_3"]
+[ext_resource type="Texture2D" uid="uid://bw3doll61y61j" path="res://Assets/flowers/flower_2yellow.png" id="flower_4"]
+[ext_resource type="Texture2D" uid="uid://b3ryo42yikbok" path="res://Assets/flowers/flower_3bigwhite.png" id="flower_5"]
+[ext_resource type="Texture2D" uid="uid://2qjussiged7f" path="res://Assets/flowers/flower_3pink.png" id="flower_6"]
+[ext_resource type="Texture2D" uid="uid://cg6g0thfrmaj3" path="res://Assets/flowers/flower_3pinkwhite.png" id="flower_7"]
+[ext_resource type="Texture2D" uid="uid://cefgnsivko5x7" path="res://Assets/flowers/flower_4red.png" id="flower_8"]
 
 [sub_resource type="AtlasTexture" id="FlowerArt_1"]
 atlas = ExtResource("flower_1")
@@ -54,12 +53,13 @@ filter_clip = true
 [resource]
 script = ExtResource("1_item")
 item_id = &"flower"
-display_name = "Healing Flower"
-description = "Right-click to restore up to 50 Health."
+display_name = "Flower"
+description = "Just the scent of it makes you feel better. Eating it would definitely have a positive effect on your health.
+Right click to use"
 max_stack_size = 20
 max_carry_quantity = 60
-world_color = Color(0.93, 0.44, 0.62, 1)
 icon = SubResource("FlowerArt_1")
 ground_icons = Array[Texture2D]([SubResource("FlowerArt_1"), SubResource("FlowerArt_2"), SubResource("FlowerArt_3"), SubResource("FlowerArt_4"), SubResource("FlowerArt_5"), SubResource("FlowerArt_6"), SubResource("FlowerArt_7"), SubResource("FlowerArt_8")])
 ground_icon_size = 76.0
+world_color = Color(0.93, 0.44, 0.62, 1)
 restore_health = 50.0

@@ -1,12 +1,18 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://cwj64hrbb1q16"]
 
+[ext_resource type="PackedScene" uid="uid://bd61dj78s23xw" path="res://gameplay/items/tablets/tablet_2_pickup.tscn" id="1_0cpjd"]
 [ext_resource type="Script" uid="uid://i584axpxrco5" path="res://gameplay/item_definition.gd" id="1_4iqr2"]
+[ext_resource type="Texture2D" uid="uid://cx5f0004gww4x" path="res://Assets/ItemIcons/Tablet/tablet_3.png" id="2_0cpjd"]
 
 [resource]
 script = ExtResource("1_4iqr2")
 item_id = &"tablet_2"
-display_name = "Tablet 2"
-description = "Tablet 2 description"
+display_name = "Skull Tablet"
+description = "A stone tablet with an etching of a crescent moon. Looks like it’s part of a bigger picture."
 max_stack_size = 1
 max_carry_quantity = 1
+icon = ExtResource("2_0cpjd")
+ground_icon_size = 64.0
 world_color = Color(0.82, 0.66, 0.38, 1)
+drop_scene = ExtResource("1_0cpjd")
+keep_on_faint = true

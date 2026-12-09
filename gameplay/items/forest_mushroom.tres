@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+[gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://qh3uaoo8bnse"]
 
 [ext_resource type="Script" uid="uid://i584axpxrco5" path="res://gameplay/item_definition.gd" id="1_item_definition"]
-[ext_resource type="Texture2D" path="res://Assets/Mushrooms/forest_mushroom_red.png" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://1go0dcyb0mjc" path="res://Assets/Mushrooms/forest_mushroom_red.png" id="2_icon"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_mushroom"]
 atlas = ExtResource("2_icon")
@@ -11,8 +11,9 @@ filter_clip = true
 [resource]
 script = ExtResource("1_item_definition")
 item_id = &"forest_mushroom"
-display_name = "Forest Mushroom"
-description = "Right-click to restore up to 30 Sleep."
+display_name = "Mushroom"
+description = "You could eat it to stay awake a little longer. There is no time to waste.
+Right click to use"
 max_stack_size = 50
 max_carry_quantity = 500
 icon = SubResource("AtlasTexture_mushroom")

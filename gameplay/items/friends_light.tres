@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://gameplay/item_definition.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://Assets/Lights/Boss_light.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = &"friends_light"
+display_name = "Your friend’s light"
+description = "Your friend's light crystal is bright and warm like the sun. It will never go out."
+max_stack_size = 1
+max_carry_quantity = 1
+icon = ExtResource("2_icon")
+keep_on_faint = true

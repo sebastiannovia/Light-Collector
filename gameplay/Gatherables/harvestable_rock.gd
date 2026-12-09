@@ -27,6 +27,7 @@ signal mined(item_id: StringName, quantity: int)
 
 var hit_count := 0
 var art_height := 0.0
+var shore_landward_direction := Vector2.ZERO
 var _nearby_player := false
 var prompt_visible := true:
 	set(value):
@@ -79,7 +80,7 @@ func _process(_delta: float) -> void:
 	_nearby_player = false
 	if not _depleted:
 		for node in get_tree().get_nodes_in_group("map_player"):
-			if node is Node2D and (node as Node2D).global_position.distance_to(global_position) <= interaction_range and (not node.has_method("can_collect_resources") or node.call("can_collect_resources")):
+			if node is Node2D and interaction_distance(node) <= interaction_range and (not node.has_method("can_collect_resources") or node.call("can_collect_resources")):
 				_nearby_player = true
 				break
 	if was_nearby != _nearby_player:
@@ -88,17 +89,27 @@ func _process(_delta: float) -> void:
 func is_player_nearby() -> bool:
 	return _nearby_player and not _depleted and is_visible_in_tree()
 
+func interaction_distance(player: Node2D) -> float:
+	var origin := player.global_position
+	if not shore_landward_direction.is_zero_approx() and player.has_method("get_gathering_feet_position"):
+		origin = player.call("get_gathering_feet_position")
+		if (origin - global_position).dot(shore_landward_direction) <= 0.0:
+			return INF
+	return origin.distance_to(global_position)
+
 func interact(player: Node) -> bool:
-	if not is_player_nearby() or (player.has_method("can_collect_resources") and not player.call("can_collect_resources")):
+	var actor := player as Node2D
+	if _depleted or not is_visible_in_tree() or not actor or interaction_distance(actor) > interaction_range:
+		return false
+	if player.has_method("can_collect_resources") and not player.call("can_collect_resources"):
 		return false
 	hit_count += 1
 	hit.emit(hit_count, hits_required)
 	var fx_parent := get_parent() as Node2D
 	if fx_parent:
-		var actor := player as Node2D
-		var impact_side := signf(actor.global_position.x - global_position.x) if actor else 0.0
+		var impact_side := signf(actor.global_position.x - global_position.x)
 		var impact := global_position + Vector2(impact_side * 22.0, -minf(24.0, art_height * 0.12))
-		var depth := actor.z_index + 2 if actor else z_index + 2
+		var depth := actor.z_index + 2
 		ACTION_FX.burst(fx_parent, impact, ACTION_FX.Kind.STONE, depth, Vector2(impact_side * 0.7, -1.0), Color("bd774d") if yield_item_id == &"clay" else Color.TRANSPARENT)
 	var inventory := _player_inventory(player)
 	if hit_count < hits_required:

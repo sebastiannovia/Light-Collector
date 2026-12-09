@@ -1,12 +1,18 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://dxvj5k2igonqq"]
 
+[ext_resource type="PackedScene" uid="uid://j2hnmpvsfgq6" path="res://gameplay/items/tablets/tablet_4_pickup.tscn" id="1_bttgu"]
 [ext_resource type="Script" uid="uid://i584axpxrco5" path="res://gameplay/item_definition.gd" id="1_sxhtq"]
+[ext_resource type="Texture2D" uid="uid://bnc78atyhe8j1" path="res://Assets/ItemIcons/Tablet/tablet_4.png" id="2_q6rc8"]
 
 [resource]
 script = ExtResource("1_sxhtq")
 item_id = &"tablet_4"
-display_name = "Tablet 4"
-description = "Tablet 4 description"
+display_name = "Fishing Tablet"
+description = "A stone tablet with an etching of a tree on it. Looks like it’s part of a bigger picture."
 max_stack_size = 1
 max_carry_quantity = 1
+icon = ExtResource("2_q6rc8")
+ground_icon_size = 64.0
 world_color = Color(0.82, 0.66, 0.38, 1)
+drop_scene = ExtResource("1_bttgu")
+keep_on_faint = true

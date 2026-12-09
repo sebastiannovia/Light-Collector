@@ -12,8 +12,8 @@ const GATE_CINEMATIC := preload("res://gameplay/MainBoss/boss_gate_cinematic.gd"
 const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
 const ROLL_DURATION := 1.85
 
-const TABLETS: Array[StringName] = [&"tablet_2", &"tablet_3", &"tablet_5", &"tablet_1", &"tablet_4"]
-const SOCKET_NAMES := ["River", "Catacomb", "Ruins", "Fishing", "Flowers"]
+const TABLETS: Array[StringName] = [&"tablet_1", &"tablet_2", &"tablet_5", &"tablet_3", &"tablet_4"]
+const SOCKET_NAMES := ["River", "Skull", "Eye", "Flower", "Fishing"]
 const SOCKET_X := [-1050.0, -656.0, 0.0, 684.0, 1082.0]
 const ALL_PLACED := (1 << 5) - 1
 const ART_SCALE := 0.442

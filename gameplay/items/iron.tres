@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://1w8k825mt135"]
 
 [ext_resource type="Script" uid="uid://i584axpxrco5" path="res://gameplay/item_definition.gd" id="1_13bx5"]
+[ext_resource type="Texture2D" uid="uid://udepkf2n4d2h" path="res://Assets/ItemIcons/iron.svg" id="1_ygvrd"]
 
 [resource]
 script = ExtResource("1_13bx5")
@@ -9,4 +10,5 @@ display_name = "Iron"
 description = "Strong metal used for durable construction."
 max_stack_size = 30
 max_carry_quantity = 60
+icon = ExtResource("1_ygvrd")
 world_color = Color(0.76862746, 0.43137255, 0.3372549, 1)

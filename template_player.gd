@@ -25,7 +25,7 @@ const PLAYER_SIDE_TEXTURE = preload("res://Assets/Player/Side.png")
 const PLAYER_EYE_GLOW_SHADER = preload("res://gameplay/player_eye_glow.gdshader")
 const PLAYER_MOVEMENT_FX = preload("res://gameplay/player_movement_fx.gd")
 const SPECIAL_FRAMES := preload("res://gameplay/Player/player_special_frames.gd")
-const FISHING_TABLET := &"tablet_1"
+const FISHING_TABLET := &"tablet_4"
 const FISHING_FRAME_TIME := 1.0 / 12.0
 const FISHING_WAIT_TIME := 1.5
 const PLAYER_IDLE_BACK_FRAMES: Array[Texture2D] = [
@@ -250,6 +250,7 @@ const BLADE_PIVOT_DISTANCE := 22.0
 @export_range(0.0, 1000.0, 1.0) var health_current := LEVEL_HEALTH[0]
 @export_range(1.0, 1000.0, 1.0) var sleep_max := 100.0
 @export_range(0.0, 1000.0, 1.0) var sleep_current := 100.0
+@export_range(0.1, 1.0, 0.05) var exhausted_speed_multiplier := 0.30
 @export_range(0.0, 3.0, 0.05) var damage_invulnerability_duration := 0.65
 @export_group("Damage Feedback")
 @export_range(0.0, 1800.0, 10.0) var hurt_knockback_force := 1050.0
@@ -331,7 +332,6 @@ var _eye_glow_level := 0.0
 var _eye_glow_time := 0.0
 var _day_night_cycle: DayNightCycle
 var _respawn_pending := false
-var _path_light_refresh_left := 0.0
 var _fishing_phase := FishingPhase.NONE
 var _fishing_elapsed := 0.0
 var _fishing_tablet_caught := false
@@ -381,10 +381,6 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not transitioning and not _respawn_pending and _game_tip_window.open_next():
 		return
-	_path_light_refresh_left -= delta
-	if current_area and _path_light_refresh_left <= 0.0:
-		_path_light_refresh_left = 0.20
-		current_area.update_path_light_budget(global_position)
 	if _respawn_pending:
 		return
 	_update_eye_glow(delta)
@@ -408,14 +404,14 @@ func _process(delta: float) -> void:
 	if not tutorial_moving and Input.is_action_just_pressed("attack"):
 		attack()
 	var direction := _read_move_direction()
-	var target_speed := move_speed
+	var target_speed := get_walk_speed()
 	var remaining := INF
 	if tutorial_moving:
 		var offset := _tutorial_move_target.global_position - global_position
 		remaining = maxf(0.0, offset.length() - _tutorial_stop_distance)
 		direction = offset.normalized() if remaining > 0.0 else Vector2.ZERO
-		target_speed = minf(move_speed * 0.8, sqrt(2.0 * move_braking * remaining))
-	var brake_speed := move_speed * 0.6
+		target_speed = minf(target_speed * 0.8, sqrt(2.0 * move_braking * remaining))
+	var brake_speed := get_walk_speed() * 0.6
 	var was_running_fast := _walk_velocity.length_squared() > brake_speed * brake_speed
 	if not direction.is_zero_approx():
 		facing_direction = direction
@@ -524,7 +520,7 @@ func _update_movement_animation(delta: float, movement: Vector2, motion: Vector2
 		frames = PLAYER_RIGHT_RUN_FRAMES
 	elif _movement_animation_direction.y < 0.0:
 		frames = PLAYER_UP_RUN_FRAMES
-	var pace := minf(motion.length() / (maxf(move_speed, 1.0) * delta), 1.0)
+	var pace := minf(motion.length() / (maxf(get_walk_speed(), 1.0) * delta), 1.0)
 	if _advance_run_animation(delta * pace, frames) and not dashing:
 		_spawn_movement_dust(motion.normalized(), PLAYER_MOVEMENT_FX.Dust.STEP)
 
@@ -806,8 +802,8 @@ func _try_interact_with_nearby_object() -> bool:
 		var resource := node as Node2D
 		if not resource.is_visible_in_tree() or resource.is_queued_for_deletion():
 			continue
-		var origin := feet if node is HarvestableTree else global_position
-		var distance := origin.distance_to(resource.global_position)
+		var rock := node as HarvestableRock
+		var distance := rock.interaction_distance(self) if rock else feet.distance_to(resource.global_position)
 		if distance <= float(resource.get("interaction_range")) and distance < nearest_distance:
 			nearest_resource = resource
 			nearest_distance = distance
@@ -971,6 +967,13 @@ func preview_faint_sequence() -> void:
 
 func _respawn_at_main_base(hit_by_attacker: bool, preview: bool = false) -> void:
 	transitioning = true
+	var lost_supplies := 0
+	if not preview:
+		var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
+		if inventory:
+			var loss := inventory.lose_third_on_faint(light_count)
+			set_light_count(light_count - int(loss.lights))
+			lost_supplies = int(loss.items) + int(loss.lights)
 	_cancel_fishing()
 	_walk_velocity = Vector2.ZERO
 	is_attacking = false
@@ -1001,6 +1004,8 @@ func _respawn_at_main_base(hit_by_attacker: bool, preview: bool = false) -> void
 		context = "Your breath failed and you collapsed."
 	elif base and base != current_area:
 		context += " You wake up at %s." % base.area_label
+	if lost_supplies > 0:
+		context += "\nLost %d supplies. Tablets are safe." % lost_supplies
 	var overlay := FAINT_SEQUENCE.new()
 	overlay.name = "FaintSequence"
 	add_child(overlay)
@@ -1114,11 +1119,19 @@ func set_sleep(value: float) -> void:
 		return
 	var was_above_half := sleep_current > sleep_max * 0.5
 	sleep_current = clampf(value, 0.0, sleep_max)
+	if sleep_current <= 0.0:
+		_dash_time_left = 0.0
+		_update_dash_visual()
+		_walk_velocity = _walk_velocity.limit_length(get_walk_speed())
 	sleep_changed.emit(sleep_current, sleep_max)
 	if player_hud:
 		player_hud.call("set_sleep", sleep_current, sleep_max)
 	if was_above_half and sleep_current <= sleep_max * 0.5:
-		show_game_tip_once("sleep_half", "You Are Getting Tired", "Maybe a substance could keep you awake.\n\nTIP\nEat Mushrooms to fill up your sleep. If it runs out, you’ll become weak and slow.")
+		show_game_tip_once("sleep_half", "You Are Getting Tired", "Maybe a substance could keep you awake.\n\nTIP\nEat Mushrooms to fill up your sleep. If it runs out, you move slowly and cannot dash.")
+
+
+func get_walk_speed() -> float:
+	return move_speed * exhausted_speed_multiplier if sleep_current <= 0.0 else move_speed
 
 func _build_game_tip_window() -> void:
 	var layer := CanvasLayer.new()
@@ -1197,13 +1210,11 @@ func _try_place_path_lights(use_resin := false) -> void:
 		marker.position = path_center + offset * tile_size * 0.30
 		marker.use_resin = use_resin
 		marker.play_placement_fx = true
-		marker.budgeted_light = true
 		marker.z_as_relative = false
 		marker.z_index = clampi(roundi(current_area.to_local(container.to_global(marker.position)).y / 8.0), 1, 256)
 		container.add_child(marker, true)
 		markers.append(marker)
 	current_area.mark_path_lit(path_cell, markers, use_resin)
-	current_area.update_path_light_budget(global_position)
 	if use_resin:
 		show_game_tip_once("resin_path_light", "A Stronger Light", "This light crystal has been coated in hardened resin. It’s more sturdy than an average light crystal.\n\nTIP\nCombine Lights with Resin to strengthen them. Resin Lights will never go out.")
 	else:
@@ -1600,11 +1611,27 @@ func can_collect_resources() -> bool:
 	return not current_area or current_area.resource_collection_enabled
 
 
+func get_gathering_feet_position() -> Vector2:
+	return global_position + PLAYER_FEET_OFFSET
+
+
 func _start_gather_action(target: Node2D) -> bool:
 	if not can_collect_resources():
 		return false
 	var tree := target as HarvestableTree
 	var rock := target as HarvestableRock
+	if rock and not rock.shore_landward_direction.is_zero_approx():
+		# Dig from the bank instead of walking to a mining pose in the water.
+		var feet := get_gathering_feet_position()
+		if rock.interaction_distance(self) > rock.interaction_range or current_area.water_surface_at(feet) == MapArea.WaterSurface.DEEP:
+			return false
+		var toward_clay := signf(rock.global_position.x - feet.x)
+		_gather_facing = Vector2.LEFT if toward_clay < 0.0 or (toward_clay == 0.0 and facing_direction.x < 0.0) else Vector2.RIGHT
+		_gather_target = rock
+		_walk_velocity = Vector2.ZERO
+		_pending_diagonal_facing = Vector2.ZERO
+		_begin_gather_swing()
+		return true
 	var resource_position := target.global_position
 	var side_distance := 86.0
 	var ground_offset := 0.0
@@ -1799,6 +1826,9 @@ func dash_for_tutorial(fallback_direction: Vector2) -> void:
 
 func _start_dash(fallback_direction := Vector2.ZERO) -> void:
 	if _dash_cooldown_left > 0.0 or _dash_time_left > 0.0 or transitioning or tutorial_controls_locked or _respawn_pending or _gather_target or not _gather_frames.is_empty():
+		return
+	if sleep_current <= 0.0:
+		_notify_message("Too tired to dash.")
 		return
 	var input_direction := _read_move_direction()
 	if input_direction.is_zero_approx():

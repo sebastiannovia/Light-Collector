@@ -1,12 +1,14 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://b0mobrwisiv4c"]
 
 [ext_resource type="Script" uid="uid://i584axpxrco5" path="res://gameplay/item_definition.gd" id="1_g3lnu"]
+[ext_resource type="Texture2D" uid="uid://mkclifxdlnhx" path="res://Assets/ItemIcons/stone.png" id="1_ntlc6"]
 
 [resource]
 script = ExtResource("1_g3lnu")
 item_id = &"stone"
 display_name = "Stone"
-description = "Mined from rocks. Used to build structures."
+description = "An ordinary rock. Could be used to build something."
 max_stack_size = 40
 max_carry_quantity = 80
+icon = ExtResource("1_ntlc6")
 world_color = Color(0.54901963, 0.6039216, 0.6392157, 1)
