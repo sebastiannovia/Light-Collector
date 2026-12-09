@@ -57,6 +57,9 @@
 [ext_resource type="Texture2D" uid="uid://ds1c48ms6l7gk" path="res://Tiles/Rock Wall/rock_wall_hole_01.png" id="52_yvam4"]
 [ext_resource type="Texture2D" uid="uid://cnam6xljy1stp" path="res://Tiles/Atlases/catacomb_floor_grassy_atlas.png" id="53_swxvs"]
 [ext_resource type="Texture2D" uid="uid://d3vc8xl7h3xng" path="res://Tiles/Atlases/catacomb_wall_grassy_atlas.png" id="54_vrmva"]
+[ext_resource type="Texture2D" uid="uid://d27cdjfkt1g78" path="res://Tiles/Atlases/clay_shore_empty_animated.png" id="55_swxvs"]
+[ext_resource type="Texture2D" uid="uid://7lfshlecj5js" path="res://Tiles/Atlases/clay_shore_one_animated.png" id="56_vrmva"]
+[ext_resource type="Texture2D" uid="uid://b8v8fpquqd1v4" path="res://Tiles/Atlases/clay_shore_two_animated.png" id="58_xjc4q"]
 [ext_resource type="Texture2D" uid="uid://cgx6bwq1erk7d" path="res://Tiles/Atlases/mud_bottom_atlas.png" id="59_recga"]
 [ext_resource type="Texture2D" uid="uid://bxsqqh3h03qmy" path="res://Tiles/Atlases/mud_corner_left_atlas.png" id="60_o80mv"]
 [ext_resource type="Texture2D" uid="uid://brx3r7364ljnm" path="res://Tiles/Atlases/mud_corner_right_atlas.png" id="61_esxsx"]
@@ -576,10 +579,163 @@ texture_region_size = Vector2i(256, 256)
 7:2/0 = 0
 8:2/0 = 0
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ca6rq"]
+texture = ExtResource("55_swxvs")
+texture_region_size = Vector2i(256, 256)
+0:0/animation_columns = 44
+0:0/animation_frame_0/duration = 0.075
+0:0/animation_frame_1/duration = 0.075
+0:0/animation_frame_2/duration = 0.075
+0:0/animation_frame_3/duration = 0.075
+0:0/animation_frame_4/duration = 0.075
+0:0/animation_frame_5/duration = 0.075
+0:0/animation_frame_6/duration = 0.075
+0:0/animation_frame_7/duration = 0.075
+0:0/animation_frame_8/duration = 0.075
+0:0/animation_frame_9/duration = 0.075
+0:0/animation_frame_10/duration = 0.075
+0:0/animation_frame_11/duration = 0.075
+0:0/animation_frame_12/duration = 0.075
+0:0/animation_frame_13/duration = 0.075
+0:0/animation_frame_14/duration = 0.075
+0:0/animation_frame_15/duration = 0.075
+0:0/animation_frame_16/duration = 0.075
+0:0/animation_frame_17/duration = 0.075
+0:0/animation_frame_18/duration = 0.075
+0:0/animation_frame_19/duration = 0.075
+0:0/animation_frame_20/duration = 0.075
+0:0/animation_frame_21/duration = 0.075
+0:0/animation_frame_22/duration = 0.075
+0:0/animation_frame_23/duration = 0.075
+0:0/animation_frame_24/duration = 0.075
+0:0/animation_frame_25/duration = 0.075
+0:0/animation_frame_26/duration = 0.075
+0:0/animation_frame_27/duration = 0.075
+0:0/animation_frame_28/duration = 0.075
+0:0/animation_frame_29/duration = 0.075
+0:0/animation_frame_30/duration = 0.075
+0:0/animation_frame_31/duration = 0.075
+0:0/animation_frame_32/duration = 0.075
+0:0/animation_frame_33/duration = 0.075
+0:0/animation_frame_34/duration = 0.075
+0:0/animation_frame_35/duration = 0.075
+0:0/animation_frame_36/duration = 0.075
+0:0/animation_frame_37/duration = 0.075
+0:0/animation_frame_38/duration = 0.075
+0:0/animation_frame_39/duration = 0.075
+0:0/animation_frame_40/duration = 0.075
+0:0/animation_frame_41/duration = 0.075
+0:0/animation_frame_42/duration = 0.075
+0:0/animation_frame_43/duration = 0.075
+0:0/0 = 0
+0:0/0/custom_data_1 = "shore"
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_rxhad"]
+texture = ExtResource("56_vrmva")
+texture_region_size = Vector2i(256, 256)
+0:0/animation_columns = 44
+0:0/animation_frame_0/duration = 0.075
+0:0/animation_frame_1/duration = 0.075
+0:0/animation_frame_2/duration = 0.075
+0:0/animation_frame_3/duration = 0.075
+0:0/animation_frame_4/duration = 0.075
+0:0/animation_frame_5/duration = 0.075
+0:0/animation_frame_6/duration = 0.075
+0:0/animation_frame_7/duration = 0.075
+0:0/animation_frame_8/duration = 0.075
+0:0/animation_frame_9/duration = 0.075
+0:0/animation_frame_10/duration = 0.075
+0:0/animation_frame_11/duration = 0.075
+0:0/animation_frame_12/duration = 0.075
+0:0/animation_frame_13/duration = 0.075
+0:0/animation_frame_14/duration = 0.075
+0:0/animation_frame_15/duration = 0.075
+0:0/animation_frame_16/duration = 0.075
+0:0/animation_frame_17/duration = 0.075
+0:0/animation_frame_18/duration = 0.075
+0:0/animation_frame_19/duration = 0.075
+0:0/animation_frame_20/duration = 0.075
+0:0/animation_frame_21/duration = 0.075
+0:0/animation_frame_22/duration = 0.075
+0:0/animation_frame_23/duration = 0.075
+0:0/animation_frame_24/duration = 0.075
+0:0/animation_frame_25/duration = 0.075
+0:0/animation_frame_26/duration = 0.075
+0:0/animation_frame_27/duration = 0.075
+0:0/animation_frame_28/duration = 0.075
+0:0/animation_frame_29/duration = 0.075
+0:0/animation_frame_30/duration = 0.075
+0:0/animation_frame_31/duration = 0.075
+0:0/animation_frame_32/duration = 0.075
+0:0/animation_frame_33/duration = 0.075
+0:0/animation_frame_34/duration = 0.075
+0:0/animation_frame_35/duration = 0.075
+0:0/animation_frame_36/duration = 0.075
+0:0/animation_frame_37/duration = 0.075
+0:0/animation_frame_38/duration = 0.075
+0:0/animation_frame_39/duration = 0.075
+0:0/animation_frame_40/duration = 0.075
+0:0/animation_frame_41/duration = 0.075
+0:0/animation_frame_42/duration = 0.075
+0:0/animation_frame_43/duration = 0.075
+0:0/0 = 0
+0:0/0/custom_data_1 = "shore"
+
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_l8axx"]
 texture = ExtResource("7_42yu0")
 texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_yl44i"]
+texture = ExtResource("58_xjc4q")
+texture_region_size = Vector2i(256, 256)
+0:0/animation_columns = 44
+0:0/animation_frame_0/duration = 0.075
+0:0/animation_frame_1/duration = 0.075
+0:0/animation_frame_2/duration = 0.075
+0:0/animation_frame_3/duration = 0.075
+0:0/animation_frame_4/duration = 0.075
+0:0/animation_frame_5/duration = 0.075
+0:0/animation_frame_6/duration = 0.075
+0:0/animation_frame_7/duration = 0.075
+0:0/animation_frame_8/duration = 0.075
+0:0/animation_frame_9/duration = 0.075
+0:0/animation_frame_10/duration = 0.075
+0:0/animation_frame_11/duration = 0.075
+0:0/animation_frame_12/duration = 0.075
+0:0/animation_frame_13/duration = 0.075
+0:0/animation_frame_14/duration = 0.075
+0:0/animation_frame_15/duration = 0.075
+0:0/animation_frame_16/duration = 0.075
+0:0/animation_frame_17/duration = 0.075
+0:0/animation_frame_18/duration = 0.075
+0:0/animation_frame_19/duration = 0.075
+0:0/animation_frame_20/duration = 0.075
+0:0/animation_frame_21/duration = 0.075
+0:0/animation_frame_22/duration = 0.075
+0:0/animation_frame_23/duration = 0.075
+0:0/animation_frame_24/duration = 0.075
+0:0/animation_frame_25/duration = 0.075
+0:0/animation_frame_26/duration = 0.075
+0:0/animation_frame_27/duration = 0.075
+0:0/animation_frame_28/duration = 0.075
+0:0/animation_frame_29/duration = 0.075
+0:0/animation_frame_30/duration = 0.075
+0:0/animation_frame_31/duration = 0.075
+0:0/animation_frame_32/duration = 0.075
+0:0/animation_frame_33/duration = 0.075
+0:0/animation_frame_34/duration = 0.075
+0:0/animation_frame_35/duration = 0.075
+0:0/animation_frame_36/duration = 0.075
+0:0/animation_frame_37/duration = 0.075
+0:0/animation_frame_38/duration = 0.075
+0:0/animation_frame_39/duration = 0.075
+0:0/animation_frame_40/duration = 0.075
+0:0/animation_frame_41/duration = 0.075
+0:0/animation_frame_42/duration = 0.075
+0:0/animation_frame_43/duration = 0.075
+0:0/0 = 0
+0:0/0/custom_data_1 = "shore"
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_w7a3q"]
 texture = ExtResource("59_recga")
@@ -1130,4 +1286,7 @@ sources/69 = SubResource("TileSetAtlasSource_lg35n")
 sources/70 = SubResource("TileSetAtlasSource_xy1ic")
 sources/71 = SubResource("TileSetAtlasSource_sjh1x")
 sources/72 = SubResource("TileSetAtlasSource_w4as0")
+sources/58 = SubResource("TileSetAtlasSource_ca6rq")
+sources/59 = SubResource("TileSetAtlasSource_rxhad")
+sources/60 = SubResource("TileSetAtlasSource_yl44i")
 pattern_0 = SubResource("TileMapPattern_nycyh")

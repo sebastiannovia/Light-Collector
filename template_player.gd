@@ -218,6 +218,7 @@ const PAUSE_MENU_SCENE = preload("res://gameplay/pause_menu/pause_menu.tscn")
 @export_range(0.01, 0.12, 0.005) var dash_afterimage_interval := 0.035
 @export_range(0.05, 0.5, 0.01) var dash_afterimage_duration := 0.2
 @export_range(0.05, 0.8, 0.01) var dash_afterimage_opacity := 0.5
+@export_range(0.15, 0.9, 0.05) var dash_sprite_opacity := 0.48
 
 const PLAYER_SIZE := Vector2(110.0, 185.0)
 const PLAYER_FEET_OFFSET := Vector2(0.0, PLAYER_SIZE.y * 0.5)
@@ -372,6 +373,7 @@ func _process(delta: float) -> void:
 	_update_sleep_clock(delta)
 	_dash_cooldown_left = maxf(0.0, _dash_cooldown_left - delta)
 	_dash_time_left = maxf(0.0, _dash_time_left - delta)
+	_update_dash_visual()
 	_damage_invulnerability_left = maxf(0.0, _damage_invulnerability_left - delta)
 	_update_hurt_camera_shake(delta)
 	if transitioning or tutorial_controls_locked or not current_area:
@@ -862,6 +864,11 @@ func take_damage(amount: float, attacker_position: Vector2 = Vector2.INF) -> voi
 func is_dashing() -> bool:
 	return _dash_time_left > 0.0
 
+func _update_dash_visual() -> void:
+	if not player_sprite:
+		return
+	player_sprite.modulate.a = dash_sprite_opacity if is_dashing() else 1.0
+
 func _play_hurt_flash() -> void:
 	if not player_sprite:
 		return
@@ -905,6 +912,7 @@ func _respawn_at_main_base(hit_by_attacker: bool, preview: bool = false) -> void
 	if _hurt_flash_tween and _hurt_flash_tween.is_running():
 		_hurt_flash_tween.kill()
 	player_sprite.self_modulate = Color.WHITE
+	player_sprite.modulate.a = 1.0
 	player_sprite.hide()
 	var pause_menu := $PauseMenuLayer.get_child(0)
 	pause_menu.set_process_input(false)
@@ -1340,14 +1348,6 @@ func _refresh_camera_bounds() -> void:
 	camera.limit_right = ceili(bounds.end.x)
 	camera.limit_bottom = ceili(bounds.end.y)
 
-func _draw() -> void:
-	if not is_dashing() or _respawn_pending or transitioning:
-		return
-	var label_position := Vector2(-85, -112)
-	var font := ThemeDB.fallback_font
-	draw_string_outline(font, label_position, "INVULNERABLE", HORIZONTAL_ALIGNMENT_CENTER, 170, 19, 6, Color("15334e"))
-	draw_string(font, label_position, "INVULNERABLE", HORIZONTAL_ALIGNMENT_CENTER, 170, 19, Color("c9f8ff"))
-
 func _update_eye_glow(delta: float) -> void:
 	if not _eye_glow_material:
 		return
@@ -1696,6 +1696,7 @@ func _start_dash(fallback_direction := Vector2.ZERO) -> void:
 		input_direction = fallback_direction
 	_dash_direction = input_direction if not input_direction.is_zero_approx() else facing_direction
 	_dash_time_left = dash_duration
+	_update_dash_visual()
 	_dash_cooldown_left = dash_cooldown
 	_dash_afterimage_elapsed = dash_afterimage_interval
 	queue_redraw()

@@ -528,6 +528,9 @@ func _finish_fight() -> void:
 		add_child(core)
 		ACTION_FX.burst(self, core.global_position + Vector2.UP * 30.0, ACTION_FX.Kind.LIGHT, 257, Vector2.UP, core.glow_color)
 		_detail.text = "Collect the light left in the arena."
+	var comic_sequence := get_tree().get_first_node_in_group("comic_sequence")
+	if comic_sequence and comic_sequence.has_method("play_boss"):
+		comic_sequence.call("play_boss")
 	fight_won.emit()
 
 

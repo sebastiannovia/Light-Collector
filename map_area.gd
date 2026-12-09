@@ -130,6 +130,58 @@ var _lit_path_cells: Dictionary[Vector2i, bool] = {}
 enum WaterSurface { DRY, SHORE, DEEP }
 
 
+func _register_clay_deposits() -> void:
+	for child in get_children():
+		var layer := child as TileMapLayer
+		if not layer or not layer.tile_set:
+			continue
+		var one_source := _find_clay_source_id(layer, "clay_shore_one_animated.png")
+		var two_source := _find_clay_source_id(layer, "clay_shore_two_animated.png")
+		if one_source < 0 or two_source < 0:
+			continue
+		for cell in layer.get_used_cells():
+			var source_id := layer.get_cell_source_id(cell)
+			if source_id == one_source:
+				_create_clay_deposit(layer, cell, 1)
+			elif source_id == two_source:
+				_create_clay_deposit(layer, cell, 2)
+
+
+func _find_clay_source_id(layer: TileMapLayer, texture_name: String) -> int:
+	for index in layer.tile_set.get_source_count():
+		var source_id := layer.tile_set.get_source_id(index)
+		var source := layer.tile_set.get_source(source_id) as TileSetAtlasSource
+		if source and source.texture and source.texture.resource_path.get_file() == texture_name:
+			return source_id
+	return -1
+
+
+func _create_clay_deposit(layer: TileMapLayer, cell: Vector2i, quantity_left: int) -> void:
+	var deposit := HarvestableRock.new()
+	deposit.name = "ClayDeposit_%d_%d" % [cell.x, cell.y]
+	deposit.position = to_local(layer.to_global(layer.map_to_local(cell)))
+	deposit.art_height = 0.0
+	deposit.hits_required = 2
+	deposit.stone_quantity = 1
+	deposit.interaction_range = 176.0
+	deposit.prompt_text = "[E] Dig Clay"
+	deposit.yield_item_id = &"clay"
+	deposit.mined.connect(_on_clay_deposit_mined.bind(layer, cell, quantity_left - 1, layer.get_cell_alternative_tile(cell)))
+	add_child(deposit)
+
+
+func _on_clay_deposit_mined(_item_id: StringName, _quantity: int, layer: TileMapLayer, cell: Vector2i, quantity_left: int, alternative: int) -> void:
+	if not is_instance_valid(layer) or not layer.tile_set:
+		return
+	var next_texture := "clay_shore_one_animated.png" if quantity_left > 0 else "clay_shore_empty_animated.png"
+	var next_source := _find_clay_source_id(layer, next_texture)
+	if next_source < 0:
+		return
+	layer.set_cell(cell, next_source, Vector2i.ZERO, alternative)
+	if quantity_left > 0:
+		_create_clay_deposit(layer, cell, quantity_left)
+
+
 func water_surface_at(world_point: Vector2) -> WaterSurface:
 	var surface := WaterSurface.DRY
 	for layer_path in [^"BridgeArt", ^"WorldArt", ^"GroundArt"]:
@@ -377,6 +429,8 @@ func _ready() -> void:
 	set_notify_transform(true)
 	if not Engine.is_editor_hint():
 		_apply_floor_saturation()
+		if resource_collection_enabled:
+			_register_clay_deposits()
 
 func _apply_floor_saturation() -> void:
 	var ground := get_node_or_null("GroundArt") as TileMapLayer

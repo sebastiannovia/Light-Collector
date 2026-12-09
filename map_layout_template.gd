@@ -2,6 +2,7 @@ extends Node2D
 
 const OPENING_TUTORIAL := preload("res://gameplay/opening_tutorial.gd")
 const UNDERGROUND_VISIBILITY := preload("res://gameplay/underground_visibility.gd")
+const COMIC_SEQUENCE := preload("res://gameplay/comic_sequence.gd")
 
 
 func _ready() -> void:
@@ -14,6 +15,11 @@ func _ready() -> void:
 	visibility.name = "UndergroundVisibility"
 	visibility.player = $Player
 	add_child(visibility)
+
+	var comics := COMIC_SEQUENCE.new()
+	comics.name = "ComicSequence"
+	add_child(comics)
+	comics.play_opening()
 
 	var tutorial := OPENING_TUTORIAL.new()
 	tutorial.name = "OpeningTutorial"
