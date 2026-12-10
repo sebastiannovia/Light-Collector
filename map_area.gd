@@ -464,6 +464,10 @@ func _path_center_from_tile_offset(side_length: float, offset_tiles: int) -> flo
 func _ready() -> void:
 	set_notify_transform(true)
 	if not Engine.is_editor_hint():
+		if has_node(^"WallJoins"):
+			for child in get_children():
+				if child is TileMapLayer and not child.visible:
+					child.collision_enabled = false
 		_apply_floor_saturation()
 		if resource_collection_enabled:
 			_register_clay_deposits()
