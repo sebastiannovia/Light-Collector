@@ -167,6 +167,7 @@ func summon(new_health: float, from_reserve := false) -> void:
 func take_damage(amount: float, attacker_position: Vector2) -> void:
 	if not is_visible_in_tree() or health <= 0 or amount <= 0:
 		return
+	GameAudio.play_sfx(&"boss_takes_damage", -3.0)
 	health = maxf(0.0, health - amount)
 	_show_damage_feedback(amount)
 	var impact_side := (attacker_position - hit_shape.global_position).normalized()

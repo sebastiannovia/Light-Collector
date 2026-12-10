@@ -89,6 +89,7 @@ func show_sequence(event_id: String, steps: Array, pause_tree := true) -> bool:
 	if _steps.is_empty():
 		return false
 	_active = true
+	GameAudio.play_sfx(&"text_writing", -16.0, 1.35)
 	_owns_pause = pause_tree
 	_was_paused = get_tree().paused
 	if _owns_pause:
@@ -166,6 +167,7 @@ func _input(event: InputEvent) -> void:
 
 func _finish() -> void:
 	_active = false
+	GameAudio.stop_music()
 	visible = false
 	if _owns_pause:
 		get_tree().remove_meta(&"story_input_pause")

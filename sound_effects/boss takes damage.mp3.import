@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://jrg5kms81ytj"
+path="res://.godot/imported/boss takes damage.mp3-d238a866e9bfcff7ac7e1c8af193711d.mp3str"
+
+[deps]
+
+source_file="res://sound_effects/boss takes damage.mp3"
+dest_files=["res://.godot/imported/boss takes damage.mp3-d238a866e9bfcff7ac7e1c8af193711d.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

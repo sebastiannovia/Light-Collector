@@ -158,6 +158,7 @@ func interact(player: Node) -> bool:
 		if _stage_is_fulfilled(stage):
 			var finished_index := current_stage_index
 			stage_completed.emit(finished_index, stage.stage_name)
+			GameAudio.play_sfx(&"building", -5.0)
 			current_stage_index += 1
 			_initialize_progress()
 			progress_changed.emit(current_stage_index)

@@ -290,6 +290,8 @@ func notify_main_body_hit_attempt() -> void:
 
 func _summon_tail(side: int, kind: int, from_reserve := false) -> void:
 	var tail := _tails[side]
+	if from_reserve:
+		GameAudio.play_sfx(&"boss_tail_returns", -2.0)
 	tail.is_eye_tail = kind == EYE
 	var share := boss_health / (2.0 * (tails_per_side + 1))
 	tail.summon(share if from_reserve else share * 2.0, from_reserve)
@@ -299,6 +301,7 @@ func _on_tail_defeated(side: int) -> void:
 	if _attacking_tail == side:
 		_end_attack()
 
+	GameAudio.play_sfx(&"boss_tail_dies", -1.0)
 	var replacement := _take_reserve()
 	if replacement != NO_TAIL:
 		_pending_tail[side] = replacement
@@ -384,6 +387,7 @@ func _begin_attack() -> void:
 			if not tail.can_attack() or tail.is_eye_tail != (candidate == Attack.EYE):
 				continue
 			_attack = candidate
+			GameAudio.play_sfx(&"boss_eye_target" if candidate == Attack.EYE else &"boss_mouth_attack", -4.0)
 			_attacking_tail = side
 			_next_slot = (side + 1) % _tails.size()
 			_swipe_direction = -1.0 if tail.mirror_art else 1.0
@@ -404,6 +408,7 @@ func _advance_attack(delta: float) -> void:
 				_eye_target = to_local(_player.global_position + PlayerController.PLAYER_FEET_OFFSET)
 				if _attack_time >= impact_time:
 					_attack_hit = true
+					GameAudio.play_sfx(&"boss_eye_disappear", -5.0)
 					_player.take_damage(eye_damage, global_position)
 			if _attack_time >= impact_time + maxf(eye_recovery_time, EYE_IMPACT_DURATION):
 				_end_attack()

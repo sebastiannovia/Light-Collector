@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 FpsSystem="*res://addons/energy_saver/Internal/fps_system.tscn"
+GameAudio="*res://gameplay/game_audio.gd"
 
 [display]
 

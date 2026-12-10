@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bdod2cwa3a5ed"
+path="res://.godot/imported/boss eye tail target disappears.mp3-179ceadf7a8621566cb33bfffb79f5a4.mp3str"
+
+[deps]
+
+source_file="res://sound_effects/boss eye tail target disappears.mp3"
+dest_files=["res://.godot/imported/boss eye tail target disappears.mp3-179ceadf7a8621566cb33bfffb79f5a4.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

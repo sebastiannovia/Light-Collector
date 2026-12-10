@@ -243,6 +243,10 @@ func _place(socket: int) -> void:
 	if _is_placed(socket):
 		return
 	_placed |= 1 << socket
+	if socket == 2:
+		GameAudio.play_sfx(&"tablet_5", -2.0)
+	else:
+		GameAudio.play_sfx(&"tablet_4", -3.0)
 	_material.set_shader_parameter("inserted", _placed)
 	_nearby_socket = -1
 	queue_redraw()
@@ -272,6 +276,7 @@ func _flashback_for_socket(socket: int) -> int:
 
 
 func _play_flashback_placeholder(index: int) -> void:
+	GameAudio.play_music(StringName("flashback_%d" % index), -16.0, true)
 	var event_id := "Flashback %d" % index
 	var steps: Array[Dictionary] = []
 	match index:
@@ -342,6 +347,7 @@ func _door_rest_position() -> Vector2:
 
 
 func _roll_door() -> void:
+	GameAudio.play_sfx(&"boss_cave_opens", -2.0)
 	if _debug_panel:
 		_debug_panel.hide()
 	if is_instance_valid(_player) and _player.current_area == get_parent():

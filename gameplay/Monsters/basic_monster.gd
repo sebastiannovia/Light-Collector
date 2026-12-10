@@ -544,6 +544,12 @@ func _begin_attack(offset: Vector2) -> bool:
 		AttackPattern.CHARGE:
 			pass
 	_attack_target = target
+	if display_name == "Charger":
+		GameAudio.play_sfx(&"charger_attack", -2.0)
+	elif display_name == "Jumper":
+		GameAudio.play_sfx(&"jumper_attack", -3.0)
+	elif display_name == "Spinner":
+		GameAudio.play_sfx(&"spinner_attack", -4.0)
 	_attack_windup_left = attack_windup
 	_attack_recovery_left = 0.0
 	_charge_hit = false

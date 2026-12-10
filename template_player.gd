@@ -727,6 +727,7 @@ func _handle_fishing_input() -> void:
 			var fishing_inventory := get_node_or_null("PlayerInventory") as PlayerInventory
 			_fishing_result_tablet = fishing_inventory != null and not _fishing_tablet_caught and not fishing_inventory.has_item(FISHING_TABLET) and randf() < 0.5
 			_fishing_phase = FishingPhase.REELING
+			GameAudio.play_sfx(&"fishing_reel", -3.0)
 			_fishing_elapsed = 0.0
 			var reel_frames: Array[Texture2D] = SPECIAL_FRAMES.REEL if _fishing_result_tablet else SPECIAL_FRAMES.STICK_REEL
 			_set_player_sprite_texture(reel_frames[0])
@@ -747,6 +748,7 @@ func _handle_fishing_input() -> void:
 	_movement_animation_direction = Vector2.DOWN
 	player_sprite.flip_h = false
 	_fishing_phase = FishingPhase.CASTING
+	GameAudio.play_sfx(&"fishing_cast", -2.0)
 	_fishing_elapsed = 0.0
 	_set_player_sprite_texture(SPECIAL_FRAMES.CAST[0])
 
@@ -769,6 +771,7 @@ func _advance_fishing(delta: float) -> void:
 				_set_player_sprite_texture(SPECIAL_FRAMES.CAST[frame])
 			else:
 				_fishing_phase = FishingPhase.WAITING
+				GameAudio.play_sfx(&"fishing_water", -5.0)
 				_fishing_elapsed = 0.0
 				_set_player_sprite_texture(SPECIAL_FRAMES.WAIT[0])
 		FishingPhase.WAITING:
@@ -1272,6 +1275,7 @@ func _place_path_lights(ground: TileMapLayer, path_cell: Vector2i, light_offsets
 		container.add_child(marker, true)
 		markers.append(marker)
 	current_area.mark_path_lit(path_cell, markers, use_resin)
+	GameAudio.play_sfx(&"lights_placing", -3.0)
 	if use_resin:
 		show_game_tip_once("resin_light_crafted", "A Stronger Light", "This light crystal has been coated in hardened resin. It’s more sturdy than an average light crystal.\n\nTIP\nCombine Lights with Resin to strengthen them. Resin Lights will never go out.")
 	else:
@@ -1517,6 +1521,7 @@ func _refresh_hud_resin_lights(inventory: PlayerInventory) -> void:
 		player_hud.call("set_resin_lights", inventory.get_item_quantity(&"resin_light"))
 
 func _on_inventory_item_added(item_id: StringName, quantity: int) -> void:
+	GameAudio.play_sfx(&"item_pickup", -4.0)
 	if not player_hud:
 		return
 	var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
@@ -1693,6 +1698,7 @@ func attack(aim_override := Vector2.ZERO) -> void:
 	var movement_input := _read_move_direction()
 	var running := not movement_input.is_zero_approx() or is_dashing()
 	is_attacking = true
+	GameAudio.play_sfx(&"sword_attack", -3.0)
 	_swing_direction = facing_direction.normalized()
 	if is_dashing():
 		_swing_direction = _dash_direction
@@ -1835,6 +1841,10 @@ func _advance_gather_action(delta: float) -> void:
 	var frame := floori(_gather_elapsed * _gather_fps)
 	if not _gather_hit and frame >= GATHER_IMPACT_FRAME:
 		_gather_hit = true
+		if _gather_target is HarvestableRock:
+			GameAudio.play_sfx(&"mining", -7.0)
+		else:
+			GameAudio.play_sfx(&"wood_chopping", -6.0)
 		_gather_target.call("interact", self)
 	if frame >= _gather_frames.size():
 		_cancel_gather_action()
@@ -1967,6 +1977,7 @@ func _start_dash(fallback_direction := Vector2.ZERO) -> void:
 		input_direction = fallback_direction
 	_dash_direction = input_direction if not input_direction.is_zero_approx() else facing_direction
 	_dash_time_left = dash_duration
+	GameAudio.play_sfx(&"dash", -4.0)
 	_update_dash_visual()
 	_dash_cooldown_left = dash_cooldown
 	_dash_afterimage_elapsed = dash_afterimage_interval

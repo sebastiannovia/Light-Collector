@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dv0ml4065kb0p"
+path="res://.godot/imported/boss tail comes back.mp3-9ddc8d2530a0a27f8cbba4692e839601.mp3str"
+
+[deps]
+
+source_file="res://sound_effects/boss tail comes back.mp3"
+dest_files=["res://.godot/imported/boss tail comes back.mp3-9ddc8d2530a0a27f8cbba4692e839601.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
