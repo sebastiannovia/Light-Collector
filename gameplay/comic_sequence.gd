@@ -2,6 +2,8 @@ extends CanvasLayer
 
 signal sequence_finished(sequence_name: String)
 
+const MAP_PAPER := preload("res://UI/map_paper.gd")
+const TEXT_PAGES := preload("res://UI/text_pages.gd")
 const OPENING_PANELS: Array[Texture2D] = [
 	preload("res://comics/start_comic_panel_1.png"),
 	preload("res://comics/start_comic_panel_2.png"),
@@ -131,25 +133,13 @@ func _build_overlay() -> void:
 	_caption_card.offset_top = -184.0
 	_caption_card.offset_right = -90.0
 	_caption_card.offset_bottom = -96.0
-	var caption_style := StyleBoxFlat.new()
-	caption_style.bg_color = Color("101923e8")
-	caption_style.border_color = Color("c49b58")
-	caption_style.set_border_width_all(2)
-	caption_style.set_corner_radius_all(8)
-	caption_style.content_margin_left = 18.0
-	caption_style.content_margin_right = 18.0
-	caption_style.content_margin_top = 12.0
-	caption_style.content_margin_bottom = 12.0
-	_caption_card.add_theme_stylebox_override("panel", caption_style)
+	MAP_PAPER.style_panel(_caption_card, Vector2(18.0, 12.0))
 	_caption = Label.new()
 	_caption.name = "Narration"
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_caption.add_theme_font_size_override("font_size", 22)
-	_caption.add_theme_color_override("font_color", Color("fff1cb"))
-	_caption.add_theme_color_override("font_outline_color", Color("15131a"))
-	_caption.add_theme_constant_override("outline_size", 3)
+	MAP_PAPER.style_label(_caption, &"body")
 	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_caption_card.add_child(_caption)
 	_caption_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -162,13 +152,12 @@ func _build_overlay() -> void:
 	_missing_panel.anchor_right = 0.8
 	_missing_panel.anchor_top = 0.28
 	_missing_panel.anchor_bottom = 0.72
-	_missing_panel.add_theme_stylebox_override("panel", caption_style.duplicate())
+	MAP_PAPER.style_panel(_missing_panel, Vector2(24.0, 18.0))
 	_missing_panel_label = Label.new()
 	_missing_panel_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_missing_panel_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_missing_panel_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_missing_panel_label.add_theme_font_size_override("font_size", 30)
-	_missing_panel_label.add_theme_color_override("font_color", Color("ff9f80"))
+	MAP_PAPER.style_label(_missing_panel_label, &"title", Color("6b2018"))
 	_missing_panel.add_child(_missing_panel_label)
 	_missing_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel_stack.add_child(_missing_panel)
@@ -181,11 +170,10 @@ func _build_overlay() -> void:
 	_placeholder_badge.offset_top = 72.0
 	_placeholder_badge.offset_right = 720.0
 	_placeholder_badge.offset_bottom = 116.0
-	_placeholder_badge.add_theme_stylebox_override("panel", caption_style.duplicate())
+	MAP_PAPER.style_panel(_placeholder_badge, Vector2(14.0, 10.0))
 	_placeholder_badge_label = Label.new()
 	_placeholder_badge_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_placeholder_badge_label.add_theme_font_size_override("font_size", 17)
-	_placeholder_badge_label.add_theme_color_override("font_color", Color("ff9f80"))
+	MAP_PAPER.style_label(_placeholder_badge_label, &"support", Color("6b2018"))
 	_placeholder_badge.add_child(_placeholder_badge_label)
 	_placeholder_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.add_child(_placeholder_badge)
@@ -224,6 +212,7 @@ func _show_panel() -> void:
 		var missing_effect := _missing_effect_for_panel(_panel_index)
 		if not missing_effect.is_empty():
 			_placeholder_badge_label.text = missing_effect
+			_fit_placeholder_badge()
 			_placeholder_badge.show()
 	if _panels[_panel_index]:
 		_current_panel = TextureRect.new()
@@ -244,6 +233,7 @@ func _show_panel() -> void:
 	_caption_rows = _rows_for_panel()
 	_caption_index = -1
 	_caption.text = ""
+	_fit_caption_card()
 	_caption_card.visible = not _caption_rows.is_empty()
 	_counter.text = "%02d / %02d" % [_panel_index + 1, _panels.size()]
 	_advance_hint.text = "ENTER  Finish" if _panel_index + 1 == _panels.size() else "ENTER  Next"
@@ -293,12 +283,40 @@ func _input(event: InputEvent) -> void:
 		if not _caption_rows.is_empty() and _caption_index < _caption_rows.size() - 1:
 			_caption_index += 1
 			_caption.text = _caption_rows[_caption_index]
+			_fit_caption_card()
 			return
 		_panel_index += 1
 		if _panel_index >= _panels.size():
 			_finish_sequence()
 		else:
 			_show_panel()
+
+
+func _fit_caption_card() -> void:
+	var view_size := get_viewport().get_visible_rect().size
+	var margin := clampf(view_size.x * 0.05, 20.0, 90.0)
+	var width := maxf(200.0, view_size.x - margin * 2.0)
+	var font := ThemeDB.fallback_font
+	var font_size := MAP_PAPER.BODY_SIZE
+	var text_lines := TEXT_PAGES.wrap_lines(_caption.text, font, font_size, width - 52.0)
+	var height := clampf(24.0 + text_lines.size() * (font.get_height(font_size) + 4.0), 68.0, view_size.y * 0.36)
+	_caption_card.offset_left = margin
+	_caption_card.offset_right = -margin
+	_caption_card.offset_top = -height - 24.0
+	_caption_card.offset_bottom = -24.0
+
+
+func _fit_placeholder_badge() -> void:
+	var view_size := get_viewport().get_visible_rect().size
+	var width := maxf(180.0, view_size.x * 0.68)
+	var font := ThemeDB.fallback_font
+	var lines := TEXT_PAGES.wrap_lines(_placeholder_badge_label.text, font, MAP_PAPER.SUPPORT_SIZE, width - 36.0)
+	_placeholder_badge.anchor_left = 0.5
+	_placeholder_badge.anchor_right = 0.5
+	_placeholder_badge.offset_left = -width * 0.5
+	_placeholder_badge.offset_right = width * 0.5
+	_placeholder_badge.offset_top = 72.0
+	_placeholder_badge.offset_bottom = 92.0 + lines.size() * (font.get_height(MAP_PAPER.SUPPORT_SIZE) + 4.0)
 
 
 func _process(delta: float) -> void:

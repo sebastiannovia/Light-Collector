@@ -6,8 +6,8 @@ signal item_added(item_id: StringName, quantity: int)
 signal item_removed(item_id: StringName, quantity: int)
 signal item_add_failed(item_id: StringName, quantity: int)
 
-@export var rows := 4
-@export var columns := 6
+const SLOT_CAPACITY := 16
+
 @export var item_database_path: NodePath
 @export_group("Inventory Panel")
 @export_range(0.0, 100.0, 1.0) var panel_right_margin := 0.0
@@ -21,9 +21,7 @@ var _message := ""
 var _pending_rewards: Array[StringName] = []
 
 func _ready() -> void:
-	rows = maxi(1, rows)
-	columns = maxi(1, columns)
-	_stacks.resize(rows * columns)
+	_stacks.resize(SLOT_CAPACITY)
 	for i in _stacks.size():
 		_stacks[i] = {"item_id": &"", "quantity": 0}
 	_database = get_node_or_null(item_database_path) as ItemDatabase
@@ -215,7 +213,7 @@ func can_add_item(item_id: StringName, quantity: int) -> bool:
 	return definition != null and get_item_quantity(item_id) + quantity <= definition.max_carry_quantity and _free_capacity_for(item_id, definition) >= quantity
 
 func get_slot_capacity() -> int:
-	return rows * columns
+	return SLOT_CAPACITY
 
 func get_slots() -> Array[Dictionary]:
 	return _stacks.duplicate(true)
@@ -236,6 +234,8 @@ func is_ui_visible() -> bool:
 func toggle_ui(minimap: Control = null) -> void:
 	if not _ui:
 		_create_ui(minimap)
+	elif is_instance_valid(minimap):
+		_ui.call("set_minimap", minimap)
 	_ui.call("toggle_panel")
 
 func _free_capacity_for(item_id: StringName, definition: ItemDefinition) -> int:

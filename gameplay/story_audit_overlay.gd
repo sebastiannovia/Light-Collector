@@ -3,10 +3,8 @@ class_name StoryAuditOverlay
 
 signal sequence_finished(event_id: String)
 
-const TEXT_COLOR := Color("f4f0df")
-const GOLD := Color("ffd166")
-const PANEL_COLOR := Color("101923f5")
-const EDGE_COLOR := Color("d69a55")
+const MAP_PAPER := preload("res://UI/map_paper.gd")
+const TEXT_PAGES := preload("res://UI/text_pages.gd")
 
 var _panel: PanelContainer
 var _event_label: Label
@@ -46,16 +44,7 @@ func _build_ui() -> void:
 	_panel.anchor_bottom = 1.0
 	_panel.offset_top = -250.0
 	_panel.offset_bottom = -38.0
-	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL_COLOR
-	style.border_color = EDGE_COLOR
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(10)
-	style.content_margin_left = 26.0
-	style.content_margin_right = 26.0
-	style.content_margin_top = 20.0
-	style.content_margin_bottom = 18.0
-	_panel.add_theme_stylebox_override("panel", style)
+	MAP_PAPER.style_panel(_panel, Vector2(26.0, 20.0))
 	shade.add_child(_panel)
 
 	var stack := VBoxContainer.new()
@@ -63,21 +52,18 @@ func _build_ui() -> void:
 	_panel.add_child(stack)
 
 	_event_label = Label.new()
-	_event_label.add_theme_font_size_override("font_size", 20)
-	_event_label.add_theme_color_override("font_color", GOLD)
+	MAP_PAPER.style_label(_event_label, &"title")
 	_event_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(_event_label)
 
 	_placeholder_label = Label.new()
-	_placeholder_label.add_theme_font_size_override("font_size", 17)
-	_placeholder_label.add_theme_color_override("font_color", Color("ff9f80"))
+	MAP_PAPER.style_label(_placeholder_label, &"support", Color("6b2018"))
 	_placeholder_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_placeholder_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(_placeholder_label)
 
 	_body_label = Label.new()
-	_body_label.add_theme_font_size_override("font_size", 19)
-	_body_label.add_theme_color_override("font_color", TEXT_COLOR)
+	MAP_PAPER.style_label(_body_label, &"body")
 	_body_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_body_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -86,8 +72,7 @@ func _build_ui() -> void:
 
 	_hint_label = Label.new()
 	_hint_label.text = "ENTER  Continue     ·     ESC  Close"
-	_hint_label.add_theme_font_size_override("font_size", 15)
-	_hint_label.add_theme_color_override("font_color", Color("c2b9a7"))
+	MAP_PAPER.style_label(_hint_label, &"support", Color("3d3429"))
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(_hint_label)
 
@@ -125,11 +110,40 @@ func _render_step() -> void:
 		return
 	var step: Dictionary = _steps[_step_index]
 	_event_label.text = _event_id
+	_event_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_placeholder_label.text = str(step.get("placeholder", ""))
 	_placeholder_label.visible = not _placeholder_label.text.is_empty()
 	_body_label.text = str(step.get("text", ""))
 	_body_label.visible = not _body_label.text.is_empty()
 	_hint_label.text = "ENTER  Continue     ·     ESC  Close" if _steps.size() > 1 else "ENTER  Close"
+	_fit_panel_to_text()
+
+
+func _fit_panel_to_text() -> void:
+	var viewport_size := get_viewport().get_visible_rect().size
+	var width := maxf(260.0, viewport_size.x * 0.76)
+	_panel.anchor_left = 0.5
+	_panel.anchor_right = 0.5
+	_panel.offset_left = -width * 0.5
+	_panel.offset_right = width * 0.5
+	var content_width := maxf(120.0, width - 52.0)
+	var font := ThemeDB.fallback_font
+	var font_size := MAP_PAPER.BODY_SIZE
+	var lines := TEXT_PAGES.wrap_lines(_body_label.text, font, font_size, content_width)
+	var placeholder_lines := TEXT_PAGES.wrap_lines(_placeholder_label.text, font, MAP_PAPER.SUPPORT_SIZE, content_width) if _placeholder_label.visible else PackedStringArray()
+	var title_lines := TEXT_PAGES.wrap_lines(_event_label.text, font, MAP_PAPER.TITLE_SIZE, content_width)
+	var fixed_height := 40.0 + title_lines.size() * (font.get_height(MAP_PAPER.TITLE_SIZE) + 2.0) + placeholder_lines.size() * (font.get_height(MAP_PAPER.SUPPORT_SIZE) + 2.0) + 26.0 + 27.0
+	var max_height := maxf(150.0, viewport_size.y - 76.0)
+	var required_height := fixed_height + lines.size() * (font.get_height(font_size) + 4.0)
+	while required_height > max_height and font_size > 14:
+		font_size -= 1
+		lines = TEXT_PAGES.wrap_lines(_body_label.text, font, font_size, content_width)
+		required_height = fixed_height + lines.size() * (font.get_height(font_size) + 4.0)
+	_body_label.add_theme_font_size_override(&"font_size", font_size)
+	_body_label.custom_minimum_size.y = minf(lines.size() * (font.get_height(font_size) + 4.0), max_height - fixed_height)
+	var fitted_height := minf(required_height, max_height)
+	_panel.offset_top = -38.0 - fitted_height
+	_panel.offset_bottom = -38.0
 
 
 func _input(event: InputEvent) -> void:

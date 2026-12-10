@@ -1,6 +1,9 @@
 extends Control
 class_name PlayerHUD
 
+const MAP_PAPER := preload("res://UI/map_paper.gd")
+const TEXT_PAGES := preload("res://UI/text_pages.gd")
+
 var style: PlayerHUDStyle
 var health := 100.0
 var health_max := 100.0
@@ -188,8 +191,8 @@ func _draw_world_clock() -> void:
 	if not _has_clock_time:
 		return
 	var center := style.status_position + Vector2(24.0, style.status_panel_size.y + 30.0)
-	draw_circle(center, 22.0, style.status_border_color, true, -1.0, true)
-	draw_circle(center, 20.0, style.status_panel_color, true, -1.0, true)
+	draw_circle(center, 22.0, MAP_PAPER.INK_COLOR, true, -1.0, true)
+	draw_circle(center, 20.0, MAP_PAPER.PAPER_COLOR, true, -1.0, true)
 	draw_circle(center + Vector2(0, -14), 2.5, Color("ffd166"), true, -1.0, true)
 	draw_circle(center + Vector2(0, 14), 2.5, Color("ced3ff"), true, -1.0, true)
 	if not _permanent_night:
@@ -209,7 +212,7 @@ func _draw_clock_hand(center: Vector2, length: float) -> void:
 
 func _draw_status_hud() -> void:
 	var panel_rect := Rect2(style.status_position, style.status_panel_size)
-	draw_style_box(_make_panel_style(style.status_panel_color, style.status_border_color, style.status_border_width, style.status_corner_radius), panel_rect)
+	MAP_PAPER.draw_panel(self, panel_rect)
 	var font: Font = style.status_font if style.status_font else ThemeDB.fallback_font
 	var inner_width := maxf(1.0, style.status_panel_size.x - style.status_padding * 2.0)
 	var bar_width := minf(style.status_bar_size.x, inner_width)
@@ -221,16 +224,16 @@ func _draw_status_hud() -> void:
 	var light_y := first_row_y + row_pitch * 2.0 + style.status_font_size
 	var left := style.status_position.x + style.status_padding
 	var right := style.status_position.x + style.status_panel_size.x - style.status_padding
-	draw_string(font, Vector2(left, light_y), style.lights_label, HORIZONTAL_ALIGNMENT_LEFT, inner_width * 0.55, style.status_font_size, style.status_text_color)
+	draw_string(font, Vector2(left, light_y), style.lights_label, HORIZONTAL_ALIGNMENT_LEFT, inner_width * 0.55, style.status_font_size, MAP_PAPER.INK_COLOR)
 	var icon_center := Vector2(right - 48.0, light_y - style.status_font_size * 0.38)
 	draw_circle(icon_center, style.lights_icon_radius, style.lights_icon_color)
 	draw_circle(icon_center, style.lights_icon_center_radius, Color("fff5bf"))
-	draw_string(font, Vector2(right - 32.0, light_y), str(lights), HORIZONTAL_ALIGNMENT_RIGHT, 32.0, style.status_value_font_size, style.status_value_color)
+	draw_string(font, Vector2(right - 32.0, light_y), str(lights), HORIZONTAL_ALIGNMENT_RIGHT, 32.0, style.status_value_font_size, MAP_PAPER.INK_COLOR)
 
 func _draw_status_bar(font: Font, label: String, value: float, maximum: float, fill_color: Color, row_y: float, bar_size: Vector2, inner_width: float) -> void:
 	var left := style.status_position.x + style.status_padding
 	var label_y := row_y + style.status_font_size
-	draw_string(font, Vector2(left, label_y), label, HORIZONTAL_ALIGNMENT_LEFT, inner_width, style.status_font_size, style.status_text_color)
+	draw_string(font, Vector2(left, label_y), label, HORIZONTAL_ALIGNMENT_LEFT, inner_width, style.status_font_size, MAP_PAPER.INK_COLOR)
 	var bar_position := Vector2(left, label_y + style.status_label_bar_gap)
 	var bar_rect := Rect2(bar_position, bar_size)
 	draw_style_box(_make_panel_style(style.status_bar_background, style.status_border_color.darkened(0.45), 1, style.status_corner_radius), bar_rect)
@@ -242,34 +245,46 @@ func _draw_status_bar(font: Font, label: String, value: float, maximum: float, f
 func _draw_notifications() -> void:
 	if not style.notifications_enabled or _notifications.is_empty():
 		return
-	var notification_height := style.notification_size.y
-	var block_height := _notifications.size() * notification_height + maxi(0, _notifications.size() - 1) * style.notification_spacing
-	var first_y := size.y * 0.5 + style.notification_vertical_offset - block_height * 0.5
+	var layouts: Array[Dictionary] = []
+	var block_height := 0.0
 	var font: Font = style.notification_font if style.notification_font else ThemeDB.fallback_font
+	var configured_icon_size := minf(style.notification_icon_size, style.notification_size.y - 16.0)
+	var text_width := maxf(32.0, style.notification_size.x - style.notification_horizontal_padding * 2.0 - configured_icon_size - style.notification_text_gap)
+	for notice in _notifications:
+		var lines := TEXT_PAGES.wrap_lines(str(notice.text), font, style.notification_font_size, text_width)
+		var notice_height := maxf(style.notification_size.y, 22.0 + lines.size() * (style.notification_font_size + 4.0))
+		layouts.append({"lines": lines, "height": notice_height})
+		block_height += notice_height
+	block_height += maxi(0, _notifications.size() - 1) * style.notification_spacing
+	var first_y := size.y * 0.5 + style.notification_vertical_offset - block_height * 0.5
 	for index in _notifications.size():
 		var notice_data: Dictionary = _notifications[index]
+		var layout: Dictionary = layouts[index]
+		var notification_height: float = layout.height
 		var remaining: float = notice_data.remaining
 		var fade_alpha := 1.0
 		if style.notification_fade_time > 0.0:
 			fade_alpha = clampf(remaining / style.notification_fade_time, 0.0, 1.0)
-		var background := style.notification_panel_color
-		background.a *= fade_alpha
-		var border := style.notification_border_color
-		border.a *= fade_alpha
-		var origin := Vector2(style.notification_left_margin, first_y + index * (notification_height + style.notification_spacing))
-		var panel := _make_panel_style(background, border, style.notification_border_width, style.notification_corner_radius)
-		draw_style_box(panel, Rect2(origin, style.notification_size))
+		var origin := Vector2(style.notification_left_margin, first_y)
+		var notification_rect := Rect2(origin, Vector2(style.notification_size.x, notification_height))
+		var paper := MAP_PAPER.PAPER_COLOR
+		paper.a *= fade_alpha
+		MAP_PAPER.draw_panel(self, notification_rect, paper, Color(MAP_PAPER.INK_COLOR, fade_alpha), 8182 + index * 97)
 		var item_icon: Texture2D = notice_data.icon
-		var icon_size := minf(style.notification_icon_size, notification_height - 16.0)
-		var icon_rect := Rect2(origin + Vector2(style.notification_horizontal_padding, (notification_height - icon_size) * 0.5), Vector2(icon_size, icon_size))
+		var notice_icon_size := minf(style.notification_icon_size, notification_height - 16.0)
+		var icon_rect := Rect2(origin + Vector2(style.notification_horizontal_padding, (notification_height - notice_icon_size) * 0.5), Vector2(notice_icon_size, notice_icon_size))
 		if item_icon:
 			draw_texture_rect(item_icon, icon_rect, false, Color(1.0, 1.0, 1.0, fade_alpha))
 		else:
-			draw_circle(icon_rect.get_center(), icon_size * style.notification_fallback_icon_radius_ratio, notice_data.color)
-		var text_color := style.notification_text_color
-		text_color.a *= fade_alpha
-		var text_left := origin.x + style.notification_horizontal_padding + icon_size + style.notification_text_gap
-		draw_string(font, Vector2(text_left, origin.y + notification_height * 0.5 + style.notification_font_size * 0.35), notice_data.text, HORIZONTAL_ALIGNMENT_LEFT, style.notification_size.x - (text_left - origin.x) - style.notification_horizontal_padding, style.notification_font_size, text_color)
+			draw_circle(icon_rect.get_center(), notice_icon_size * style.notification_fallback_icon_radius_ratio, notice_data.color)
+		var text_left := origin.x + style.notification_horizontal_padding + notice_icon_size + style.notification_text_gap
+		var lines: PackedStringArray = layout.lines
+		var text_height := lines.size() * (style.notification_font_size + 4.0)
+		var baseline := origin.y + (notification_height - text_height) * 0.5 + style.notification_font_size
+		var text_color := Color(MAP_PAPER.INK_COLOR, fade_alpha)
+		for line_index in lines.size():
+			draw_string(font, Vector2(text_left, baseline + line_index * (style.notification_font_size + 4.0)), lines[line_index], HORIZONTAL_ALIGNMENT_LEFT, text_width, style.notification_font_size, text_color)
+		first_y += notification_height + style.notification_spacing
 
 func _make_panel_style(background: Color, border: Color, border_width: int, radius: int) -> StyleBoxFlat:
 	var panel := StyleBoxFlat.new()

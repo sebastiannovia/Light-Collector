@@ -2,6 +2,7 @@ extends Node2D
 class_name ConstructionSite
 
 const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
+const MAP_PAPER := preload("res://UI/map_paper.gd")
 const OCCLUSION_SHADER := preload("res://gameplay/Gatherables/tree_occlusion.gdshader")
 
 signal interacted
@@ -272,10 +273,9 @@ func _draw() -> void:
 	var bubble_height := 42.0 + requirement_count * 21.0 + footer_lines * 19.0
 	var label_gap := 110.0 / maxf(absf(global_scale.y), 0.01) if has_anchor else 40.0
 	var bubble := Rect2(deposit_position + Vector2(-166, -bubble_height - label_gap), Vector2(332, bubble_height))
-	draw_rect(bubble, Color("152231ee"), true)
-	draw_rect(bubble, Color("d69a55"), false, 2.0)
+	MAP_PAPER.draw_panel(self, bubble)
 	var title := "Construction complete" if is_complete() else "%s  •  %s" % [site_label, stage.stage_name if stage else "No stages"]
-	draw_string(ThemeDB.fallback_font, bubble.position + Vector2(12, 23), title, HORIZONTAL_ALIGNMENT_LEFT, 310, 16, Color("f4f0df"))
+	draw_string(ThemeDB.fallback_font, bubble.position + Vector2(18, 27), title, HORIZONTAL_ALIGNMENT_LEFT, 296, MAP_PAPER.BODY_SIZE, MAP_PAPER.INK_COLOR)
 	if stage:
 		for index in stage.requirements.size():
 			var requirement := stage.requirements[index]
@@ -286,12 +286,12 @@ func _draw() -> void:
 			var item_display_name := definition.display_name if definition else String(requirement.item_id)
 			var deposited := int(_deposited[index].quantity)
 			var line := "%s  %d / %d" % [item_display_name, deposited, requirement.quantity]
-			draw_string(ThemeDB.fallback_font, bubble.position + Vector2(12, 47 + index * 21), line, HORIZONTAL_ALIGNMENT_LEFT, 300, 15, Color("ffd166") if deposited >= requirement.quantity else Color("dce4e8"))
+			draw_string(ThemeDB.fallback_font, bubble.position + Vector2(18, 51 + index * 21), line, HORIZONTAL_ALIGNMENT_LEFT, 296, MAP_PAPER.SUPPORT_SIZE, MAP_PAPER.INK_COLOR)
 	if not _last_feedback.is_empty():
-		draw_string(ThemeDB.fallback_font, bubble.position + Vector2(12, bubble.size.y - (24.0 if _nearby_player and not is_complete() else 7.0)), _last_feedback, HORIZONTAL_ALIGNMENT_LEFT, 300, 14, Color("a8d5ba"))
+		draw_string(ThemeDB.fallback_font, bubble.position + Vector2(18, bubble.size.y - (27.0 if _nearby_player and not is_complete() else 10.0)), _last_feedback, HORIZONTAL_ALIGNMENT_LEFT, 296, MAP_PAPER.SUPPORT_SIZE, MAP_PAPER.INK_COLOR)
 	if _nearby_player and not is_complete():
-		draw_string(ThemeDB.fallback_font, bubble.position + Vector2(12, bubble.size.y - 5.0), prompt_text, HORIZONTAL_ALIGNMENT_LEFT, 300, 15, Color("ffd166"))
+		draw_string(ThemeDB.fallback_font, bubble.position + Vector2(18, bubble.size.y - 8.0), prompt_text, HORIZONTAL_ALIGNMENT_LEFT, 296, MAP_PAPER.SUPPORT_SIZE, MAP_PAPER.INK_COLOR)
 	elif _nearby_player and is_complete() and site_label == "Main Base":
 		var player_inventory := _find_inventory(_map_player)
 		if player_inventory and player_inventory.has_item(&"friends_light"):
-			draw_string(ThemeDB.fallback_font, bubble.position + Vector2(12, bubble.size.y - 5.0), "Put the light at the top of your tower.", HORIZONTAL_ALIGNMENT_LEFT, 300, 15, Color("ffd166"))
+			draw_string(ThemeDB.fallback_font, bubble.position + Vector2(18, bubble.size.y - 8.0), "Put the light at the top of your tower.", HORIZONTAL_ALIGNMENT_LEFT, 296, MAP_PAPER.SUPPORT_SIZE, MAP_PAPER.INK_COLOR)

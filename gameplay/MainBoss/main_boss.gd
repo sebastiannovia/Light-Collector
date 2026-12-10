@@ -9,6 +9,7 @@ const PlayerController = preload("res://template_player.gd")
 const BossTail = preload("res://gameplay/MainBoss/boss_tail.gd")
 const LIGHT_CORE := preload("res://gameplay/Monsters/monster_light_core.gd")
 const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
+const MAP_PAPER := preload("res://UI/map_paper.gd")
 const EYE := 0
 const MOUTH := 1
 const ATTACK_ROTATION := [Attack.EYE, Attack.SWIPE]
@@ -154,6 +155,9 @@ func _ready() -> void:
 	_rear_wall.set_deferred("disabled", false)
 	_effects.draw.connect(_draw_attack_effects)
 	_create_tail_status_guide()
+	MAP_PAPER.style_panel(_panel as PanelContainer, Vector2(20.0, 14.0))
+	MAP_PAPER.style_label(_title, &"title")
+	MAP_PAPER.style_label(_detail, &"body")
 	_panel.hide()
 	_player = get_tree().get_first_node_in_group("map_player") as PlayerController
 	if not _player:
@@ -357,7 +361,7 @@ func _create_tail_status_guide() -> void:
 		row.add_theme_constant_override("separation", 10)
 		var label := Label.new()
 		label.custom_minimum_size.x = 330.0
-		label.add_theme_font_size_override("font_size", 16)
+		MAP_PAPER.style_label(label, &"support")
 		row.add_child(label)
 		var bar := ProgressBar.new()
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL

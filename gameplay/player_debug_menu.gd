@@ -1,5 +1,6 @@
 extends PanelContainer
 
+const MAP_PAPER := preload("res://UI/map_paper.gd")
 const TABLETS: Array[StringName] = [&"tablet_1", &"tablet_2", &"tablet_3", &"tablet_4", &"tablet_5"]
 
 var _player
@@ -10,20 +11,13 @@ func configure(player: Node) -> void:
 	name = "DebugMenu"
 	position = Vector2(24, 24)
 	custom_minimum_size.x = 460.0
-	var frame := StyleBoxFlat.new()
-	frame.bg_color = Color("1b1924f5")
-	frame.border_color = Color("a58154")
-	frame.set_border_width_all(2)
-	frame.set_corner_radius_all(10)
-	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		frame.set_content_margin(side, 14)
-	add_theme_stylebox_override(&"panel", frame)
+	MAP_PAPER.style_panel(self, Vector2(16.0, 14.0))
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override(&"separation", 10)
 	add_child(content)
 	var heading := Label.new()
 	heading.text = "Debug Menu   ·   F10"
-	heading.add_theme_font_size_override(&"font_size", 22)
+	MAP_PAPER.style_label(heading, &"title")
 	content.add_child(heading)
 	var tabs := TabContainer.new()
 	content.add_child(tabs)

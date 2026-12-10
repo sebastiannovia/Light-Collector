@@ -1,12 +1,14 @@
 extends CanvasLayer
 
 const VIGNETTE := preload("res://gameplay/Player/faint_vignette.gdshader")
+const MAP_PAPER := preload("res://UI/map_paper.gd")
 const BREATH_FRAME_TIMES := [0.20, 0.16, 0.24, 0.42]
 
 var _portrait: Sprite2D
 var _screen: Control
 var _vignette: ShaderMaterial
 var _caption: VBoxContainer
+var _caption_panel: PanelContainer
 var _blackout: ColorRect
 var _pressure := 0.0
 var _accent_scale := 1.0
@@ -36,7 +38,7 @@ func play(breathing: Array[Texture2D], fainting: Array[Texture2D], context: Stri
 	impact.tween_property(self, "_drop_offset", 0.0, 0.22)
 	var reveal := create_tween().set_parallel(true)
 	reveal.tween_property(self, "_pressure", 1.0, 0.35)
-	reveal.tween_property(_caption, "modulate:a", 1.0, 0.45)
+	reveal.tween_property(_caption_panel, "modulate:a", 1.0, 0.45)
 	await get_tree().create_timer(0.45 + hold, false).timeout
 
 	var close := create_tween()
@@ -75,18 +77,26 @@ func _build_screen(context: String) -> void:
 	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_screen.add_child(_portrait)
 
+	_caption_panel = MAP_PAPER.new()
+	_caption_panel.name = "FaintCaptionPanel"
+	_caption_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_caption_panel.anchor_left = 0.08
+	_caption_panel.anchor_right = 0.92
+	_caption_panel.anchor_top = 1.0
+	_caption_panel.anchor_bottom = 1.0
+	_caption_panel.offset_left = 0.0
+	_caption_panel.offset_right = 0.0
+	_caption_panel.offset_top = -294.0
+	_caption_panel.offset_bottom = -28.0
+	_caption_panel.modulate.a = 0.0
+	_screen.add_child(_caption_panel)
 	_caption = VBoxContainer.new()
 	_caption.name = "FaintCaption"
 	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_caption.modulate.a = 0.0
-	_screen.add_child(_caption)
-	_caption.anchor_left = 0.10
-	_caption.anchor_right = 0.90
-	_caption.anchor_top = 0.70
-	_caption.anchor_bottom = 0.70
-	_caption.add_theme_constant_override("separation", 13)
-	_caption.add_child(_label("You passed out!", 70, Color("fff0cb")))
-	_caption.add_child(_label(context, 27, Color("e2c6cd")))
+	_caption.add_theme_constant_override("separation", 12)
+	_caption_panel.add_child(_caption)
+	_caption.add_child(_label("You passed out!", MAP_PAPER.TITLE_SIZE, MAP_PAPER.INK_COLOR))
+	_caption.add_child(_label(context, MAP_PAPER.BODY_SIZE, MAP_PAPER.INK_COLOR))
 
 	_blackout = ColorRect.new()
 	_blackout.color = Color(0.0, 0.0, 0.0, 0.0)
@@ -99,8 +109,7 @@ func _label(message: String, size: int, tint: Color) -> Label:
 	label.text = message
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", tint)
-	label.add_theme_color_override("font_outline_color", Color("160d1e"))
-	label.add_theme_constant_override("outline_size", 8)
+	MAP_PAPER.style_label(label, &"body", tint)
+	if size != MAP_PAPER.BODY_SIZE:
+		label.add_theme_font_size_override("font_size", size)
 	return label

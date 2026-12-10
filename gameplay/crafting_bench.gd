@@ -3,6 +3,7 @@ extends Node2D
 class_name CraftingBench
 
 const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
+const MAP_PAPER := preload("res://UI/map_paper.gd")
 
 @export_range(32.0, 512.0, 1.0) var interaction_range := 145.0
 
@@ -46,11 +47,10 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 64.0, Color("241a2550"))
 	draw_set_transform(Vector2.ZERO)
 
-	var panel := Rect2(-163, -244, 326, 77) if _nearby else Rect2(-88, -198, 176, 31)
-	draw_rect(panel, Color("152231ef"))
-	draw_rect(panel, Color("d69a55"), false, 2.0)
+	var panel := Rect2(-170, -250, 340, 92) if _nearby else Rect2(-112, -205, 224, 45)
+	MAP_PAPER.draw_panel(self, panel)
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(panel.position.x, panel.position.y + 21.0), "Crafting Bench", HORIZONTAL_ALIGNMENT_CENTER, panel.size.x, 16, Color("fff0bd"))
+	draw_string(font, Vector2(panel.position.x + 12.0, panel.position.y + 27.0), "Crafting Bench", HORIZONTAL_ALIGNMENT_CENTER, panel.size.x - 24.0, MAP_PAPER.BODY_SIZE, MAP_PAPER.INK_COLOR)
 	if _nearby:
-		draw_string(font, Vector2(panel.position.x, panel.position.y + 44.0), "[E] Craft Resin Light", HORIZONTAL_ALIGNMENT_CENTER, panel.size.x, 16, Color("ffd166"))
-		draw_string(font, Vector2(panel.position.x, panel.position.y + 64.0), "1 Light + 1 Resin  ·  [G] Place on a path", HORIZONTAL_ALIGNMENT_CENTER, panel.size.x, 14, Color("e4dcc8"))
+		draw_string(font, Vector2(panel.position.x + 12.0, panel.position.y + 52.0), "[E] Craft Resin Light", HORIZONTAL_ALIGNMENT_CENTER, panel.size.x - 24.0, MAP_PAPER.SUPPORT_SIZE, MAP_PAPER.INK_COLOR)
+		draw_string(font, Vector2(panel.position.x + 12.0, panel.position.y + 75.0), "1 Light + 1 Resin  ·  [G] Place on a path", HORIZONTAL_ALIGNMENT_CENTER, panel.size.x - 24.0, MAP_PAPER.SUPPORT_SIZE, MAP_PAPER.INK_COLOR)

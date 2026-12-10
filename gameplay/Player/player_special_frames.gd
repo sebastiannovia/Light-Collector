@@ -52,6 +52,24 @@ const REEL: Array[Texture2D] = [
 	preload("res://Assets/Animations/Character/tablet_fish_9.png"),
 	preload("res://Assets/Animations/Character/tablet_fish_10.png"),
 	preload("res://Assets/Animations/Character/tablet_fish_11.png"),
+	preload("res://Assets/Animations/Character/tablet_fish_12.png"),
 	preload("res://Assets/Animations/Character/tablet_fish_13.png"),
 	preload("res://Assets/Animations/Character/tablet_fish_14.png"),
+]
+
+const STICK_REEL: Array[Texture2D] = [
+	preload("res://Assets/Animations/Character/tablet_fish_1.png"),
+	preload("res://Assets/Animations/Character/tablet_fish_2.png"),
+	preload("res://Assets/Animations/Character/tablet_fish_3.png"),
+	preload("res://Assets/Animations/Character/tablet_fish_4.png"),
+	preload("res://Assets/Animations/Character/tablet_fish_5.png"),
+	preload("res://Assets/Animations/Character/tablet_fish_6.png"),
+	preload("res://Assets/Animations/Character/tablet_fish_7.png"),
+	preload("res://Assets/Animations/Character/tablet_fish_8.png"),
+	preload("res://Assets/Animations/Character/tablet_fish_9.png"),
+	preload("res://Assets/Animations/Character/tablet_fish_10.png"),
+	preload("res://Assets/Animations/Character/tablet_fish_11.png"),
+	preload("res://Assets/Animations/Character/fishing_stick_12.png"),
+	preload("res://Assets/Animations/Character/fishing_stick_13.png"),
+	preload("res://Assets/Animations/Character/fishing_stick_14.png"),
 ]

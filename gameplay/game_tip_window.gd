@@ -15,6 +15,7 @@ var _page_number: Label
 var _pages := PackedStringArray()
 var _page := 0
 var _typing: Tween
+var _dialog_size := DIALOG_SIZE
 
 
 func _ready() -> void:
@@ -22,23 +23,20 @@ func _ready() -> void:
 	name = "GameTipWindow"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	offset_left = -DIALOG_SIZE.x * 0.5
-	offset_right = DIALOG_SIZE.x * 0.5
-	offset_top = -44.0 - DIALOG_SIZE.y
-	offset_bottom = -44.0
+	get_viewport().size_changed.connect(_layout_dialog)
 
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override(&"separation", 6)
 	add_child(content)
 	_title = Label.new()
-	_title.add_theme_font_size_override(&"font_size", 25)
-	_title.add_theme_color_override(&"font_color", INK_COLOR)
+	style_label(_title, &"title")
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(_title)
 
 	_body = Label.new()
-	_body.add_theme_font_size_override(&"font_size", 19)
-	_body.add_theme_color_override(&"font_color", INK_COLOR)
+	style_label(_body, &"body")
+	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(_body)
 
@@ -46,19 +44,19 @@ func _ready() -> void:
 	content.add_child(footer)
 	_page_number = Label.new()
 	_page_number.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_page_number.add_theme_color_override(&"font_color", INK_COLOR)
-	_page_number.add_theme_font_size_override(&"font_size", 14)
+	style_label(_page_number, &"support")
 	footer.add_child(_page_number)
 	_advance_button = Button.new()
 	_advance_button.flat = true
 	_advance_button.focus_mode = Control.FOCUS_NONE
 	_advance_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_advance_button.add_theme_font_size_override(&"font_size", 16)
+	_advance_button.add_theme_font_size_override(&"font_size", SUPPORT_SIZE)
 	_advance_button.add_theme_color_override(&"font_color", INK_COLOR)
-	_advance_button.add_theme_color_override(&"font_hover_color", Color("fff1cf"))
+	_advance_button.add_theme_color_override(&"font_hover_color", Color("56371f"))
 	_advance_button.add_theme_color_override(&"font_pressed_color", INK_COLOR)
 	_advance_button.pressed.connect(_advance)
 	footer.add_child(_advance_button)
+	_layout_dialog()
 
 	hide()
 
@@ -76,8 +74,9 @@ func open_next() -> bool:
 	var entry: Dictionary = _pending.pop_front()
 	_history.append(entry)
 	_title.text = entry.title
-	var text_width := DIALOG_SIZE.x - 2.0 * content_padding.x - 8.0
-	_pages = TEXT_PAGES.paginate_message(entry.body, _body, 164.0, text_width)
+	var text_width := _dialog_size.x - 2.0 * content_padding.x - 8.0
+	var text_height := maxf(48.0, _dialog_size.y - 2.0 * content_padding.y - 82.0)
+	_pages = TEXT_PAGES.paginate_message(entry.body, _body, text_height, text_width)
 	_page = 0
 	_show_page()
 	get_tree().set_meta(&"story_input_pause", true)
@@ -88,6 +87,15 @@ func open_next() -> bool:
 
 func get_history() -> Array[Dictionary]:
 	return _history.duplicate(true)
+
+
+func _layout_dialog() -> void:
+	var viewport_size := get_viewport_rect().size
+	_dialog_size = Vector2(maxf(180.0, minf(DIALOG_SIZE.x, viewport_size.x - 40.0)), maxf(128.0, minf(DIALOG_SIZE.y, viewport_size.y * 0.42)))
+	offset_left = -_dialog_size.x * 0.5
+	offset_right = _dialog_size.x * 0.5
+	offset_top = -24.0 - _dialog_size.y
+	offset_bottom = -24.0
 
 
 func _input(event: InputEvent) -> void:

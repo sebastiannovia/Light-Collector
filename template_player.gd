@@ -337,6 +337,7 @@ var _respawn_pending := false
 var _fishing_phase := FishingPhase.NONE
 var _fishing_elapsed := 0.0
 var _fishing_tablet_caught := false
+var _fishing_result_tablet := false
 var _debug_menu: PanelContainer
 var _debug_invincible := false
 var _debug_sleep_frozen := false
@@ -723,17 +724,17 @@ func _handle_fishing_input() -> void:
 		return
 	if _fishing_phase == FishingPhase.WAITING:
 		if _fishing_elapsed >= FISHING_WAIT_TIME:
+			var fishing_inventory := get_node_or_null("PlayerInventory") as PlayerInventory
+			_fishing_result_tablet = fishing_inventory != null and not _fishing_tablet_caught and not fishing_inventory.has_item(FISHING_TABLET) and randf() < 0.5
 			_fishing_phase = FishingPhase.REELING
 			_fishing_elapsed = 0.0
-			_set_player_sprite_texture(SPECIAL_FRAMES.REEL[0])
+			var reel_frames: Array[Texture2D] = SPECIAL_FRAMES.REEL if _fishing_result_tablet else SPECIAL_FRAMES.STICK_REEL
+			_set_player_sprite_texture(reel_frames[0])
 		return
 	if _fishing_phase != FishingPhase.NONE:
 		return
 	var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
 	if not inventory:
-		return
-	if _fishing_tablet_caught or inventory.has_item(FISHING_TABLET):
-		_notify_message("You've already caught the tablet.")
 		return
 	if not _is_near_fishing_water():
 		_notify_message("Stand near the water to fish.")
@@ -778,12 +779,16 @@ func _advance_fishing(delta: float) -> void:
 			if previous_time < FISHING_WAIT_TIME and _fishing_elapsed >= FISHING_WAIT_TIME:
 				_notify_message("A bite! Press R to reel in.")
 		FishingPhase.REELING:
-			if frame < SPECIAL_FRAMES.REEL.size():
-				_set_player_sprite_texture(SPECIAL_FRAMES.REEL[frame])
+			var reel_frames: Array[Texture2D] = SPECIAL_FRAMES.REEL if _fishing_result_tablet else SPECIAL_FRAMES.STICK_REEL
+			if frame < reel_frames.size():
+				_set_player_sprite_texture(reel_frames[frame])
 			else:
 				var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
 				if inventory:
-					_fishing_tablet_caught = inventory.add_item(FISHING_TABLET, 1) == 1
+					if _fishing_result_tablet:
+						_fishing_tablet_caught = inventory.add_item(FISHING_TABLET, 1) > 0 or inventory.has_item(FISHING_TABLET)
+					else:
+						inventory.add_item(&"wood", 1)
 				_cancel_fishing()
 
 func _cancel_fishing() -> void:

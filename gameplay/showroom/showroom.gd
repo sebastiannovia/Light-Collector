@@ -1,5 +1,7 @@
 extends Node2D
 
+const MAP_PAPER := preload("res://UI/map_paper.gd")
+
 const MONSTER_SHOWCASES := [
 	{"name": "Jumper", "scene": preload("res://gameplay/Monsters/Jumper.tscn")},
 	{"name": "Charger", "scene": preload("res://gameplay/Monsters/Charger.tscn")},
@@ -429,12 +431,12 @@ func _add_hud_hint() -> void:
 	panel.offset_top = 12.0
 	panel.offset_right = 199.0
 	panel.offset_bottom = 54.0
+	MAP_PAPER.style_panel(panel, Vector2(12.0, 9.0))
 
 	var label := Label.new()
 	label.text = "SHOWROOM  •  F6 Respawn Preview  •  F1 Main Menu"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_color_override("font_color", Color("fff0bd"))
-	label.add_theme_font_size_override("font_size", 16)
+	MAP_PAPER.style_label(label, &"support")
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(label)

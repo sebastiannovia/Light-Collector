@@ -5,6 +5,7 @@ class_name RepairableBridge
 signal repaired
 
 const PROGRESS_PATH := "user://world_progress.cfg"
+const MAP_PAPER := preload("res://UI/map_paper.gd")
 const BROKEN_SOURCE_ID := 14
 const REPAIRED_SOURCE_ID := 13
 const BRIDGE_CELL := Vector2i(7, 4)
@@ -121,14 +122,12 @@ func _save_repaired_state() -> void:
 func _draw() -> void:
 	if Engine.is_editor_hint():
 		var editor_panel := Rect2(-148.0, -180.0, 296.0, 44.0)
-		draw_rect(editor_panel, Color("18212ded"))
-		draw_rect(editor_panel, Color("c49b58"), false, 2.0)
-		draw_string(ThemeDB.fallback_font, Vector2(-135.0, -152.0), "BROKEN BRIDGE — 20 WOOD", HORIZONTAL_ALIGNMENT_CENTER, 270.0, 17, Color("fff0bd"))
+		MAP_PAPER.draw_panel(self, editor_panel)
+		draw_string(ThemeDB.fallback_font, Vector2(-130.0, -151.0), "BROKEN BRIDGE — 20 WOOD", HORIZONTAL_ALIGNMENT_CENTER, 260.0, MAP_PAPER.SUPPORT_SIZE, MAP_PAPER.INK_COLOR)
 		return
 	if not _nearby or _repaired:
 		return
 	var panel := Rect2(-170.0, -190.0, 340.0, 56.0)
-	draw_rect(panel, Color("18212ded"))
-	draw_rect(panel, Color("c49b58"), false, 2.0)
-	draw_string(ThemeDB.fallback_font, Vector2(-158.0, -166.0), "Broken Bridge", HORIZONTAL_ALIGNMENT_CENTER, 316.0, 16, Color("fff0bd"))
-	draw_string(ThemeDB.fallback_font, Vector2(-158.0, -142.0), prompt_text, HORIZONTAL_ALIGNMENT_CENTER, 316.0, 15, Color("ffd166"))
+	MAP_PAPER.draw_panel(self, panel)
+	draw_string(ThemeDB.fallback_font, Vector2(-152.0, -165.0), "Broken Bridge", HORIZONTAL_ALIGNMENT_CENTER, 304.0, MAP_PAPER.BODY_SIZE, MAP_PAPER.INK_COLOR)
+	draw_string(ThemeDB.fallback_font, Vector2(-152.0, -142.0), prompt_text, HORIZONTAL_ALIGNMENT_CENTER, 304.0, MAP_PAPER.SUPPORT_SIZE, MAP_PAPER.INK_COLOR)

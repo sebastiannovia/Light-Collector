@@ -10,6 +10,7 @@ const DOOR := preload("res://Assets/BossWall/Boss_center_stone_door.png")
 const WALL_SHADER := preload("res://gameplay/MainBoss/boss_wall.gdshader")
 const GATE_CINEMATIC := preload("res://gameplay/MainBoss/boss_gate_cinematic.gd")
 const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
+const MAP_PAPER := preload("res://UI/map_paper.gd")
 const ROLL_DURATION := 1.85
 
 const TABLETS: Array[StringName] = [&"tablet_1", &"tablet_2", &"tablet_5", &"tablet_3", &"tablet_4"]
@@ -220,10 +221,11 @@ func _draw() -> void:
 	var prompt := "[E] Place Tablet  ·  %s  (%d/%d)" % [
 		SOCKET_NAMES[_nearby_socket], _placed_count(), TABLETS.size(),
 	]
-	var where := Vector2(SOCKET_X[_nearby_socket] - 225.0, 64.0)
+	var prompt_panel := Rect2(Vector2(SOCKET_X[_nearby_socket] - 225.0, 30.0), Vector2(450.0, 48.0))
+	MAP_PAPER.draw_panel(self, prompt_panel)
+	var where := Vector2(SOCKET_X[_nearby_socket] - 207.0, 61.0)
 	var font := ThemeDB.fallback_font
-	draw_string_outline(font, where, prompt, HORIZONTAL_ALIGNMENT_CENTER, 450, 25, 7, Color("20192a"))
-	draw_string(font, where, prompt, HORIZONTAL_ALIGNMENT_CENTER, 450, 25, GOLD)
+	draw_string(font, where, prompt, HORIZONTAL_ALIGNMENT_CENTER, 414, MAP_PAPER.BODY_SIZE, MAP_PAPER.INK_COLOR)
 
 
 func _is_placed(socket: int) -> bool:
@@ -406,6 +408,7 @@ func _build_debug_panel() -> void:
 	_debug_panel.name = "BossGateDebug"
 	_debug_panel.position = Vector2(28, 252)
 	_debug_panel.custom_minimum_size.x = 330
+	MAP_PAPER.style_panel(_debug_panel, Vector2(14.0, 12.0))
 	layer.add_child(_debug_panel)
 	_debug_panel.hide()
 
