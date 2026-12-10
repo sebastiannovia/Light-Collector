@@ -194,7 +194,7 @@ const PAUSE_MENU_SCENE = preload("res://gameplay/pause_menu/pause_menu.tscn")
 @export_range(1.0, 24.0, 0.5) var left_run_fps := 12.0
 @export_range(1.0, 12.0, 0.5) var idle_animation_fps := 4.0
 @export var transition_duration := 0.25
-@export_range(0.0, 96.0, 1.0) var tree_collision_radius := 28.0
+@export_range(0.0, 96.0, 1.0) var tree_collision_radius := 9.0
 
 @export_group("Night Eye Glow")
 @export var eye_glow_color := Color("ffca57")
@@ -250,7 +250,7 @@ const BLADE_PIVOT_DISTANCE := 22.0
 @export_range(0.0, 1000.0, 1.0) var health_current := LEVEL_HEALTH[0]
 @export_range(1.0, 1000.0, 1.0) var sleep_max := 100.0
 @export_range(0.0, 1000.0, 1.0) var sleep_current := 100.0
-@export_range(0.1, 1.0, 0.05) var exhausted_speed_multiplier := 0.30
+@export_range(0.1, 1.0, 0.05) var exhausted_speed_multiplier := 0.80
 @export_range(0.0, 3.0, 0.05) var damage_invulnerability_duration := 0.65
 @export_group("Damage Feedback")
 @export_range(0.0, 1800.0, 10.0) var hurt_knockback_force := 1050.0
@@ -605,7 +605,26 @@ func _update_depth_order() -> void:
 	z_index = clampi(roundi(sort_y / 8.0), 1, 256)
 
 func _resolve_ground_collisions(destination: Vector2) -> Vector2:
-	if not _ground_blocks_motion(global_position, destination):
+	var motion := destination - global_position
+	var feet := global_position + PLAYER_FEET_OFFSET
+	var first_hit := 1.0
+	var obstacle: HarvestableTree
+	for tree: HarvestableTree in get_tree().get_nodes_in_group("solid_tree_obstacles"):
+		if not current_area.is_ancestor_of(tree):
+			continue
+		var hit := tree.trunk_contact(feet, motion, tree_collision_radius)
+		if hit < first_hit:
+			first_hit = hit
+			obstacle = tree
+	if obstacle:
+		var normal := (feet + motion * first_hit - obstacle.trunk_center()).normalized()
+		var contact := global_position + motion * maxf(0.0, first_hit - 0.1 / motion.length())
+		if not _ground_blocks_motion(global_position, contact):
+			var slide_end := contact + (motion * (1.0 - first_hit)).slide(normal)
+			if not _ground_blocks_motion(contact, slide_end):
+				return slide_end
+			return contact
+	if not obstacle and not _ground_blocks_motion(global_position, destination, false):
 		return destination
 	var horizontal_step := Vector2(destination.x, global_position.y)
 	var vertical_step := Vector2(global_position.x, destination.y)
@@ -619,7 +638,7 @@ func _resolve_ground_collisions(destination: Vector2) -> Vector2:
 		return vertical_step
 	return global_position
 
-func _ground_blocks_motion(from_position: Vector2, to_position: Vector2) -> bool:
+func _ground_blocks_motion(from_position: Vector2, to_position: Vector2, check_trees := true) -> bool:
 	var feet_from := from_position + PLAYER_FEET_OFFSET
 	var feet_to := to_position + PLAYER_FEET_OFFSET
 	var samples := ceili(feet_from.distance_to(feet_to) / 8.0)
@@ -628,7 +647,7 @@ func _ground_blocks_motion(from_position: Vector2, to_position: Vector2) -> bool
 		if current_area.water_surface_at(point) == MapArea.WaterSurface.DEEP:
 			return true
 	for tree in get_tree().get_nodes_in_group("solid_tree_obstacles"):
-		if tree.has_method("blocks_player_motion") and tree.call("blocks_player_motion", feet_from, feet_to, tree_collision_radius):
+		if current_area.is_ancestor_of(tree) and tree.call("blocks_player_motion", feet_from, feet_to, tree_collision_radius):
 			return true
 	for node in get_tree().get_nodes_in_group("construction_obstacles"):
 		var site := node as ConstructionSite
@@ -1045,6 +1064,8 @@ func _respawn_at_main_base(hit_by_attacker: bool, preview: bool = false) -> void
 	player_sprite.show()
 	if not preview:
 		set_health(health_max)
+		set_sleep(sleep_max)
+		_sleep_elapsed = 0.0
 		_damage_invulnerability_left = damage_invulnerability_duration
 	_update_depth_order()
 	overlay.queue_free()
@@ -1652,7 +1673,7 @@ func _advance_run_animation(delta: float, frames: Array[Texture2D]) -> bool:
 	if frames_to_advance > 0:
 		_run_animation_elapsed = fmod(_run_animation_elapsed, frame_duration)
 		_run_animation_frame = (_run_animation_frame + frames_to_advance) % frames.size()
-	_set_player_sprite_texture(frames[_run_animation_frame])
+	_set_player_sprite_texture(frames[_run_animation_frame % frames.size()])
 	player_sprite.flip_h = false
 	return stepped
 
@@ -1735,7 +1756,7 @@ func _start_gather_action(target: Node2D) -> bool:
 	var side_distance := 86.0
 	var ground_offset := 0.0
 	if tree:
-		side_distance = maxf(side_distance, tree.trunk_collision_radius + tree_collision_radius + absf(tree.trunk_collision_offset.x) + 10.0)
+		side_distance = maxf(side_distance, tree.trunk_radius() + tree_collision_radius + absf(tree.trunk_collision_offset.x) + 10.0)
 	elif rock:
 		ground_offset = clampf(rock.art_height * 0.35, 18.0, 54.0)
 	var stand_height := resource_position.y + ground_offset - PLAYER_FEET_OFFSET.y

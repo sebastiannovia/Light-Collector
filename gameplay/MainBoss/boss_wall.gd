@@ -324,11 +324,9 @@ func _play_flashback_placeholder(index: int) -> void:
 
 
 func _main_base_is_complete() -> bool:
-	for node in get_tree().get_nodes_in_group("construction_sites"):
-		var site := node as ConstructionSite
-		if site and site.site_label == "Main Base":
-			return site.is_complete()
-	return false
+	var beacon := get_node_or_null(^"../../Main Base/MainBaseBeacon") as ConstructionSite
+	# The last stage installs the light recovered from the boss.
+	return beacon != null and beacon.get_stage_count() > 1 and beacon.get_stage_index() >= beacon.get_stage_count() - 1
 
 
 func _show_audit_sequence(event_id: String, steps: Array) -> void:

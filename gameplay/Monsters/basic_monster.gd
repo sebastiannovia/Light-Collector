@@ -605,8 +605,11 @@ func _advance_attack_animation(delta: float) -> void:
 			frame_index = intro_frames + (loop_elapsed % loop_frames)
 			frame_index = mini(frame_index, _attack_animation_frames.size() - 1)
 		while _spinner_damage_cycles_applied < completed_cycles:
-			_hit_attack_circle(global_position, attack_range)
 			_spinner_damage_cycles_applied += 1
+			_hit_attack_circle(global_position, attack_range)
+			# A lethal hit can synchronously cancel the attack via the death signal.
+			if _attack_animation_frames.is_empty():
+				return
 	elif display_name == "Charger" and attack_pattern == AttackPattern.CHARGE and _attack_travel_left > 0.0:
 		frame_index = elapsed_frame % _attack_animation_frames.size()
 	else:

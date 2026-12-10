@@ -13,6 +13,8 @@ var _end_sequence_started := false
 
 func _ready() -> void:
 	var base := $"MapAreas/Main Base" as MapArea
+	base.monster_spawning_enabled = false
+	_light_base_paths(base)
 	var cycle := $DayNight as DayNightCycle
 	cycle.hold_first_day()
 	var beacon := base.get_node("MainBaseBeacon") as ConstructionSite
@@ -40,6 +42,23 @@ func _ready() -> void:
 	tutorial.name = "OpeningTutorial"
 	add_child(tutorial)
 	tutorial.setup($Player, $"MapAreas/Start", base)
+
+
+func _light_base_paths(base: MapArea) -> void:
+	var ground := base.get_node("GroundArt") as TileMapLayer
+	var container := base.get_light_container()
+	for cell in ground.get_used_cells():
+		if not base.is_path_tile(cell):
+			continue
+		var markers: Array[LightPlacementMarker] = []
+		var axis := Vector2.DOWN if base.is_path_tile(cell + Vector2i.RIGHT) or base.is_path_tile(cell + Vector2i.LEFT) else Vector2.RIGHT
+		for side in [-1, 1]:
+			var light := LightPlacementMarker.new()
+			light.use_resin = true
+			light.position = ground.map_to_local(cell) + axis * float(side) * base.grid_step * 0.3
+			container.add_child(light)
+			markers.append(light)
+		base.mark_path_lit(cell, markers, true)
 
 
 func _play_beacon_completion(beacon: ConstructionSite) -> void:

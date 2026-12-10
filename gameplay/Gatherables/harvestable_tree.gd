@@ -82,7 +82,7 @@ static var _used_texture_rects: Dictionary[Texture2D, Rect2] = {}
 			_occlusion_material.set_shader_parameter("occluded_opacity", occluded_opacity_percent / 100.0)
 
 @export_group("Tree Collision")
-@export_range(8.0, 128.0, 1.0) var trunk_collision_radius := 42.0
+@export_range(8.0, 128.0, 1.0) var trunk_collision_radius := 29.0
 @export var trunk_collision_offset := Vector2.ZERO
 
 @export_group("Hollow Eyes")
@@ -135,14 +135,47 @@ func _ready() -> void:
 		_open_passage(false)
 	queue_redraw()
 
+# Centers in source pixels, measured across the roots eight pixels above their bottom.
+const ROOT_CENTERS := {
+	"forest_sprucetree_01": Vector2(0, -34), "forest_sprucetree_02": Vector2(1, -29),
+	"forest_sprucetree_03": Vector2(-2, -36), "forest_talltree_01": Vector2(-2, -19),
+	"forest_tree_01": Vector2(-12, -12), "forest_tree_02": Vector2(9, -9),
+	"forest_tree_03": Vector2(-16, -11), "forest_tree_04": Vector2(-8, -11),
+	"forest_tree_05": Vector2(-8, -11), "forest_tree_withhole_01": Vector2(-12, -12),
+	"forest_tree_withhole_05": Vector2(-8, -11),
+}
+
+func trunk_center() -> Vector2:
+	var offset := Vector2.ZERO
+	if _selected_tree_texture and passage_cut_side.is_zero_approx():
+		offset = ROOT_CENTERS.get(_selected_tree_texture.resource_path.get_file().get_basename(), Vector2.ZERO)
+	return to_global(texture_offset + offset * tree_scale + trunk_collision_offset)
+
+
+func trunk_radius() -> float:
+	return trunk_collision_radius * tree_scale if passage_cut_side.is_zero_approx() else trunk_collision_radius
+
+
+# Fraction of the step at first contact. An overlapping player may move outward.
+func trunk_contact(feet: Vector2, motion: Vector2, player_radius: float) -> float:
+	if _depleted or motion.is_zero_approx():
+		return 1.0
+	var offset := feet - trunk_center()
+	var approach := offset.dot(motion)
+	if approach >= 0.0:
+		return 1.0
+	var radius := trunk_radius() + player_radius
+	var gap := offset.length_squared() - radius * radius
+	if gap <= 0.0:
+		return 0.0
+	var discriminant := approach * approach - motion.length_squared() * gap
+	if discriminant <= 0.0:
+		return 1.0
+	return minf(1.0, gap / (-approach + sqrt(discriminant)))
+
+
 func blocks_player_motion(from_position: Vector2, to_position: Vector2, player_radius: float) -> bool:
-	if _depleted:
-		return false
-	var collision_center := global_position + trunk_collision_offset
-	var minimum_distance := trunk_collision_radius + player_radius
-	var old_distance := from_position.distance_to(collision_center)
-	var new_distance := to_position.distance_to(collision_center)
-	return new_distance < minimum_distance and new_distance < old_distance
+	return trunk_contact(from_position, to_position - from_position, player_radius) < 1.0
 
 func get_visual_half_width() -> float:
 	var widest_texture := 0.0
@@ -391,7 +424,32 @@ func _save_passage_open() -> void:
 		push_warning("Could not save passage state for %s (error %d)." % [key, error])
 
 
+func _clear_passage_walls() -> void:
+	# The log and the adjoining map can each have a painted wall at the crossing.
+	var outward := -passage_cut_side.normalized()
+	var edge := position
+	if outward.x != 0.0:
+		edge.x = _map_area.area_size.x if outward.x > 0 else 0.0
+	else:
+		edge.y = _map_area.area_size.y if outward.y > 0 else 0.0
+	for distance in [-1.0, 1.0]:
+		var point := _map_area.to_global(edge + outward * float(distance))
+		for node in _map_area.get_parent().get_children():
+			var area := node as MapArea
+			if not area or not Rect2(Vector2.ZERO, area.area_size).has_point(area.to_local(point)):
+				continue
+			var layer := area.get_node_or_null("WorldArt") as TileMapLayer
+			if layer and layer.tile_set:
+				var cell := layer.local_to_map(layer.to_local(point))
+				var id := layer.get_cell_source_id(cell)
+				if id >= 0:
+					var atlas := layer.tile_set.get_source(id) as TileSetAtlasSource
+					if atlas and atlas.texture and atlas.texture.resource_path.get_file().begins_with("forest_walls_"):
+						layer.erase_cell(cell)
+
+
 func _open_passage(persist: bool) -> void:
+	_clear_passage_walls.call_deferred()
 	_depleted = true
 	_nearby_player = false
 	remove_from_group("solid_tree_obstacles")

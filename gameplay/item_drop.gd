@@ -91,8 +91,7 @@ func _within_reach(actor: Node2D) -> bool:
 	if not get_world_2d().direct_space_state.intersect_ray(ray).is_empty():
 		return false
 	for tree: HarvestableTree in get_tree().get_nodes_in_group("solid_tree_obstacles"):
-		var center := tree.global_position + tree.trunk_collision_offset
-		if Geometry2D.get_closest_point_to_segment(center, feet, global_position).distance_to(center) < tree.trunk_collision_radius:
+		if tree.blocks_player_motion(feet, global_position, 0.0):
 			return false
 	return true
 
