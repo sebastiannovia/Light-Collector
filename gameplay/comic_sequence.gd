@@ -194,7 +194,7 @@ func _start_sequence(sequence_name: String, panels: Array[Texture2D]) -> void:
 	_clear_panel_layers()
 	_sequence_name = sequence_name
 	if sequence_name == "boss":
-		GameAudio.play_music(&"end_comic_music", -15.0, true)
+		GameAudio.play_music_cue(&"end_comic_music", -22.0, 1.2)
 	_panels = panels
 	_panel_index = 0
 	_phase_time = 0.0
@@ -339,7 +339,7 @@ func _ease_out(value: float) -> float:
 
 func _finish_sequence() -> void:
 	_playing = false
-	GameAudio.stop_music()
+	GameAudio.resume_music_context()
 	visible = false
 	_clear_panel_layers()
 	get_tree().remove_meta(&"story_input_pause")

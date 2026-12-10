@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dmqi5rsaifm7p"
+path="res://.godot/imported/Day theme test Light Collector.mp3-8730a638e87c7a47689a5e72e5dc8992.mp3str"
+
+[deps]
+
+source_file="res://music/Day theme test Light Collector.mp3"
+dest_files=["res://.godot/imported/Day theme test Light Collector.mp3-8730a638e87c7a47689a5e72e5dc8992.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

@@ -18,6 +18,7 @@ func _ready() -> void:
 	_setup_button(tutorials_button, HIGHLIGHT_ART, _show_tutorials)
 	_setup_button(exit_button, HIGHLIGHT_ART, _on_button_exit_pressed)
 	_build_tutorials()
+	GameAudio.start_world_music()
 	start_button.grab_focus()
 
 
@@ -90,6 +91,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_button_start_pressed() -> void:
+	GameAudio.start_world_music()
 	get_tree().change_scene_to_file("res://MapLayoutTemplate.tscn")
 
 

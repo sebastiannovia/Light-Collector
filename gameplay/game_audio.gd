@@ -34,16 +34,43 @@ const SOUNDS: Dictionary = {
 	&"wood_chopping": preload("res://sound_effects/wood_chopping.wav"),
 }
 
-var _music_player: AudioStreamPlayer
+const MUSIC: Dictionary = {
+	&"day_theme": preload("res://music/Day theme test Light Collector.mp3"),
+	&"night_theme": preload("res://music/Night theme test 1 Light Collector.mp3"),
+	&"day_to_night": preload("res://music/Day to night jingle.mp3"),
+	&"night_to_day": preload("res://music/Night to day jingle.mp3"),
+	&"boss_theme": preload("res://music/Boss battle theme.mp3"),
+	&"sad_theme": preload("res://music/Sad theme.mp3"),
+}
+
+const MUSIC_FADE_SECONDS := 1.5
+const MUSIC_SILENCE_DB := -60.0
+
+var _music_players: Array[AudioStreamPlayer] = []
+var _music_index := -1
+var _active_music_id: StringName = &""
+var _music_tween: Tween
 var _last_sfx: Dictionary = {}
+var _world_music_id: StringName = &""
+var _music_override_id: StringName = &""
+var _day_night_cycle: DayNightCycle
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_music_player = AudioStreamPlayer.new()
-	_music_player.name = "MusicPlayer"
-	_music_player.bus = "Master"
-	add_child(_music_player)
+	for index in 2:
+		var player := AudioStreamPlayer.new()
+		player.name = "MusicPlayer%d" % index
+		player.bus = "Master"
+		add_child(player)
+		_music_players.append(player)
+	_world_music_id = &"day_theme"
+	call_deferred("_start_default_music")
+
+
+func _start_default_music() -> void:
+	if _music_index < 0 and _music_override_id.is_empty() and not _world_music_id.is_empty():
+		play_music(_world_music_id, -6.0, true)
 
 
 func play_sfx(sound_id: StringName, volume_db := 0.0, pitch_scale := 1.0) -> void:
@@ -65,21 +92,133 @@ func play_sfx(sound_id: StringName, volume_db := 0.0, pitch_scale := 1.0) -> voi
 	player.play()
 
 
-func play_music(sound_id: StringName, volume_db := -12.0, loop := true) -> void:
-	if not SOUNDS.has(sound_id):
+func play_music(sound_id: StringName, volume_db := -12.0, loop := true, fade_seconds := MUSIC_FADE_SECONDS) -> void:
+	var stream: AudioStream = MUSIC.get(sound_id, SOUNDS.get(sound_id))
+	if not stream:
 		push_warning("Unknown music track: %s" % sound_id)
 		return
-	if _music_player.playing and _music_player.stream == SOUNDS[sound_id]:
+	if _music_index >= 0 and _active_music_id == sound_id and _music_players[_music_index].playing:
 		return
-	_music_player.stop()
-	_music_player.stream = SOUNDS[sound_id]
-	if _music_player.stream is AudioStreamMP3:
-		(_music_player.stream as AudioStreamMP3).loop = loop
-	_music_player.volume_db = volume_db
-	_music_player.play()
+	if _music_tween and _music_tween.is_running():
+		_music_tween.kill()
+
+	var next_index := 0 if _music_index < 0 else 1 - _music_index
+	var next_player := _music_players[next_index]
+	next_player.stop()
+	next_player.stream = stream
+	if next_player.stream is AudioStreamMP3:
+		(next_player.stream as AudioStreamMP3).loop = loop
+	next_player.volume_db = MUSIC_SILENCE_DB
+	next_player.play()
+
+	_music_tween = create_tween()
+	_music_tween.set_parallel(true)
+	_music_tween.tween_property(next_player, "volume_db", volume_db, maxf(0.0, fade_seconds))
+	for index in _music_players.size():
+		if index == next_index:
+			continue
+		var old_player := _music_players[index]
+		if old_player.playing:
+			_music_tween.tween_property(old_player, "volume_db", MUSIC_SILENCE_DB, maxf(0.0, fade_seconds))
+			_music_tween.tween_callback(_stop_player.bind(old_player)).set_delay(maxf(0.0, fade_seconds))
+	_music_index = next_index
+	_active_music_id = sound_id
 
 
-func stop_music() -> void:
-	if is_instance_valid(_music_player):
-		_music_player.stop()
-		_music_player.stream = null
+func play_music_cue(sound_id: StringName, volume_db := -12.0, fade_seconds := 0.35) -> void:
+	var stream: AudioStream = MUSIC.get(sound_id, SOUNDS.get(sound_id))
+	if not stream:
+		push_warning("Unknown music cue: %s" % sound_id)
+		return
+	var player := AudioStreamPlayer.new()
+	player.name = "MusicCue_%s" % String(sound_id)
+	player.stream = stream
+	player.volume_db = MUSIC_SILENCE_DB
+	player.bus = "Master"
+	player.finished.connect(player.queue_free)
+	add_child(player)
+	player.play()
+	var fade := create_tween()
+	fade.tween_property(player, "volume_db", volume_db, maxf(0.0, fade_seconds))
+
+
+func start_world_music() -> void:
+	if is_instance_valid(_day_night_cycle):
+		_world_music_id = &"night_theme" if _day_night_cycle.is_night else &"day_theme"
+	elif _world_music_id.is_empty():
+		_world_music_id = &"day_theme"
+	_music_override_id = &""
+	play_music(_world_music_id, -6.0, true)
+
+
+func play_boss_music() -> void:
+	_music_override_id = &"boss_theme"
+	play_music(_music_override_id, -5.0, true)
+
+
+func play_sad_theme() -> void:
+	_music_override_id = &"sad_theme"
+	play_music(_music_override_id, -5.0, false)
+	if _music_index >= 0:
+		var player := _music_players[_music_index]
+		if not player.finished.is_connected(_on_active_music_finished):
+			player.finished.connect(_on_active_music_finished)
+
+
+func leave_boss_music() -> void:
+	if _music_override_id == &"sad_theme":
+		return
+	_music_override_id = &""
+	resume_music_context()
+
+
+func bind_day_night(cycle: DayNightCycle) -> void:
+	if not is_instance_valid(cycle):
+		return
+	if is_instance_valid(_day_night_cycle) and _day_night_cycle.night_changed.is_connected(_on_night_changed):
+		_day_night_cycle.night_changed.disconnect(_on_night_changed)
+	_day_night_cycle = cycle
+	_day_night_cycle.night_changed.connect(_on_night_changed)
+	_world_music_id = &"night_theme" if cycle.is_night else &"day_theme"
+	if _music_override_id.is_empty():
+		play_music(_world_music_id, -6.0, true)
+
+
+func resume_music_context() -> void:
+	var sound_id := _music_override_id if not _music_override_id.is_empty() else _world_music_id
+	if not sound_id.is_empty():
+		play_music(sound_id, -6.0 if sound_id in [&"day_theme", &"night_theme"] else -5.0, sound_id != &"sad_theme")
+
+
+func _on_night_changed(is_night: bool) -> void:
+	_world_music_id = &"night_theme" if is_night else &"day_theme"
+	if _music_override_id.is_empty():
+		play_music_cue(&"day_to_night" if is_night else &"night_to_day", -3.0, 0.45)
+		play_music(_world_music_id, -6.0, true)
+
+
+func _on_active_music_finished() -> void:
+	if _active_music_id != &"sad_theme":
+		return
+	_music_override_id = &""
+	_music_index = -1
+	_active_music_id = &""
+	resume_music_context()
+
+
+func stop_music(fade_seconds := MUSIC_FADE_SECONDS) -> void:
+	if _music_tween and _music_tween.is_running():
+		_music_tween.kill()
+	_music_tween = create_tween()
+	_music_tween.set_parallel(true)
+	for player in _music_players:
+		if player.playing:
+			_music_tween.tween_property(player, "volume_db", MUSIC_SILENCE_DB, maxf(0.0, fade_seconds))
+			_music_tween.tween_callback(_stop_player.bind(player)).set_delay(maxf(0.0, fade_seconds))
+	_music_index = -1
+	_active_music_id = &""
+
+
+func _stop_player(player: AudioStreamPlayer) -> void:
+	if is_instance_valid(player):
+		player.stop()

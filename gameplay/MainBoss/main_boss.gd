@@ -222,6 +222,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _begin_fight() -> void:
+	GameAudio.play_boss_music()
 	_fighting = true
 	_field_time = 0.0
 	_effects.queue_redraw()
@@ -539,6 +540,8 @@ func _update_fight_camera() -> void:
 
 func _release_arena() -> void:
 	_fighting = false
+	if not _won:
+		GameAudio.leave_boss_music()
 	_end_attack()
 	_player.movement_bounds = Rect2()
 
@@ -565,6 +568,7 @@ func _retry() -> void:
 
 func _finish_fight() -> void:
 	_won = true
+	GameAudio.play_sad_theme()
 	_release_arena()
 	_title.text = "The Hollow Fox defeated"
 	_detail.text = "All tails destroyed."

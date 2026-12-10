@@ -357,6 +357,10 @@ func _ready() -> void:
 	_sword_hit_shape.radius = BLADE_WIDTH * 0.5
 	_update_player_sprite()
 	_day_night_cycle = get_tree().get_first_node_in_group("day_night_cycle") as DayNightCycle
+	if is_instance_valid(_day_night_cycle):
+		GameAudio.bind_day_night(_day_night_cycle)
+	else:
+		GameAudio.start_world_music()
 	_eye_glow_material = ShaderMaterial.new()
 	_eye_glow_material.shader = PLAYER_EYE_GLOW_SHADER
 	_eye_glow_material.set_shader_parameter("glow_color", eye_glow_color)
@@ -945,6 +949,7 @@ func take_damage(amount: float, attacker_position: Vector2 = Vector2.INF) -> voi
 		return
 	if _dash_time_left > 0.0:
 		return
+	GameAudio.play_sfx(&"player_damage", -1.0)
 	set_health(health_current - amount)
 	_damage_invulnerability_left = damage_invulnerability_duration
 	var push_direction := -facing_direction

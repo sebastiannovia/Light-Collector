@@ -167,7 +167,7 @@ func _input(event: InputEvent) -> void:
 
 func _finish() -> void:
 	_active = false
-	GameAudio.stop_music()
+	GameAudio.resume_music_context()
 	visible = false
 	if _owns_pause:
 		get_tree().remove_meta(&"story_input_pause")
