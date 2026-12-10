@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://c4di31gayav8q"
+path="res://.godot/imported/Night to day jingle.mp3-9070de5124a7118ee422b630ed1d5df5.mp3str"
+
+[deps]
+
+source_file="res://music/Night to day jingle.mp3"
+dest_files=["res://.godot/imported/Night to day jingle.mp3-9070de5124a7118ee422b630ed1d5df5.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

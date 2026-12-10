@@ -13,7 +13,7 @@
 [sub_resource type="Resource" id="clay_1"]
 script = ExtResource("3_requirement")
 item_id = &"clay"
-quantity = 6
+quantity = 1
 
 [sub_resource type="Resource" id="stone_1"]
 script = ExtResource("3_requirement")
@@ -34,7 +34,7 @@ visual_texture = ExtResource("art_1")
 [sub_resource type="Resource" id="clay_2"]
 script = ExtResource("3_requirement")
 item_id = &"clay"
-quantity = 12
+quantity = 2
 
 [sub_resource type="Resource" id="stone_2"]
 script = ExtResource("3_requirement")
@@ -55,7 +55,7 @@ visual_texture = ExtResource("art_2")
 [sub_resource type="Resource" id="clay_3"]
 script = ExtResource("3_requirement")
 item_id = &"clay"
-quantity = 18
+quantity = 3
 
 [sub_resource type="Resource" id="stone_3"]
 script = ExtResource("3_requirement")
@@ -76,7 +76,7 @@ visual_texture = ExtResource("art_3")
 [sub_resource type="Resource" id="clay_4"]
 script = ExtResource("3_requirement")
 item_id = &"clay"
-quantity = 24
+quantity = 4
 
 [sub_resource type="Resource" id="stone_4"]
 script = ExtResource("3_requirement")
