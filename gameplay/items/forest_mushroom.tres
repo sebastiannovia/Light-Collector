@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://qh3uaoo8bnse"]
+[gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://cp7tfksl0iomr"]
 
 [ext_resource type="Texture2D" uid="uid://c3lpvngrl6ixb" path="res://gameplay/items/ground_mushroom_red.tres" id="1_0v8af"]
 [ext_resource type="Script" uid="uid://i584axpxrco5" path="res://gameplay/item_definition.gd" id="1_item_definition"]

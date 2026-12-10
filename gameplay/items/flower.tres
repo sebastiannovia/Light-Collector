@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://cfqn4fyo7u5nk"]
+[gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://cibofmjcrir5y"]
 
 [ext_resource type="Script" uid="uid://i584axpxrco5" path="res://gameplay/item_definition.gd" id="1_item"]
 [ext_resource type="Texture2D" uid="uid://cr3ojds2dc7n7" path="res://Assets/flowers/flower_1pinkwhite.png" id="flower_1"]

@@ -86,25 +86,29 @@ texture_region_size = Vector2i(256, 256)
 texture = ExtResource("3_8vlnj")
 texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
-0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, 43, 128, 43, 128, 128, -128, 128)
+0:0/0/physics_layer_0/polygon_1/points = PackedVector2Array(-128, -128, -43, -128, -43, 43, -128, 43)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_xlgn1"]
 texture = ExtResource("4_kecem")
 texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
-0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, 43, 128, 43, 128, 128, -128, 128)
+0:0/0/physics_layer_0/polygon_1/points = PackedVector2Array(43, -128, 128, -128, 128, 43, 43, 43)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_yv4qi"]
 texture = ExtResource("5_02cr5")
 texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
-0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, -43, -128, -43)
+0:0/0/physics_layer_0/polygon_1/points = PackedVector2Array(-128, -43, -43, -43, -43, 128, -128, 128)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_xtdmm"]
 texture = ExtResource("6_kf0eh")
 texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
-0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, -43, -128, -43)
+0:0/0/physics_layer_0/polygon_1/points = PackedVector2Array(43, -43, 128, -43, 128, 128, 43, 128)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_5m7vt"]
 texture = ExtResource("7_ovvof")
@@ -128,13 +132,15 @@ texture_region_size = Vector2i(256, 256)
 texture = ExtResource("10_sfys7")
 texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
-0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, -42, -128, -42)
+0:0/0/physics_layer_0/polygon_1/points = PackedVector2Array(-128, -42, -42, -42, -42, 128, -128, 128)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_hmux1"]
 texture = ExtResource("11_wne8u")
 texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
-0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, -42, -128, -42)
+0:0/0/physics_layer_0/polygon_1/points = PackedVector2Array(42, -42, 128, -42, 128, 128, 42, 128)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_335a1"]
 texture = ExtResource("12_d1ms1")
@@ -146,7 +152,8 @@ texture_region_size = Vector2i(256, 256)
 texture = ExtResource("13_80hsn")
 texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
-0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, 42, 128, 42, 128, 128, -128, 128)
+0:0/0/physics_layer_0/polygon_1/points = PackedVector2Array(-128, -128, -42, -128, -42, 42, -128, 42)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_qwv07"]
 texture = ExtResource("14_iu65g")
@@ -158,7 +165,8 @@ texture_region_size = Vector2i(256, 256)
 texture = ExtResource("15_pp4pc")
 texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
-0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, -128, 128, -128, 128, 128, -128, 128)
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-128, 42, 128, 42, 128, 128, -128, 128)
+0:0/0/physics_layer_0/polygon_1/points = PackedVector2Array(42, -128, 128, -128, 128, 42, 42, 42)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_52r2h"]
 texture = ExtResource("16_a26c2")
