@@ -48,7 +48,7 @@ const EYE_INDICATOR_FRAMES: Array[Texture2D] = [
 		arena = value.abs()
 		queue_redraw()
 ## Wall height in boss-local pixels. The wall is active during combat.
-@export var rear_wall_y := -440.0
+@export var rear_wall_y := -485.0
 @export var field_color := Color("bd72ff")
 @export_group("Reward")
 @export_range(0, 24, 1) var core_light_reward := 6
@@ -115,6 +115,7 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		set_physics_process(false)
 		return
+	
 	for side in range(_tails.size()):
 		_tails[side].defeated.connect(_on_tail_defeated.bind(side))
 		_tails[side].set_active(false)
@@ -139,8 +140,12 @@ func _ready() -> void:
 	add_child(wall)
 	_rear_wall = CollisionShape2D.new()
 	_rear_wall.shape = RectangleShape2D.new()
-	_rear_wall.disabled = true
 	wall.add_child(_rear_wall)
+	var rear_wall_front := clampf(rear_wall_y, arena.position.y + 48.0, arena.end.y - 180.0)
+	var rear_wall_shape := _rear_wall.shape as RectangleShape2D
+	rear_wall_shape.size = Vector2(arena.size.x + 64.0, 48.0)
+	_rear_wall.position = Vector2(arena.get_center().x, rear_wall_front - 24.0)
+	_rear_wall.set_deferred("disabled", false)
 	_effects.draw.connect(_draw_attack_effects)
 	_create_tail_status_guide()
 	_panel.hide()
@@ -218,6 +223,7 @@ func _begin_fight() -> void:
 	wall_shape.size = Vector2(arena.size.x + 64.0, 48.0)
 	_rear_wall.position = Vector2(arena.get_center().x, wall_front - 24.0)
 	_rear_wall.set_deferred("disabled", false)
+
 	var feet_shape := _player.feet_collision
 	var feet_half_height := (feet_shape.shape as RectangleShape2D).size.y * 0.5
 	var front_limit := to_global(Vector2(0, wall_front - feet_shape.position.y + feet_half_height + 2.0)).y
@@ -489,7 +495,8 @@ func _release_arena() -> void:
 	_fighting = false
 	_end_attack()
 	_player.movement_bounds = Rect2()
-	_rear_wall.set_deferred("disabled", true)
+
+	
 	_fight_camera.enabled = false
 	_player.camera.make_current()
 	_player.camera.reset_smoothing()

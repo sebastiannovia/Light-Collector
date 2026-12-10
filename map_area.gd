@@ -6,6 +6,7 @@ signal layout_changed
 
 const FLOOR_SATURATION_SHADER := preload("res://floor_saturation.gdshader")
 const FOREST_PATH_ATLAS := "res://Tiles/Atlases/forest_paths.png"
+const CLAY_REGEN_SECONDS := 120.0
 const CLAY_SHORE_TEXTURES := [
 	"clay_shore_empty_animated.png",
 	"clay_shore_one_animated.png",
@@ -166,7 +167,9 @@ static func clay_source_id(tiles: TileSet, quantity: int) -> int:
 	return -1
 
 
-func _create_clay_deposit(layer: TileMapLayer, cell: Vector2i, quantity_left: int) -> void:
+func _create_clay_deposit(layer: TileMapLayer, cell: Vector2i, quantity_left: int, refill_quantity := 0) -> void:
+	if refill_quantity == 0:
+		refill_quantity = quantity_left
 	var deposit := HarvestableRock.new()
 	deposit.name = "ClayDeposit_%d_%d" % [cell.x, cell.y]
 	var tile_center := layer.map_to_local(cell)
@@ -188,11 +191,11 @@ func _create_clay_deposit(layer: TileMapLayer, cell: Vector2i, quantity_left: in
 	deposit.interaction_range = 176.0
 	deposit.prompt_text = "[E] Dig Clay"
 	deposit.yield_item_id = &"clay"
-	deposit.mined.connect(_on_clay_deposit_mined.bind(layer, cell, quantity_left - 1, alternative))
+	deposit.mined.connect(_on_clay_deposit_mined.bind(layer, cell, quantity_left - 1, alternative, refill_quantity))
 	add_child(deposit)
 
 
-func _on_clay_deposit_mined(_item_id: StringName, _quantity: int, layer: TileMapLayer, cell: Vector2i, quantity_left: int, alternative: int) -> void:
+func _on_clay_deposit_mined(_item_id: StringName, _quantity: int, layer: TileMapLayer, cell: Vector2i, quantity_left: int, alternative: int, refill_quantity: int) -> void:
 	if not is_instance_valid(layer) or not layer.tile_set:
 		return
 	var next_source := clay_source_id(layer.tile_set, quantity_left)
@@ -200,7 +203,17 @@ func _on_clay_deposit_mined(_item_id: StringName, _quantity: int, layer: TileMap
 		return
 	layer.set_cell(cell, next_source, Vector2i.ZERO, alternative)
 	if quantity_left > 0:
-		_create_clay_deposit(layer, cell, quantity_left)
+		_create_clay_deposit(layer, cell, quantity_left, refill_quantity)
+		return
+	await get_tree().create_timer(CLAY_REGEN_SECONDS, false).timeout
+	if not is_instance_valid(layer) or not layer.tile_set:
+		return
+	if layer.get_cell_source_id(cell) != clay_source_id(layer.tile_set, 0):
+		return
+	var refill_source := clay_source_id(layer.tile_set, refill_quantity)
+	if refill_source >= 0:
+		layer.set_cell(cell, refill_source, Vector2i.ZERO, alternative)
+		_create_clay_deposit(layer, cell, refill_quantity)
 
 
 func water_surface_at(world_point: Vector2) -> WaterSurface:
@@ -218,7 +231,9 @@ func water_surface_at(world_point: Vector2) -> WaterSurface:
 		if not tile:
 			continue
 		var tile_type := str(tile.get_custom_data_by_layer_id(type_layer))
-		if tile_type.begins_with("bridge_"):
+		if tile_type == "bridge_broken":
+			return WaterSurface.DEEP
+		elif tile_type.begins_with("bridge_"):
 			var offset := (local_point - layer.map_to_local(cell)) / Vector2(layer.tile_set.tile_size)
 			if _bridge_covers_point(tile_type, offset):
 				return WaterSurface.DRY

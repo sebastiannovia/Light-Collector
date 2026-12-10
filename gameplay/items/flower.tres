@@ -60,6 +60,6 @@ max_stack_size = 20
 max_carry_quantity = 60
 icon = SubResource("FlowerArt_1")
 ground_icons = Array[Texture2D]([SubResource("FlowerArt_1"), SubResource("FlowerArt_2"), SubResource("FlowerArt_3"), SubResource("FlowerArt_4"), SubResource("FlowerArt_5"), SubResource("FlowerArt_6"), SubResource("FlowerArt_7"), SubResource("FlowerArt_8")])
-ground_icon_size = 76.0
+ground_icon_size = 104.0
 world_color = Color(0.93, 0.44, 0.62, 1)
 restore_health = 50.0

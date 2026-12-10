@@ -277,6 +277,8 @@ const BLADE_PIVOT_DISTANCE := 22.0
 @onready var player_sprite: Sprite2D = $PlayerSprite
 
 var current_area: MapArea
+var _blocked_resin_notice_side := ""
+var _blocked_resin_notice_position := Vector2.ZERO
 var tutorial_controls_locked := false
 var tutorial_exit_locked := false
 var _tutorial_move_target: Node2D
@@ -379,6 +381,8 @@ func _ready() -> void:
 	_bind_base_progress.call_deferred()
 
 func _process(delta: float) -> void:
+	_update_path_light_hint()
+	_update_resin_notice_latch()
 	if not transitioning and not _respawn_pending and _game_tip_window.open_next():
 		return
 	if _respawn_pending:
@@ -802,6 +806,9 @@ func _try_interact_with_nearby_object() -> bool:
 		var resource := node as Node2D
 		if not resource.is_visible_in_tree() or resource.is_queued_for_deletion():
 			continue
+		var tree := node as HarvestableTree
+		if tree and not tree.can_approach_from(feet):
+			continue
 		var rock := node as HarvestableRock
 		var distance := rock.interaction_distance(self) if rock else feet.distance_to(resource.global_position)
 		if distance <= float(resource.get("interaction_range")) and distance < nearest_distance:
@@ -1160,6 +1167,11 @@ func _try_place_path_lights(use_resin := false) -> void:
 	if current_area.has_light_pair_for_path(path_cell):
 		_notify_message("This Path tile is already lit.", Color("ffd166"))
 		return
+	var light_offsets := _path_light_offsets(path_cell)
+	_place_path_lights(ground, path_cell, light_offsets, use_resin)
+
+
+func _path_light_offsets(path_cell: Vector2i) -> Array[Vector2]:
 	var has_up := current_area.is_path_tile(path_cell + Vector2i.UP)
 	var has_right := current_area.is_path_tile(path_cell + Vector2i.RIGHT)
 	var has_down := current_area.is_path_tile(path_cell + Vector2i.DOWN)
@@ -1184,6 +1196,23 @@ func _try_place_path_lights(use_resin := false) -> void:
 			light_offsets = [Vector2.UP, Vector2.DOWN]
 		else:
 			light_offsets = [Vector2.LEFT, Vector2.RIGHT]
+	return light_offsets
+
+
+func _update_path_light_hint() -> void:
+	if not player_hud:
+		return
+	var cost := 0
+	if current_area and not transitioning and not _respawn_pending and not tutorial_controls_locked:
+		var ground := current_area.get_node_or_null("GroundArt") as TileMapLayer
+		if ground:
+			var cell := ground.local_to_map(ground.to_local(global_position))
+			if current_area.is_path_tile(cell) and not current_area.has_light_pair_for_path(cell):
+				cost = _path_light_offsets(cell).size()
+	player_hud.call("set_path_light_cost", cost)
+
+
+func _place_path_lights(ground: TileMapLayer, path_cell: Vector2i, light_offsets: Array[Vector2], use_resin: bool) -> void:
 	var cost := light_offsets.size()
 	var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
 	if use_resin:
@@ -1216,7 +1245,7 @@ func _try_place_path_lights(use_resin := false) -> void:
 		markers.append(marker)
 	current_area.mark_path_lit(path_cell, markers, use_resin)
 	if use_resin:
-		show_game_tip_once("resin_path_light", "A Stronger Light", "This light crystal has been coated in hardened resin. It’s more sturdy than an average light crystal.\n\nTIP\nCombine Lights with Resin to strengthen them. Resin Lights will never go out.")
+		show_game_tip_once("resin_light_crafted", "A Stronger Light", "This light crystal has been coated in hardened resin. It’s more sturdy than an average light crystal.\n\nTIP\nCombine Lights with Resin to strengthen them. Resin Lights will never go out.")
 	else:
 		show_game_tip_once("normal_path_light", "Light Keeps Monsters Away", "A light crystal has been stuck into the ground here. Its light will keep away monsters.\n\nTIP\nCollect light crystals by slaying monsters. You can light up paths by pressing F if you have enough light crystals.")
 	var message := "Path lit permanently." if use_resin else "Path lit. Normal lights burn out over time."
@@ -1268,9 +1297,63 @@ func _neighbor_for_exit(area: MapArea, direction: String, crossing_point: Vector
 			show_game_tip_once("stay_on_east_path", "Something Compels You East", "Something compels you to keep going east. You can explore more later.")
 		return null
 	var neighbor := _connected_exit_area(area, direction, crossing_point)
-	if neighbor and not _ground_blocks_motion(global_position, crossing_point):
-		return neighbor
+	if neighbor:
+		var resin_side := _resin_passage_side(area, direction, neighbor)
+		if not resin_side.is_empty():
+			var log_gate := _resin_passage_gate(resin_side, area, neighbor)
+			if log_gate and not log_gate.passage_is_open():
+				_show_blocked_resin_entry(resin_side, crossing_point)
+				return null
+		if not _ground_blocks_motion(global_position, crossing_point):
+			return neighbor
 	return null
+
+
+func _resin_passage_side(area: MapArea, direction: String, neighbor: MapArea) -> String:
+	if area.name == &"Resin":
+		return direction
+	if neighbor.name != &"Resin":
+		return ""
+	match direction:
+		"north":
+			return "south"
+		"east":
+			return "west"
+		"south":
+			return "north"
+		"west":
+			return "east"
+	return ""
+
+
+func _resin_passage_gate(side: String, area: MapArea, neighbor: MapArea) -> HarvestableTree:
+	var resin := area if area.name == &"Resin" else neighbor
+	if side == "east":
+		var east_point := resin.global_position + Vector2(resin.area_size.x + 1.0, resin.area_size.y * 0.5)
+		var east_area := _area_at(east_point)
+		return east_area.get_node_or_null(^"ResinPassageLog") as HarvestableTree if east_area else null
+	var gate_name := ""
+	match side:
+		"north":
+			gate_name = "ResinPassageNorthLog"
+		"south":
+			gate_name = "ResinPassageSouthLog"
+		"west":
+			gate_name = "ResinPassageWestLog"
+	return resin.get_node_or_null(NodePath(gate_name)) as HarvestableTree if not gate_name.is_empty() else null
+
+
+func _show_blocked_resin_entry(side: String, crossing_point: Vector2) -> void:
+	if _blocked_resin_notice_side == side:
+		return
+	_blocked_resin_notice_side = side
+	_blocked_resin_notice_position = crossing_point
+	_notify_message("Something is blocking the way, I should try from the other side...")
+
+
+func _update_resin_notice_latch() -> void:
+	if not _blocked_resin_notice_side.is_empty() and global_position.distance_to(_blocked_resin_notice_position) > 512.0:
+		_blocked_resin_notice_side = ""
 
 
 func _connected_exit_area(area: MapArea, direction: String, crossing_point: Vector2) -> MapArea:
@@ -1630,6 +1713,17 @@ func _start_gather_action(target: Node2D) -> bool:
 		_gather_target = rock
 		_walk_velocity = Vector2.ZERO
 		_pending_diagonal_facing = Vector2.ZERO
+		_begin_gather_swing()
+		return true
+	if tree and not tree.passage_cut_side.is_zero_approx():
+		_gather_facing = -tree.passage_cut_side
+		var previous_facing := facing_direction
+		facing_direction = _gather_facing
+		if not tree.is_in_front_of_player(self):
+			facing_direction = previous_facing
+			return false
+		_gather_target = tree
+		_walk_velocity = Vector2.ZERO
 		_begin_gather_swing()
 		return true
 	var resource_position := target.global_position

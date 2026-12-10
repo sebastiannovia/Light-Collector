@@ -3,6 +3,7 @@ extends Node2D
 const OPENING_TUTORIAL := preload("res://gameplay/opening_tutorial.gd")
 const UNDERGROUND_VISIBILITY := preload("res://gameplay/underground_visibility.gd")
 const COMIC_SEQUENCE := preload("res://gameplay/comic_sequence.gd")
+const BEACON_CINEMATIC := preload("res://gameplay/MainBoss/boss_gate_cinematic.gd")
 
 
 func _ready() -> void:
@@ -11,6 +12,7 @@ func _ready() -> void:
 	cycle.hold_first_day()
 	var beacon := base.get_node("MainBaseBeacon") as ConstructionSite
 	beacon.interacted.connect(cycle.release_first_day, CONNECT_ONE_SHOT)
+	beacon.construction_completed.connect(_play_beacon_completion.bind(beacon), CONNECT_ONE_SHOT)
 	var visibility := UNDERGROUND_VISIBILITY.new()
 	visibility.name = "UndergroundVisibility"
 	visibility.player = $Player
@@ -26,6 +28,19 @@ func _ready() -> void:
 	tutorial.name = "OpeningTutorial"
 	add_child(tutorial)
 	tutorial.setup($Player, $"MapAreas/Start", base)
+
+
+func _play_beacon_completion(beacon: ConstructionSite) -> void:
+	var cinematic := BEACON_CINEMATIC.new()
+	add_child(cinematic)
+	cinematic.begin($Player, beacon.global_position + Vector2.UP * 160.0)
+	var shot := cinematic.create_tween()
+	shot.tween_method(cinematic.frame_in, 0.0, 1.0, 0.64)
+	shot.tween_method(cinematic.shake, 0.0, 1.0, 1.85)
+	shot.tween_method(cinematic.frame_out, 0.0, 1.0, 0.64)
+	await shot.finished
+	cinematic.finish()
+	cinematic.queue_free()
 
 
 func _on_comic_finished(sequence_name: String) -> void:

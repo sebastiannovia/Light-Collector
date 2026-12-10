@@ -142,8 +142,24 @@ func interact(player: Node) -> bool:
 	_depleted = true
 	inventory.set_feedback("Collected %d %s" % [collected, material_name])
 	queue_redraw()
-	queue_free()
+	if not shore_landward_direction.is_zero_approx():
+		# The shore tile owns its successive clay states and refill.
+		queue_free()
+	else:
+		_regrow_rock()
 	return true
+
+func _regrow_rock() -> void:
+	hide()
+	remove_from_group("e_interactables")
+	await get_tree().create_timer(120.0, false).timeout
+	_remaining_yield = stone_quantity
+	hit_count = 0
+	_nearby_player = false
+	_depleted = false
+	add_to_group("e_interactables")
+	show()
+	queue_redraw()
 
 func _player_inventory(player: Node) -> PlayerInventory:
 	if player is PlayerInventory:
@@ -154,4 +170,3 @@ func _draw() -> void:
 	if not prompt_visible or (not Engine.is_editor_hint() and not is_player_nearby()):
 		return
 	var prompt_y := -art_height * 0.5 - 12.0 if art_height > 0.0 else -49.0
-	draw_string(ThemeDB.fallback_font, Vector2(-110, prompt_y), "%s  %d/%d" % [prompt_text, hit_count, hits_required], HORIZONTAL_ALIGNMENT_CENTER, 220, 16, Color("ffd166"))

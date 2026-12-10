@@ -190,6 +190,14 @@ func _draw_item_tooltip(slots: Array[Dictionary]) -> void:
 	var definition := inventory.get_item_definition(item_id)
 	var item_name := definition.display_name if definition and not definition.display_name.is_empty() else String(item_id)
 	var description: String = definition.description if definition and not definition.description.is_empty() else "No description available."
+	if definition and (definition.restore_health > 0.0 or definition.restore_sleep > 0.0):
+		var effects := PackedStringArray()
+		if definition.restore_health > 0.0:
+			effects.append("up to %s health" % definition.restore_health)
+		if definition.restore_sleep > 0.0:
+			effects.append("up to %s sleep" % definition.restore_sleep)
+		description = description.trim_suffix("Right click to use").strip_edges()
+		description += "\n\nRight click to restore %s." % " and ".join(effects)
 	var lines := TEXT_PAGES.wrap_lines(description, ThemeDB.fallback_font, 12, 206.0)
 	var tooltip_size := Vector2(224, 43 + lines.size() * 15)
 	var origin := _slot_origin(_hovered_slot)

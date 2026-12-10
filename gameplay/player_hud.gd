@@ -11,6 +11,9 @@ var resin_lights := 0
 var player_level := 1
 var _clock_angle := -PI
 var _has_clock_time := false
+var _clock_caption := ""
+var _permanent_night := false
+var _path_light_cost := 0
 var _notifications: Array[Dictionary] = []
 
 func _ready() -> void:
@@ -90,11 +93,40 @@ func _draw() -> void:
 	else:
 		_draw_status_hud()
 		_draw_world_clock()
+	if _has_clock_time:
+		var baseline := style.status_position + Vector2(56.0, style.status_panel_size.y + 36.0)
+		if style.status_empty_texture and style.status_filled_texture:
+			baseline = Vector2(style.status_position.x, _place_art_region(Rect2(Vector2.ZERO, style.status_empty_texture.get_size())).end.y + 18.0)
+		_draw_hint(_clock_caption, baseline)
+	if _path_light_cost > 0:
+		var hint := "[F] %d Light   •   [G] %d Resin Light" % [_path_light_cost, _path_light_cost]
+		if _path_light_cost > 1:
+			hint = "[F] %d Lights   •   [G] %d Resin Lights" % [_path_light_cost, _path_light_cost]
+		_draw_hint(hint, Vector2(0, size.y - 62.0), size.x)
 	_draw_notifications()
 
 
-func set_world_time(hour: float, is_night: bool, _day_number: int, permanent_night: bool) -> void:
+func _draw_hint(caption: String, baseline: Vector2, width := -1.0) -> void:
+	var font := ThemeDB.fallback_font
+	var alignment := HORIZONTAL_ALIGNMENT_CENTER if width > 0.0 else HORIZONTAL_ALIGNMENT_LEFT
+	draw_string_outline(font, baseline, caption, alignment, width, 18, 5, Color("1b1323"))
+	draw_string(font, baseline, caption, alignment, width, 18, Color("fff1cc"))
+
+
+func set_path_light_cost(cost: int) -> void:
+	if cost != _path_light_cost:
+		_path_light_cost = cost
+		queue_redraw()
+
+
+func set_world_time(hour: float, is_night: bool, day_number: int, permanent_night: bool) -> void:
 	_has_clock_time = true
+	_permanent_night = permanent_night
+	_clock_caption = "Day %d" % day_number
+	if permanent_night:
+		_clock_caption += "  •  Permanent night"
+	elif day_number == DayNightCycle.DAY_SECONDS.size():
+		_clock_caption += "  •  Final dusk" if is_night else "  •  Final dusk ahead"
 	var dawn := DayNightCycle.NIGHT_END
 	var dusk := DayNightCycle.NIGHT_START
 	if permanent_night:
@@ -120,7 +152,7 @@ func _draw_illustrated_status() -> void:
 	_draw_art_text(style.resin_lights_count_region, str(resin_lights), style.status_value_font_size, style.status_value_color)
 	var caption_size := Vector2(250.0, 34.0)
 	var level_region := Rect2(style.level_art_center - caption_size * 0.5, caption_size)
-	if _has_clock_time:
+	if _has_clock_time and not _permanent_night:
 		var clock_pivot := _place_art_region(Rect2(style.clock_art_center, Vector2.ZERO)).position
 		_draw_clock_hand(clock_pivot, style.clock_hand_length * style.status_art_scale)
 	_draw_art_text(level_region, "Lv. %d" % player_level, style.status_font_size, style.status_text_color)
@@ -160,7 +192,8 @@ func _draw_world_clock() -> void:
 	draw_circle(center, 20.0, style.status_panel_color, true, -1.0, true)
 	draw_circle(center + Vector2(0, -14), 2.5, Color("ffd166"), true, -1.0, true)
 	draw_circle(center + Vector2(0, 14), 2.5, Color("ced3ff"), true, -1.0, true)
-	_draw_clock_hand(center, 15.0)
+	if not _permanent_night:
+		_draw_clock_hand(center, 15.0)
 
 
 func _draw_clock_hand(center: Vector2, length: float) -> void:

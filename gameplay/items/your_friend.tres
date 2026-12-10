@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+[gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://ca846gst6dt46"]
 
-[ext_resource type="Script" path="res://gameplay/item_definition.gd" id="1_item"]
-[ext_resource type="Texture2D" path="res://Assets/ItemIcons/fox_pup.svg" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://bgnpw6nb4b4q8" path="res://Assets/Main_boss/pocket_friend_asset.png" id="1_73c4k"]
+[ext_resource type="Script" uid="uid://i584axpxrco5" path="res://gameplay/item_definition.gd" id="1_item"]
 
 [resource]
 script = ExtResource("1_item")
@@ -10,5 +10,5 @@ display_name = "Your Friend"
 description = "The pup squeaks from inside your jacket's pocket. It seems healthy and happy."
 max_stack_size = 1
 max_carry_quantity = 1
-icon = ExtResource("2_icon")
+icon = ExtResource("1_73c4k")
 keep_on_faint = true

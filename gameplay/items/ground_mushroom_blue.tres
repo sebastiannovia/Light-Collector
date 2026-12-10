@@ -1,0 +1,8 @@
+[gd_resource type="AtlasTexture" format=3 uid="uid://bnp0qkbo8xu6"]
+
+[ext_resource type="Texture2D" uid="uid://bk3uji5xidmve" path="res://Assets/Mushrooms/forest_mushroom_blue.png" id="1_i3hdk"]
+
+[resource]
+atlas = ExtResource("1_i3hdk")
+region = Rect2(126, 233, 33, 44)
+filter_clip = true

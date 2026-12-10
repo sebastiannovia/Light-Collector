@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Light Collector"
+config/name="Event Horizon"
 config/version="0.1.1"
 run/main_scene="res://gameplay/main_menu/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")

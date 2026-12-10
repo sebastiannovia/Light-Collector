@@ -36,7 +36,7 @@ The area height of 2160 is not divisible by 256. The last tile row is partial; l
 
 ## Hand-drawn minimap
 
-The minimap reveals the starting area and adds each new area after its transition. It draws rough ink outlines, discovered exits, room labels, and a player marker on a paper-colored panel. Press **M** to hide or show it.
+The minimap reveals the starting area and adds each new area after its transition. It draws rough ink outlines, discovered exits, room labels, and a player marker on a paper-colored panel. Press **M** to open or close the full map.
 
 Select `Player` in the Scene dock to adjust the minimap in the Inspector under **Minimap**:
 
@@ -56,6 +56,6 @@ Each area applies `floor_saturation.gdshader` to its `GroundArt` layer during ga
 
 ## Placing path lights
 
-Stand on a `Path` tile and press **E** to place lights inside that same tile. A straight path gets two lights perpendicular to the route, a four-way crossing gets one in each corner, and a tile with three Path neighbors gets one on the side without a Path neighbor. The game spends 1 Light per lamp, and a path tile can only be lit once.
+Stand on a `Path` tile and press **F** to place normal lights or **G** to place permanent Resin Lights. The placement hint shows the cost before you spend anything. A straight path gets two lights perpendicular to the route, a four-way crossing gets one in each corner, and a tile with three Path neighbors gets one on the side without a Path neighbor. The game spends 1 Light per lamp, and a path tile can only be lit once.
 
 The placeholder atlas marks `Path` at source ID `0`, atlas coordinate `(0, 3)`. Each area can override this under **Path Lights** in the Inspector. For a replacement atlas, update those values to the new Path tile. If the TileSet has a custom data layer named `tile_type`, setting the tile's value to `Path` takes precedence over the atlas coordinates.

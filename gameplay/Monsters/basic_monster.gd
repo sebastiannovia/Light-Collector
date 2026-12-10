@@ -415,9 +415,7 @@ func _physics_process(delta: float) -> void:
 	if _attack_cooldown_left > 0.0:
 		_move_in_direction(Vector2.ZERO, delta)
 		return
-	if _area and _area.get_path_light_exposure(target.global_position) > 0.0:
-		_move_in_direction(Vector2.ZERO, delta)
-		return
+
 	var offset := target.global_position - global_position
 	var distance := offset.length()
 	if distance > attack_range or not _begin_attack(offset):

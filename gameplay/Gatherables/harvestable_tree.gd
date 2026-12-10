@@ -3,6 +3,7 @@ extends Node2D
 class_name HarvestableTree
 
 const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
+const PASSAGE_SAVE_PATH := "user://world_progress.cfg"
 
 const TREE_OCCLUSION_SHADER := preload("res://gameplay/Gatherables/tree_occlusion.gdshader")
 const DEFAULT_STUMP := preload("res://Assets/Stumps/forest_treestump_01.png")
@@ -62,9 +63,11 @@ static var _used_texture_rects: Dictionary[Texture2D, Rect2] = {}
 @export_range(32.0, 256.0, 1.0) var interaction_range := 176.0
 @export_range(-1.0, 1.0, 0.05) var front_facing_dot_threshold := 0.62
 @export var prompt_text := "[E] Cut Tree"
+## A fallen log can only be cut from this side and clears the passage permanently.
+@export var passage_cut_side := Vector2.ZERO
 @export var resin_overlay: Texture2D
 @export_range(1, 999, 1) var resin_quantity := 3
-@export_range(1.0, 1200.0, 1.0) var resin_regrow_seconds := 240.0
+@export_range(1.0, 1200.0, 1.0) var resin_regrow_seconds := 120.0
 
 @export_group("Hit Animation")
 @export_range(0.0, 24.0, 0.5) var hit_shake_distance := 4.0
@@ -128,6 +131,8 @@ func _ready() -> void:
 	hits_required = maxi(1, hits_required)
 	wood_quantity = maxi(1, wood_quantity)
 	_remaining_yield = resin_quantity if resin_overlay else wood_quantity
+	if not passage_cut_side.is_zero_approx() and (_is_passage_default_open() or _is_passage_saved_open()):
+		_open_passage(false)
 	queue_redraw()
 
 func blocks_player_motion(from_position: Vector2, to_position: Vector2, player_radius: float) -> bool:
@@ -259,6 +264,12 @@ func is_player_nearby() -> bool:
 	return _nearby_player and not _depleted
 
 
+func passage_is_open() -> bool:
+	return _depleted
+
+func can_approach_from(player_feet: Vector2) -> bool:
+	return passage_cut_side.is_zero_approx() or (player_feet - global_position).dot(passage_cut_side) > 0.0
+
 func is_in_front_of_player(player: Node) -> bool:
 	if _depleted or (resin_overlay and _remaining_yield <= 0) or not is_instance_valid(player) or not player is Node2D:
 		return false
@@ -268,6 +279,8 @@ func is_in_front_of_player(player: Node) -> bool:
 	var player_point := player_node.global_position
 	if player_node.has_method("get_depth_sort_y"):
 		player_point.y = float(player_node.call("get_depth_sort_y"))
+	if not can_approach_from(player_point):
+		return false
 	var offset := global_position - player_point
 	if offset.length() > interaction_range or offset.is_zero_approx():
 		return false
@@ -296,6 +309,16 @@ func interact(player: Node) -> bool:
 		queue_redraw()
 		return true
 
+	if not passage_cut_side.is_zero_approx():
+		var passage_wood := inventory.add_item(&"wood", wood_quantity) if inventory else 0
+		if passage_wood > 0:
+			mined.emit(&"wood", passage_wood)
+		_open_passage(true)
+		if inventory:
+			inventory.set_feedback("The fallen log is cleared.")
+		elif player.has_method("_notify_message"):
+			player.call("_notify_message", "The fallen log is cleared.")
+		return true
 	if not inventory:
 		hit_count = hits_required - 1
 		queue_redraw()
@@ -331,7 +354,66 @@ func interact(player: Node) -> bool:
 		_shake_tween.finished.connect(_show_stump, CONNECT_ONE_SHOT)
 	else:
 		_show_stump()
+	if passage_cut_side.is_zero_approx():
+		_regrow_tree()
 	return true
+
+func _passage_state_key() -> String:
+	if name == "ResinPassageLog":
+		return ""
+	return str(name).trim_prefix("ResinPassage").trim_suffix("Log").to_lower()
+
+
+func _is_passage_default_open() -> bool:
+	return name == "ResinPassageLog" and get_parent() and get_parent().name == "Catacomb 4"
+
+
+func _is_passage_saved_open() -> bool:
+	var key := _passage_state_key()
+	if key.is_empty():
+		return false
+	var progress := ConfigFile.new()
+	if progress.load(PASSAGE_SAVE_PATH) != OK:
+		return false
+	return bool(progress.get_value("resin_passages", key, false))
+
+
+func _save_passage_open() -> void:
+	var key := _passage_state_key()
+	if key.is_empty():
+		return
+	var progress := ConfigFile.new()
+	if FileAccess.file_exists(PASSAGE_SAVE_PATH):
+		progress.load(PASSAGE_SAVE_PATH)
+	progress.set_value("resin_passages", key, true)
+	var error := progress.save(PASSAGE_SAVE_PATH)
+	if error != OK:
+		push_warning("Could not save passage state for %s (error %d)." % [key, error])
+
+
+func _open_passage(persist: bool) -> void:
+	_depleted = true
+	_nearby_player = false
+	remove_from_group("solid_tree_obstacles")
+	remove_from_group("e_interactables")
+	hide()
+	set_process(false)
+	if persist:
+		_save_passage_open()
+	queue_redraw()
+
+
+func _regrow_tree() -> void:
+	await get_tree().create_timer(120.0, false).timeout
+	_stump_texture = null
+	_remaining_yield = wood_quantity
+	hit_count = 0
+	_depleted = false
+	add_to_group("solid_tree_obstacles")
+	add_to_group("e_interactables")
+	set_process(true)
+	queue_redraw()
+
 
 func _regrow_resin() -> void:
 	await get_tree().create_timer(resin_regrow_seconds, false).timeout
@@ -360,6 +442,10 @@ func _play_chop_shake() -> void:
 	_shake_tween.parallel().tween_property(self, "_visual_shake_offset", Vector2.ZERO, settle_duration)
 
 func _show_stump() -> void:
+	if not passage_cut_side.is_zero_approx():
+		hide()
+		set_process(false)
+		return
 	var tree_name := _selected_tree_texture.resource_path.get_file().get_basename() if _selected_tree_texture else ""
 	_stump_texture = stump_texture_override if stump_texture_override else STUMPS_BY_TREE.get(tree_name, DEFAULT_STUMP)
 	var tree_base := 0.0
@@ -408,8 +494,7 @@ func _draw() -> void:
 	if not prompt_visible or not _nearby_player or _depleted:
 		return
 	var tree_top := texture_offset.y - (_selected_tree_texture.get_height() * tree_scale if _selected_tree_texture else 188.0)
-	draw_string(ThemeDB.fallback_font, Vector2(-130, tree_top - 34.0), "%s  %d/%d" % [prompt_text, hit_count, hits_required], HORIZONTAL_ALIGNMENT_CENTER, 260, 16, Color("ffd166"))
-
+	
 func _draw_placeholder_tree() -> void:
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(-8, 8), Vector2(-13, -47), Vector2(-8, -104),

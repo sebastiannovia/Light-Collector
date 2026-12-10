@@ -170,7 +170,10 @@ func interact(player: Node) -> bool:
 		return false
 	var inventory := explorer.get_node_or_null("PlayerInventory") as PlayerInventory
 	if not inventory or not inventory.remove_item(TABLETS[socket], 1):
-		explorer._notify_message("You need the %s tablet." % SOCKET_NAMES[socket])
+		if TABLETS[socket] == &"tablet_1":
+			explorer._notify_message("The River Tablet was carried below ground. Search the catacombs.")
+		else:
+			explorer._notify_message("You need the %s tablet." % SOCKET_NAMES[socket])
 		return false
 
 	_place(socket)

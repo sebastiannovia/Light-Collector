@@ -119,7 +119,15 @@ func _add_wall_polygon(tiles: TileMapLayer, cell: Vector2i, polygon: PackedVecto
 		if flags & TileSetAtlasSource.TRANSFORM_FLIP_V:
 			point.y = -point.y
 		polygon[index] = tiles.to_global(center + point)
+	# Let upward sight rays reach the back edge of a wall. Its front face
+	# belongs to the visible room, while its sides and back still cast fog.
+	var south_y := polygon[0].y
+	for vertex in polygon:
+		south_y = maxf(south_y, vertex.y)
 	for index in polygon.size():
+		var next := polygon[(index + 1) % polygon.size()]
+		if _area.underground and is_equal_approx(polygon[index].y, south_y) and is_equal_approx(next.y, south_y):
+			continue
 		_segments.append(polygon[index])
 		_segments.append(polygon[(index + 1) % polygon.size()])
 

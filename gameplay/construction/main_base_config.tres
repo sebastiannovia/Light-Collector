@@ -94,30 +94,15 @@ stage_name = "Upper frame"
 requirements = Array[ExtResource("3_requirement")]([SubResource("clay_4"), SubResource("stone_4"), SubResource("wood_4")])
 visual_texture = ExtResource("art_4")
 
-[sub_resource type="Resource" id="clay_5"]
+[sub_resource type="Resource" id="friends_light_5"]
 script = ExtResource("3_requirement")
-item_id = &"clay"
-quantity = 30
-
-[sub_resource type="Resource" id="stone_5"]
-script = ExtResource("3_requirement")
-item_id = &"stone"
-quantity = 15
-
-[sub_resource type="Resource" id="wood_5"]
-script = ExtResource("3_requirement")
-item_id = &"wood"
-quantity = 15
-
-[sub_resource type="Resource" id="resin_5"]
-script = ExtResource("3_requirement")
-item_id = &"resin"
-quantity = 15
+item_id = &"friends_light"
+quantity = 1
 
 [sub_resource type="Resource" id="Stage_5"]
 script = ExtResource("2_stage")
-stage_name = "Beacon mount"
-requirements = Array[ExtResource("3_requirement")]([SubResource("clay_5"), SubResource("stone_5"), SubResource("wood_5"), SubResource("resin_5")])
+stage_name = "Beacon light"
+requirements = Array[ExtResource("3_requirement")]([SubResource("friends_light_5")])
 visual_texture = ExtResource("art_5")
 
 [resource]

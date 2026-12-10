@@ -1,7 +1,10 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3 uid="uid://qh3uaoo8bnse"]
 
+[ext_resource type="Texture2D" uid="uid://c3lpvngrl6ixb" path="res://gameplay/items/ground_mushroom_red.tres" id="1_0v8af"]
 [ext_resource type="Script" uid="uid://i584axpxrco5" path="res://gameplay/item_definition.gd" id="1_item_definition"]
+[ext_resource type="Texture2D" uid="uid://7ctpffiksg01" path="res://gameplay/items/ground_mushroom_purple.tres" id="2_6rstc"]
 [ext_resource type="Texture2D" uid="uid://1go0dcyb0mjc" path="res://Assets/Mushrooms/forest_mushroom_red.png" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://bnp0qkbo8xu6" path="res://gameplay/items/ground_mushroom_blue.tres" id="3_w8tux"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_mushroom"]
 atlas = ExtResource("2_icon")
@@ -17,6 +20,7 @@ Right click to use"
 max_stack_size = 50
 max_carry_quantity = 500
 icon = SubResource("AtlasTexture_mushroom")
-ground_icon_size = 88.0
+ground_icons = Array[Texture2D]([ExtResource("1_0v8af"), ExtResource("2_6rstc"), ExtResource("3_w8tux")])
+ground_icon_size = 96.0
 world_color = Color(0.83, 0.58, 0.34, 1)
 restore_sleep = 30.0
