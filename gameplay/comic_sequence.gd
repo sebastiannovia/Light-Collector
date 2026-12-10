@@ -302,8 +302,9 @@ func _fit_caption_card() -> void:
 	var height := clampf(24.0 + text_lines.size() * (font.get_height(font_size) + 4.0), 68.0, view_size.y * 0.36)
 	_caption_card.offset_left = margin
 	_caption_card.offset_right = -margin
-	_caption_card.offset_top = -height - 24.0
-	_caption_card.offset_bottom = -24.0
+	# Keep the lower strip clear for the Enter hint, which sits below the caption card.
+	_caption_card.offset_top = -height - 96.0
+	_caption_card.offset_bottom = -96.0
 
 
 func _fit_placeholder_badge() -> void:
