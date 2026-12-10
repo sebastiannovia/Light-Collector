@@ -85,7 +85,7 @@ func _build_screen(context: String) -> void:
 	_caption.anchor_top = 0.70
 	_caption.anchor_bottom = 0.70
 	_caption.add_theme_constant_override("separation", 13)
-	_caption.add_child(_label("You passed out", 70, Color("fff0cb")))
+	_caption.add_child(_label("You passed out!", 70, Color("fff0cb")))
 	_caption.add_child(_label(context, 27, Color("e2c6cd")))
 
 	_blackout = ColorRect.new()

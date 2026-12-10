@@ -8,7 +8,7 @@
 script = ExtResource("1_item_definition")
 item_id = &"tablet_1"
 display_name = "River Tablet"
-description = "A river stone etched with a child. It was carried into the catacombs and laid among the graves."
+description = "A stone tablet with an etching of a child on it. Looks like it’s part of a bigger picture."
 max_stack_size = 1
 max_carry_quantity = 1
 icon = ExtResource("2_pj3sh")

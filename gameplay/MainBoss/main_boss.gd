@@ -75,6 +75,8 @@ var _player: PlayerController
 var _fighting := false
 var _field_time := 0.0
 var _won := false
+var _room_intro_shown := false
+var _body_hit_message_index := 0
 var _hud_time := 0.0
 var _reserve: Array[int] = [0, 0]
 var _pending_tail: Array[int] = [NO_TAIL, NO_TAIL]
@@ -134,6 +136,10 @@ func _ready() -> void:
 	_tongue_canvas.z_index = _tails[0].z_index - 1
 	_tongue_canvas.draw.connect(_draw_swipe)
 	add_child(_tongue_canvas)
+	var body_blocker := get_node_or_null("BodyBlocker") as StaticBody2D
+	if body_blocker:
+		body_blocker.add_to_group("boss_main_body")
+
 	var wall := StaticBody2D.new()
 	wall.collision_layer = 1 << 2
 	wall.collision_mask = 0
@@ -245,6 +251,37 @@ func _begin_fight() -> void:
 	_title.text = "The Hollow Fox"
 	_update_tail_count()
 	_panel.show()
+	if not _room_intro_shown:
+		_room_intro_shown = true
+		_show_story_lines("Your Friend: first sight", [
+			"In the far corner of the cavern backed up against the wall is…",
+			"Your friend.",
+			"Light bends around its body and warps the cave around you. Its eyes are wide and scared, devoid of any recognition.",
+			"You feel a sense of impending doom.",
+		])
+
+
+func _show_story_lines(event_id: String, lines: Array[String]) -> void:
+	var overlay := get_tree().get_first_node_in_group("story_audit_overlay")
+	if not overlay or not overlay.has_method("show_sequence"):
+		return
+	var steps: Array[Dictionary] = []
+	for line in lines:
+		steps.append({"text": line})
+	overlay.call("show_sequence", event_id, steps)
+
+
+func notify_main_body_hit_attempt() -> void:
+	if not is_instance_valid(_player):
+		_find_player()
+	if not is_instance_valid(_player):
+		return
+	var messages := [
+		"You can’t bring yourself to hurt your friend!",
+		"Go for the tails instead!",
+	]
+	_player._notify_message(messages[_body_hit_message_index], Color("ffd166"))
+	_body_hit_message_index = (_body_hit_message_index + 1) % messages.size()
 
 
 func _summon_tail(side: int, kind: int, from_reserve := false) -> void:

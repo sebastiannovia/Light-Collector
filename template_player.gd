@@ -911,7 +911,7 @@ func set_health(value: float) -> void:
 	if player_hud:
 		player_hud.call("set_health", health_current, health_max)
 	if was_above_half and health_current <= health_max * 0.5:
-		show_game_tip_once("health_half", "You Are Hurt", "Use healing herbs to stay alive.\n\nTIP\nEat flowers to fill up your health. If it runs out, you’ll pass out and lose resources.")
+		show_game_tip_once("health_half", "You Are Hurt", "Use healing herbs to stay alive.\n\nTIP\nEat flowers to fill up your health. If it runs out you’ll pass out and lose resources.")
 
 func take_damage(amount: float, attacker_position: Vector2 = Vector2.INF) -> void:
 	if _debug_invincible or transitioning or _respawn_pending or amount <= 0.0 or health_current <= 0.0 or _damage_invulnerability_left > 0.0:
@@ -1011,8 +1011,10 @@ func _respawn_at_main_base(hit_by_attacker: bool, preview: bool = false) -> void
 		context = "Your breath failed and you collapsed."
 	elif base and base != current_area:
 		context += " You wake up at %s." % base.area_label
-	if lost_supplies > 0:
-		context += "\nLost %d supplies. Tablets are safe." % lost_supplies
+	if not preview:
+		if lost_supplies > 0:
+			context += "\nLost %d supplies." % lost_supplies
+		context += "\n\nDon’t give up yet. You can’t let your family’s deaths be for nothing.\nYou’ve lost some resources from your pack. Tablets are safe.\n\nTip:\nEat flowers to restore your health.\nEat mushrooms to restore your sleep."
 	var overlay := FAINT_SEQUENCE.new()
 	overlay.name = "FaintSequence"
 	add_child(overlay)
@@ -1134,7 +1136,7 @@ func set_sleep(value: float) -> void:
 	if player_hud:
 		player_hud.call("set_sleep", sleep_current, sleep_max)
 	if was_above_half and sleep_current <= sleep_max * 0.5:
-		show_game_tip_once("sleep_half", "You Are Getting Tired", "Maybe a substance could keep you awake.\n\nTIP\nEat Mushrooms to fill up your sleep. If it runs out, you move slowly and cannot dash.")
+		show_game_tip_once("sleep_half", "You Are Getting Tired", "You are getting tired. Maybe a substance could keep you awake.\n\nTIP\nEat mushrooms to fill up your sleep. If it runs out you’ll become weak and slow.")
 
 
 func get_walk_speed() -> float:
@@ -1165,7 +1167,7 @@ func _try_place_path_lights(use_resin := false) -> void:
 		_notify_message("Stand on a Path tile to place lights.", Color("ffd166"))
 		return
 	if current_area.has_light_pair_for_path(path_cell):
-		_notify_message("This Path tile is already lit.", Color("ffd166"))
+		_notify_message("This path has already been lit.", Color("ffd166"))
 		return
 	var light_offsets := _path_light_offsets(path_cell)
 	_place_path_lights(ground, path_cell, light_offsets, use_resin)
@@ -1217,10 +1219,10 @@ func _place_path_lights(ground: TileMapLayer, path_cell: Vector2i, light_offsets
 	var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
 	if use_resin:
 		if not inventory or not inventory.has_item(&"resin_light", cost):
-			_notify_message("Need %d Resin Lights. Craft them at Main Base." % cost, Color("ffadad"))
+			_notify_message("This path requires %d Resin Light%s to light." % [cost, "s" if cost != 1 else ""], Color("ffadad"))
 			return
 	elif light_count < cost:
-		_notify_message("Need %d Light%s to light this Path." % [cost, "s" if cost != 1 else ""], Color("ffadad"))
+		_notify_message("This path requires %d light crystals to light." % cost, Color("ffadad"))
 		return
 	var container := current_area.get_light_container()
 	if not container:
@@ -1248,8 +1250,7 @@ func _place_path_lights(ground: TileMapLayer, path_cell: Vector2i, light_offsets
 		show_game_tip_once("resin_light_crafted", "A Stronger Light", "This light crystal has been coated in hardened resin. It’s more sturdy than an average light crystal.\n\nTIP\nCombine Lights with Resin to strengthen them. Resin Lights will never go out.")
 	else:
 		show_game_tip_once("normal_path_light", "Light Keeps Monsters Away", "A light crystal has been stuck into the ground here. Its light will keep away monsters.\n\nTIP\nCollect light crystals by slaying monsters. You can light up paths by pressing F if you have enough light crystals.")
-	var message := "Path lit permanently." if use_resin else "Path lit. Normal lights burn out over time."
-	_notify_message(message, Color("b9fbc0"))
+	# The placement effect and HUD update make the successful placement clear.
 
 func _notify_message(message: String, tint: Color = Color("ffd166")) -> void:
 	if player_hud and player_hud.has_method("notify_message"):
@@ -1401,6 +1402,10 @@ func _connected_exit_area(area: MapArea, direction: String, crossing_point: Vect
 	return null
 
 func _transition_to_area(next_area: MapArea, exit_direction: String, crossing_point: Vector2) -> void:
+	if current_area and current_area.name == &"Boss_Cave" and next_area.name != &"Boss_Cave":
+		var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
+		if not inventory or not inventory.has_item(&"friends_light"):
+			_notify_message("You should bring your friend’s light crystal with you.")
 	transitioning = true
 	var close_tween := create_tween()
 	close_tween.tween_property(fade, "modulate:a", 1.0, transition_duration)
@@ -1884,19 +1889,26 @@ func _apply_sword_hit(progress: float) -> void:
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = _sword_hit_shape
 	query.transform = Transform2D((end - start).angle() - PI * 0.5, (start + end) * 0.5)
-	query.collision_mask = 2
+	query.collision_mask = 2 | 4
 	query.collide_with_bodies = true
 	query.collide_with_areas = false
 	for result in get_world_2d().direct_space_state.intersect_shape(query, 32):
 		var body := result.get("collider") as Node2D
-		if not body or not body.is_in_group("monsters") or not body.has_method("take_damage"):
+		if not body:
 			continue
 		var target_id := body.get_instance_id()
 		if _hit_targets.has(target_id):
 			continue
+		if body.is_in_group("boss_main_body"):
+			_hit_targets[target_id] = true
+			var boss := body.get_parent()
+			if boss and boss.has_method("notify_main_body_hit_attempt"):
+				boss.call("notify_main_body_hit_attempt")
+			continue
+		if not body.is_in_group("monsters") or not body.has_method("take_damage"):
+			continue
 		_hit_targets[target_id] = true
 		body.call("take_damage", attack_damage, global_position)
-
 
 func move_toward_for_tutorial(target: Node2D, stop_distance: float) -> void:
 	_tutorial_move_target = target
@@ -1922,7 +1934,7 @@ func _start_dash(fallback_direction := Vector2.ZERO) -> void:
 	if _dash_cooldown_left > 0.0 or _dash_time_left > 0.0 or transitioning or tutorial_controls_locked or _respawn_pending or _gather_target or not _gather_frames.is_empty():
 		return
 	if sleep_current <= 0.0:
-		_notify_message("Too tired to dash.")
+		_notify_message("You are too tired to dash!")
 		return
 	var input_direction := _read_move_direction()
 	if input_direction.is_zero_approx():

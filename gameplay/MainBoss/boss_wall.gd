@@ -38,6 +38,9 @@ var _nearby_socket := -1
 var _player: PLAYER
 var _debug_panel: PanelContainer
 var _debug_text: Label
+var _blocked_entry_notice := false
+var _first_tablet_description_seen := false
+var _center_tablet_description_seen := false
 
 
 func _ready() -> void:
@@ -129,8 +132,19 @@ func _process(_delta: float) -> void:
 		_player = get_tree().get_first_node_in_group("map_player") as PLAYER
 	if _opened and _cave and is_instance_valid(_player) and _player.current_area == get_parent() and not _player.transitioning:
 		var feet := to_local(_player.feet_collision.global_position)
-		if absf(feet.x) < HALF_PASSAGE and feet.y >= -200.0 and feet.y < -34.0:
-			_player._transition_to_area(_cave, "north", global_position)
+		var at_passage := absf(feet.x) < HALF_PASSAGE and feet.y >= -200.0 and feet.y < -34.0
+		if at_passage:
+			if not _main_base_is_complete():
+				if not _blocked_entry_notice:
+					_blocked_entry_notice = true
+					_show_audit_sequence("Tablet 5: tower required", [
+						{"text": "You still have things to do. A tower to build."},
+						{"text": "You can’t enter yet."},
+					])
+			else:
+				_player._transition_to_area(_cave, "north", global_position)
+		else:
+			_blocked_entry_notice = false
 	var socket := _socket_for_player(_player)
 	if socket != _nearby_socket:
 		_nearby_socket = socket
@@ -168,12 +182,32 @@ func interact(player: Node) -> bool:
 	var socket := _socket_for_player(explorer)
 	if socket == -1:
 		return false
+	var expected_socket := _next_required_socket()
+	if socket == 2 and not _center_tablet_description_seen:
+		_center_tablet_description_seen = true
+		explorer._notify_message("A large picture of a five-tailed fox has been carved into this rock. The center of it is missing.\nIt fills you with dread.")
+		return true
+	if socket != 2 and not _first_tablet_description_seen:
+		_first_tablet_description_seen = true
+		explorer._notify_message("There is a picture carved into this rock. Part of it is missing.")
+		return true
+	if socket != expected_socket:
+		explorer._notify_message("The pictures in this rock seem to tell a story. In order not to get confused you should start with the leftmost one and work your way towards the right, then do the big piece in the middle last.")
+		return true
 	var inventory := explorer.get_node_or_null("PlayerInventory") as PlayerInventory
-	if not inventory or not inventory.remove_item(TABLETS[socket], 1):
+	if not inventory:
+		return false
+	if not inventory.has_item(TABLETS[socket]):
+		for tablet in TABLETS:
+			if tablet != TABLETS[socket] and inventory.has_item(tablet):
+				explorer._notify_message("The carving on this tablet doesn’t fit into this picture.")
+				return true
 		if TABLETS[socket] == &"tablet_1":
 			explorer._notify_message("The River Tablet was carried below ground. Search the catacombs.")
 		else:
 			explorer._notify_message("You need the %s tablet." % SOCKET_NAMES[socket])
+		return false
+	if not inventory.remove_item(TABLETS[socket], 1):
 		return false
 
 	_place(socket)
@@ -212,7 +246,95 @@ func _place(socket: int) -> void:
 	queue_redraw()
 	if _placed == ALL_PLACED:
 		_roll_door()
+	else:
+		var flashback_index := _flashback_for_socket(socket)
+		if flashback_index > 0:
+			_play_flashback_placeholder(flashback_index)
 	_refresh_debug()
+
+
+func _next_required_socket() -> int:
+	for socket in [0, 1, 3, 4, 2]:
+		if not _is_placed(socket):
+			return socket
+	return -1
+
+
+func _flashback_for_socket(socket: int) -> int:
+	match socket:
+		0: return 1
+		1: return 2
+		3: return 3
+		4: return 4
+	return 0
+
+
+func _play_flashback_placeholder(index: int) -> void:
+	var event_id := "Flashback %d" % index
+	var steps: Array[Dictionary] = []
+	match index:
+		1:
+			steps = [
+				{"text": "Your vision blurs and dizziness overtakes you."},
+				{"placeholder": "[PLACEHOLDER - Missing effect: Flashback 1 vision blur and transition]", "text": "As you close your eyes to recover, a vision plays out before you."},
+				{"placeholder": "[PLACEHOLDER - Missing illustration: Flashback 1, a child playing with a fox in a field]"},
+				{"text": "A small child plays with a fox in a field."},
+				{"text": "The sun is warm. You have not a care in the world."},
+				{"placeholder": "[PLACEHOLDER - Missing effect: Flashback 1 image fades away]"},
+				{"text": "The vision fades as quickly as it appeared."},
+				{"text": "…"},
+				{"text": "Was that a memory?"},
+			]
+		2:
+			steps = [
+				{"placeholder": "[PLACEHOLDER - Missing effect: Flashback 2 vision blur and transition]", "text": "Everything blurs together. You see another vision."},
+				{"placeholder": "[PLACEHOLDER - Missing illustration: Flashback 2, a home ravaged by monsters]"},
+				{"text": "A home is cast in shadows and ravaged by monsters."},
+				{"text": "The fox friend is agile enough to escape the attack, bringing with it its favourite playmate."},
+				{"text": "Others are not so lucky. Familiar voices scream in agony as they are torn apart by gnashing teeth and their figures become engulfed in darkness."},
+				{"placeholder": "[PLACEHOLDER - Missing effect: Flashback 2 image disappears]"},
+				{"text": "…"},
+				{"text": "You feel uneasy. The vision stirred something within you."},
+				{"text": "Déjà-vu."},
+				{"text": "Only this time there was no one there to save you."},
+			]
+		3:
+			steps = [
+				{"placeholder": "[PLACEHOLDER - Missing effect: Flashback 3 vision transition]", "text": "You’re prepared for the vision this time."},
+				{"placeholder": "[PLACEHOLDER - Missing illustration: Flashback 3, the village before the attack]"},
+				{"text": "It’s your village, the way it was before the recent attack."},
+				{"text": "A figure lays unconscious in the grass. On the hill at the edge of the trees is your fox friend."},
+				{"text": "It hesitates."},
+				{"text": "It can’t stay here with you. The people of this village wouldn’t allow it."},
+				{"text": "If only you were conscious so you could tell it to stay. Or to say thank you. Or goodbye."},
+				{"placeholder": "[PLACEHOLDER - Missing animation: Flashback 3 fox walks away into the woods]", "text": "The cold morning dew soothes your head wound as your friend disappears back into the woods."},
+				{"placeholder": "[PLACEHOLDER - Missing effect: Flashback 3 image disappears]"},
+			]
+		4:
+			steps = [
+				{"placeholder": "[PLACEHOLDER - Missing effect: Flashback 4 vision transition]", "text": "The image that appears before you is less vivid than the rest, but you can still make out a few details."},
+				{"placeholder": "[PLACEHOLDER - Missing illustration: Flashback 4, the fox sleeping in its burrow]"},
+				{"text": "The moon is high in the sky. Your friend sleeps in a burrow, illuminated by the soft glow of its own tail."},
+				{"text": "That light always felt important. You’ve never seen another creature with one like it."},
+				{"text": "In the shadows of the trees lurk monsters with gaping maws hungry for small, soft lights. Their eyes are too large and sensitive to face daylight, but perfect for consuming every last bit of a flickering candlelight."},
+				{"text": "Your friend could only outrun them for so long. With your old home gone, there was nowhere left to go."},
+				{"placeholder": "[PLACEHOLDER - Missing effect: Flashback 4 image disappears]"},
+			]
+	_show_audit_sequence(event_id, steps)
+
+
+func _main_base_is_complete() -> bool:
+	for node in get_tree().get_nodes_in_group("construction_sites"):
+		var site := node as ConstructionSite
+		if site and site.site_label == "Main Base":
+			return site.is_complete()
+	return false
+
+
+func _show_audit_sequence(event_id: String, steps: Array) -> void:
+	var overlay := get_tree().get_first_node_in_group("story_audit_overlay")
+	if overlay and overlay.has_method("show_sequence"):
+		overlay.call("show_sequence", event_id, steps)
 
 
 func _door_rest_position() -> Vector2:
@@ -261,6 +383,12 @@ func _open_passage() -> void:
 	_cinematic.finish()
 	_blocker.set_deferred("disabled", true)
 	_refresh_debug()
+	_show_audit_sequence("Tablet 5: the passage opens", [
+		{"text": "You’re prepared for it, but no vision comes."},
+		{"text": "The cracks in the wall before you are all lit up and a rumble shakes the ground as the center stone that holds the largest carving rolls away."},
+		{"text": "A passage has opened into the cave beyond. The air is stale and deathly quiet."},
+		{"text": "You are standing on the edge of a black hole, looking into complete darkness. A gut feeling tells you that there’s no turning back once you enter."},
+	])
 
 
 func _input(event: InputEvent) -> void:

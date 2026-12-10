@@ -44,12 +44,12 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var was_nearby := _nearby_player
 	_nearby_player = false
-	if not is_complete():
-		var deposit_position := get_deposit_position()
-		for node in get_tree().get_nodes_in_group("map_player"):
-			if node is Node2D and (node as Node2D).global_position.distance_to(deposit_position) <= interaction_range:
-				_nearby_player = true
-				break
+	var deposit_position := get_deposit_position()
+	for node in get_tree().get_nodes_in_group("map_player"):
+		if node is Node2D and (node as Node2D).global_position.distance_to(deposit_position) <= interaction_range:
+			_nearby_player = true
+			_map_player = node as Node2D
+			break
 	if was_nearby != _nearby_player:
 		queue_redraw()
 	if is_in_group("construction_obstacles"):
@@ -125,9 +125,11 @@ func get_deposit_position() -> Vector2:
 	return to_global(deposit_offset)
 
 func interact(player: Node) -> bool:
-	if is_complete() or not is_player_nearby():
+	if not is_player_nearby():
 		return false
 	interacted.emit()
+	if is_complete():
+		return true
 	var inventory := _find_inventory(player)
 	if not inventory:
 		_last_feedback = "No inventory available"
@@ -263,6 +265,10 @@ func _draw() -> void:
 		draw_arc(deposit_position, 28, 0, TAU, 32, Color("d69a55"), 3.0)
 	var requirement_count := stage.requirements.size() if stage else 0
 	var footer_lines := 2 if _nearby_player and not is_complete() else 1 if not _last_feedback.is_empty() else 0
+	if _nearby_player and is_complete() and site_label == "Main Base":
+		var player_inventory := _find_inventory(_map_player)
+		if player_inventory and player_inventory.has_item(&"friends_light"):
+			footer_lines = 2
 	var bubble_height := 42.0 + requirement_count * 21.0 + footer_lines * 19.0
 	var label_gap := 110.0 / maxf(absf(global_scale.y), 0.01) if has_anchor else 40.0
 	var bubble := Rect2(deposit_position + Vector2(-166, -bubble_height - label_gap), Vector2(332, bubble_height))
@@ -285,3 +291,7 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font, bubble.position + Vector2(12, bubble.size.y - (24.0 if _nearby_player and not is_complete() else 7.0)), _last_feedback, HORIZONTAL_ALIGNMENT_LEFT, 300, 14, Color("a8d5ba"))
 	if _nearby_player and not is_complete():
 		draw_string(ThemeDB.fallback_font, bubble.position + Vector2(12, bubble.size.y - 5.0), prompt_text, HORIZONTAL_ALIGNMENT_LEFT, 300, 15, Color("ffd166"))
+	elif _nearby_player and is_complete() and site_label == "Main Base":
+		var player_inventory := _find_inventory(_map_player)
+		if player_inventory and player_inventory.has_item(&"friends_light"):
+			draw_string(ThemeDB.fallback_font, bubble.position + Vector2(12, bubble.size.y - 5.0), "Put the light at the top of your tower.", HORIZONTAL_ALIGNMENT_LEFT, 300, 15, Color("ffd166"))

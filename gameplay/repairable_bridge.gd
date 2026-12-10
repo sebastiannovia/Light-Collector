@@ -16,6 +16,7 @@ const WOOD_COST := 20
 var _repaired := false
 var _player: Node2D
 var _nearby := false
+var _unfinished_bridge_text_shown := false
 
 
 func _ready() -> void:
@@ -53,6 +54,9 @@ func is_player_nearby() -> bool:
 func interact(player: Node) -> bool:
 	if _repaired or not is_player_nearby():
 		return false
+	if not _unfinished_bridge_text_shown and player.has_method("show_game_tip_once"):
+		_unfinished_bridge_text_shown = true
+		player.call("show_game_tip_once", "unfinished_bridge", "An Unfinished Bridge", "There is an unfinished bridge here. You should finish it to reach the other side of the lake.")
 	var inventory := _find_inventory(player)
 	if not inventory:
 		_notify(player, "I need 20 Wood to repair this bridge.")
