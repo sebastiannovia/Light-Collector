@@ -78,7 +78,7 @@ const ATTACK_PATH_STEP := 16.0
 @export var collision_frame_padding := Vector2(12.0, 10.0)
 
 @export_group("Light")
-@export var glow_color := Color("83f1de")
+@export var glow_color := Color("ff9c43")
 @export_range(0.0, 1.5, 0.01) var glow_intensity := 0.46
 @export_range(0, 24, 1) var core_light_amount := 2
 var scripted_encounter := false
@@ -932,7 +932,30 @@ func _inside_area(point: Vector2) -> bool:
 
 
 func _can_walk_at(point: Vector2) -> bool:
-	return _inside_area(point) and _area.water_surface_at(point) != MapArea.WaterSurface.DEEP
+	if not _area or not _inside_area(point):
+		return false
+	if _area.water_surface_at(point) == MapArea.WaterSurface.DEEP:
+		return false
+	# The bridge deck is intentionally narrower than some monster bodies. Keep
+	# the monster's center on the deck there; elsewhere keep the collision footprint
+	# on walkable ground so large sprites cannot visually enter deep water from shore.
+	if _area.is_walkable_bridge_at(point):
+		return true
+	var rectangle := body_shape.shape as RectangleShape2D
+	if not rectangle:
+		return true
+	var half_size := rectangle.size * 0.46
+	var local_samples := [
+		Vector2(-half_size.x, -half_size.y), Vector2(0.0, -half_size.y), Vector2(half_size.x, -half_size.y),
+		Vector2(-half_size.x, 0.0), Vector2(half_size.x, 0.0),
+		Vector2(-half_size.x, half_size.y), Vector2(0.0, half_size.y), Vector2(half_size.x, half_size.y),
+	]
+	var body_origin := point + (body_shape.global_position - global_position)
+	for local_sample: Vector2 in local_samples:
+		var sample := body_origin + body_shape.global_transform.basis_xform(local_sample)
+		if _area.water_surface_at(sample) == MapArea.WaterSurface.DEEP:
+			return false
+	return true
 
 
 func _update_movement_animation(delta: float, move_direction: Vector2) -> void:
@@ -1118,6 +1141,26 @@ func _die() -> void:
 	core.z_index = z_index + 1
 	core.position = core_parent.to_local(global_position)
 	core_parent.add_child(core, true)
+
+
+func evaporate_from_world_light() -> void:
+	if not is_alive:
+		return
+	_emit_magic_dust()
+	is_alive = false
+	_apply_active(false)
+	sprite.visible = true
+	sprite.modulate = Color.WHITE
+	sprite.self_modulate = Color.WHITE
+	_glow.enabled = true
+	_glow.energy = maxf(glow_intensity, 0.6)
+	var fade := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	fade.set_parallel(true)
+	fade.tween_property(sprite, "modulate:a", 0.0, 0.72)
+	fade.tween_property(sprite, "scale", sprite.scale * 1.24, 0.72)
+	fade.tween_property(_glow, "energy", 0.0, 0.72)
+	await fade.finished
+	queue_free()
 
 
 func _on_sight_body_entered(body: Node2D) -> void:

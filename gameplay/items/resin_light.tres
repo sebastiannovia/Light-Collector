@@ -7,7 +7,7 @@
 script = ExtResource("1_item")
 item_id = &"resin_light"
 display_name = "Resin Light"
-description = "A light crystal coated in hardened resin. Its glow is steady and strong."
+description = "A resin-coated light that never burns out. It repels monsters from a wider area than a normal path light."
 max_stack_size = 24
 max_carry_quantity = 72
 icon = ExtResource("2_icon")

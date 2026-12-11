@@ -8,6 +8,8 @@ const OPENING_PANELS: Array[Texture2D] = [
 	preload("res://comics/start_comic_panel_1.png"),
 	preload("res://comics/start_comic_panel_2.png"),
 	preload("res://comics/start_comic_panel_3.png"),
+	preload("res://comics/start_comic_panel_4.png"),
+	preload("res://comics/start_comic_panel_5.png"),
 	preload("res://comics/start_comic_panel_6.png"),
 	preload("res://comics/start_comic_panel_7.png"),
 ]
@@ -17,38 +19,60 @@ const BOSS_PANELS: Array[Texture2D] = [
 	preload("res://comics/boss_comic_panel_3.png"),
 	preload("res://comics/boss_comic_panel_4.png"),
 	preload("res://comics/boss_comic_panel_5.png"),
-	null,
-	null,
+	preload("res://comics/boss_comic_panel_6.png"),
+	preload("res://comics/boss_comic_panel_7.png"),
 ]
-const OPENING_COPY := [
-	["There is nothing left for you there anymore."],
-	["You must rid this world of monsters for good."],
-	[], [], [],
-]
-const BOSS_COPY := [
-	[
+const OPENING_COPY_BY_PANEL := {
+	"start_comic_panel_6.png": ["There is nothing left for you there anymore."],
+	"start_comic_panel_7.png": ["You must rid this world of monsters for good."],
+}
+const BOSS_COPY_BY_PANEL := {
+	"boss_comic_panel_1.png": [
 		"With the light-eating eyes and mouths gone, your friend’s light illuminates more of the cave.",
 		"The black hole in its body pulses and dims, no longer absorbing any light without the organs to do so.",
 		"Its original eyes are dim and unfocused.",
 	],
-	["A horrific tearing noise echoes throughout the cavern as it tears the crystal from its body…"],
-	["… and looks at you. Regretfully."],
-	["Its body slumps to the ground, crystal still clenched in its jaws."],
-	["A moment later, all that remains of your friend is a pile of black dust."],
-	["As you reach for the crystal you hear a tiny chatter from within the dust pile."],
-	[
+	"boss_comic_panel_2.png": ["A horrific tearing noise echoes throughout the cavern as it tears the crystal from its body…"],
+	"boss_comic_panel_3.png": ["… and looks at you. Regretfully."],
+	"boss_comic_panel_4.png": ["Its body slumps to the ground, crystal still clenched in its jaws."],
+	"boss_comic_panel_5.png": ["A moment later, all that remains of your friend is a pile of black dust."],
+	"boss_comic_panel_6.png": [
+		"As you reach for the crystal you hear a tiny chatter from within the dust pile.",
 		"A fox pup no bigger than the size of your hand jumps up and onto your shoulder.",
 		"The tip of its tail glows faintly, weaker than the light of a firefly but undoubtedly there.",
+	],
+	"boss_comic_panel_7.png": [
 		"It squeaks happily as you carefully pet the top of its head.",
 		"You pick it up gently and put it in your jacket’s inner pocket. It seems content to rest there, curled up next to your warm body.",
 	],
+}
+const ENDING_PANELS: Array[Texture2D] = [
+	preload("res://comics/end_comic_panel_1.png"),
+	preload("res://comics/end_comic_panel_2.png"),
+	preload("res://comics/end_comic_panel_3.png"),
 ]
+const ENDING_COPY_BY_PANEL := {
+	"end_comic_panel_1.png": [
+		"The tower isn’t your prettiest work but it’s sturdy enough to hold your weight as you climb to the top.",
+		"As you take out the large crystal from your pack the fox pup in your pocket squirms its way out and back onto your shoulder to watch.",
+		"The light slots into place between the rings of resin. It brightens even more then, almost blinding you. It might as well be the sun.",
+		"Your friend paws at one of the rings of resin and they start to spin, slowly at first but accelerating quickly. Shielding the precious light at the center.",
+	],
+	"end_comic_panel_2.png": [
+		"The light illuminates the treetops as far as you can see. It shines all the way back into the entrance of the big cave. It reflects on the surface of the lake. It glints in the broken structures of your childhood home.",
+		"Pillars of dust clouds rise from the ground all around you as hordes of monsters are evaporated by the light.",
+	],
+	"end_comic_panel_3.png": ["You haven’t seen sunlight in a while. Now it’s finally back, not just in the world but in your heart."],
+}
 
 const FADE_IN_TIME := 0.65
+const OPENING_FOOTER_HEIGHT := 196.0
+const OPENING_FINAL_TABLEAU_INDEX := 5
 
 var _screen: Control
 var _panel_stack: Control
 var _current_panel: TextureRect
+var _ending_title: Label
 var _advance_hint: Label
 var _counter: Label
 var _caption_card: PanelContainer
@@ -65,6 +89,7 @@ var _sequence_name := ""
 var _panel_index := 0
 var _phase_time := 0.0
 var _playing := false
+var _transitioning := false
 var _was_paused := false
 
 
@@ -87,13 +112,33 @@ func _build_overlay() -> void:
 	background.name = "Background"
 	background.color = Color("090b13")
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.z_index = -20
 	_screen.add_child(background)
 
 	_panel_stack = Control.new()
 	_panel_stack.name = "PanelStack"
 	_panel_stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_panel_stack.z_index = -10
 	_panel_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.add_child(_panel_stack)
+
+	_ending_title = Label.new()
+	_ending_title.name = "EndingTitle"
+	_ending_title.set_anchors_preset(Control.PRESET_CENTER)
+	_ending_title.offset_left = -440.0
+	_ending_title.offset_top = -80.0
+	_ending_title.offset_right = 440.0
+	_ending_title.offset_bottom = 80.0
+	_ending_title.text = "THE END"
+	_ending_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ending_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_ending_title.add_theme_font_size_override("font_size", 78)
+	_ending_title.add_theme_color_override("font_color", Color("f6e8c5"))
+	_ending_title.add_theme_color_override("font_outline_color", Color("211a25"))
+	_ending_title.add_theme_constant_override("outline_size", 9)
+	_ending_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.add_child(_ending_title)
+	_ending_title.hide()
 
 	_counter = Label.new()
 	_counter.name = "PanelCounter"
@@ -144,6 +189,7 @@ func _build_overlay() -> void:
 	_caption_card.add_child(_caption)
 	_caption_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.add_child(_caption_card)
+	_caption_card.hide()
 
 	_missing_panel = PanelContainer.new()
 	_missing_panel.name = "MissingComicIllustration"
@@ -188,12 +234,17 @@ func play_boss() -> void:
 	_start_sequence("boss", BOSS_PANELS)
 
 
+func play_ending() -> void:
+	_start_sequence("ending", ENDING_PANELS)
+
+
 func _start_sequence(sequence_name: String, panels: Array[Texture2D]) -> void:
 	if _playing or panels.is_empty():
 		return
 	_clear_panel_layers()
 	_sequence_name = sequence_name
-	if sequence_name == "boss":
+	_panel_stack.offset_bottom = -OPENING_FOOTER_HEIGHT if sequence_name == "opening" else 0.0
+	if sequence_name in ["boss", "ending"]:
 		GameAudio.play_music_cue(&"end_comic_music", -22.0, 1.2)
 	_panels = panels
 	_panel_index = 0
@@ -207,9 +258,29 @@ func _start_sequence(sequence_name: String, panels: Array[Texture2D]) -> void:
 
 
 func _show_panel() -> void:
+	var kept_layers: Array[Control] = []
+	for previous_panel in _panel_layers:
+		if not is_instance_valid(previous_panel):
+			continue
+		if _sequence_name == "opening":
+			# The village/departure tableau is a new page in the storyboard. Clear
+			# earlier art there so it does not bleed through the two final frames.
+			if _panel_index == OPENING_FINAL_TABLEAU_INDEX:
+				_panel_stack.remove_child(previous_panel)
+				previous_panel.queue_free()
+				continue
+			# Earlier intro panels build on each other. Panel 2's monster overlaps panel 3's frame.
+			if _panel_index == 2 and previous_panel.name == "Panel_02":
+				previous_panel.z_index = _panel_index + 1
+			kept_layers.append(previous_panel)
+		else:
+			_panel_stack.remove_child(previous_panel)
+			previous_panel.queue_free()
+	_panel_layers = kept_layers
 	if _sequence_name == "boss" and _panel_index == 1:
 		GameAudio.play_sfx(&"boss_crystal_tearing", -3.0)
 	_current_panel = null
+	_ending_title.hide()
 	_missing_panel.hide()
 	_placeholder_badge.hide()
 	if _sequence_name == "boss":
@@ -218,7 +289,9 @@ func _show_panel() -> void:
 			_placeholder_badge_label.text = missing_effect
 			_fit_placeholder_badge()
 			_placeholder_badge.show()
-	if _panels[_panel_index]:
+	if _sequence_name == "ending" and _panel_index == _panels.size():
+		_ending_title.show()
+	elif _panel_index < _panels.size() and _panels[_panel_index] != null:
 		_current_panel = TextureRect.new()
 		_current_panel.name = "Panel_%02d" % (_panel_index + 1)
 		_current_panel.texture = _panels[_panel_index]
@@ -226,40 +299,55 @@ func _show_panel() -> void:
 		_current_panel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_current_panel.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_current_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_current_panel.z_index = _panel_index
 		_current_panel.modulate.a = 0.0
 		_current_panel.scale = Vector2.ONE * 1.035
 		_current_panel.pivot_offset = get_viewport().get_visible_rect().size * 0.5
 		_panel_stack.add_child(_current_panel)
 		_panel_layers.append(_current_panel)
-	else:
-		_missing_panel_label.text = "[PLACEHOLDER - Missing illustration: Boss death comic panel %d]" % (_panel_index + 1)
+	elif _panel_index < _panels.size():
+		_missing_panel_label.text = "[PLACEHOLDER - Missing illustration: %s comic panel %d]" % ["End" if _sequence_name == "ending" else "Boss death", _panel_index + 1]
 		_missing_panel.show()
 	_caption_rows = _rows_for_panel()
 	_caption_index = -1
 	_caption.text = ""
-	_fit_caption_card()
-	_caption_card.visible = not _caption_rows.is_empty()
-	_counter.text = "%02d / %02d" % [_panel_index + 1, _panels.size()]
-	_advance_hint.text = "ENTER  Finish" if _panel_index + 1 == _panels.size() else "ENTER  Next"
+	_caption_card.hide()
+	_caption_card.modulate.a = 1.0
+	_caption_card.scale = Vector2.ONE
+	_counter.text = "%02d / %02d" % [mini(_panel_index + 1, _panels.size()), _panels.size()]
+	if _panel_index >= _panels.size():
+		_advance_hint.text = "ENTER  Finish"
+	else:
+		_advance_hint.text = "ENTER  Next"
 	_phase_time = 0.0
+	if _sequence_name == "opening" and not _caption_rows.is_empty():
+		_show_opening_caption()
 
 
 func _missing_effect_for_panel(index: int) -> String:
+	if _sequence_name != "boss":
+		return ""
 	match index:
-		0: return "[PLACEHOLDER - Missing effect: fade to black before the first boss comic panel]"
 		1: return "[PLACEHOLDER - Missing animation: Your Friend pulls the crystal from its body]"
 		3: return "[PLACEHOLDER - Missing animation: Your Friend’s body slumps to the ground]"
 		4: return "[PLACEHOLDER - Missing animation: Your Friend’s body dissolves into black dust]"
-		6: return "[PLACEHOLDER - Missing animation: the fox pup emerges and jumps onto the player’s shoulder]"
+		5: return "[PLACEHOLDER - Missing animation: the fox pup emerges and jumps onto the player’s shoulder]"
 	return ""
 
 
 func _rows_for_panel() -> PackedStringArray:
-	if _sequence_name == "opening" and _panel_index < OPENING_COPY.size():
-		return PackedStringArray(OPENING_COPY[_panel_index])
-	if _sequence_name == "boss" and _panel_index < BOSS_COPY.size():
-		return PackedStringArray(BOSS_COPY[_panel_index])
-	return PackedStringArray()
+	if _panel_index >= _panels.size():
+		return PackedStringArray()
+	var panel_name := _panels[_panel_index].resource_path.get_file()
+	var panel_copy: Array = []
+	match _sequence_name:
+		"opening":
+			panel_copy = OPENING_COPY_BY_PANEL.get(panel_name, [])
+		"boss":
+			panel_copy = BOSS_COPY_BY_PANEL.get(panel_name, [])
+		"ending":
+			panel_copy = ENDING_COPY_BY_PANEL.get(panel_name, [])
+	return PackedStringArray(panel_copy)
 
 
 func _clear_panel_layers() -> void:
@@ -275,6 +363,8 @@ func _clear_panel_layers() -> void:
 		_missing_panel.hide()
 	if is_instance_valid(_placeholder_badge):
 		_placeholder_badge.hide()
+	if is_instance_valid(_ending_title):
+		_ending_title.hide()
 	_caption_card.hide()
 
 
@@ -284,16 +374,70 @@ func _input(event: InputEvent) -> void:
 	var key_event := event as InputEventKey
 	if key_event.pressed and not key_event.echo and key_event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 		get_viewport().set_input_as_handled()
+		if _transitioning:
+			return
 		if not _caption_rows.is_empty() and _caption_index < _caption_rows.size() - 1:
 			_caption_index += 1
-			_caption.text = _caption_rows[_caption_index]
-			_fit_caption_card()
+			_show_caption(_caption_rows[_caption_index])
 			return
+		_advance_panel()
+
+
+func _advance_panel() -> void:
+	_transitioning = true
+	if _caption_card.visible:
+		var hide_tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		hide_tween.tween_property(_caption_card, "modulate:a", 0.0, 0.12)
+		await hide_tween.finished
+	_caption_card.hide()
+	if _sequence_name == "ending" and _panel_index == _panels.size() - 1:
 		_panel_index += 1
-		if _panel_index >= _panels.size():
-			_finish_sequence()
-		else:
-			_show_panel()
+		_show_panel()
+	elif _panel_index + 1 >= _panels.size():
+		_finish_sequence()
+	else:
+		_panel_index += 1
+		_show_panel()
+	_transitioning = _sequence_name == "opening" and not _caption_rows.is_empty()
+
+
+func _show_opening_caption() -> void:
+	if _caption_rows.is_empty():
+		return
+	_transitioning = true
+	_caption_index = 0
+	_caption.text = _caption_rows[0]
+	_fit_caption_card()
+	_caption_card.modulate.a = 0.0
+	_caption_card.scale = Vector2.ONE * 0.97
+	_caption_card.show()
+	_advance_hint.text = "ENTER  Continue"
+	var show_tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	show_tween.tween_property(_caption_card, "modulate:a", 1.0, 0.18)
+	show_tween.parallel().tween_property(_caption_card, "scale", Vector2.ONE, 0.18)
+	await show_tween.finished
+	_transitioning = false
+
+
+func _show_caption(line: String) -> void:
+	_transitioning = true
+	if _caption_card.visible:
+		var hide_tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		hide_tween.tween_property(_caption_card, "modulate:a", 0.0, 0.12)
+		await hide_tween.finished
+	_caption_card.hide()
+	_caption.text = line
+	if _sequence_name == "opening":
+		_advance_hint.text = "ENTER  Continue"
+	_fit_caption_card()
+	_caption_card.modulate.a = 0.0
+	_caption_card.scale = Vector2.ONE * 0.97
+	_caption_card.show()
+	var show_tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	show_tween.tween_property(_caption_card, "modulate:a", 1.0, 0.18)
+	show_tween.parallel().tween_property(_caption_card, "scale", Vector2.ONE, 0.18)
+	await show_tween.finished
+	_transitioning = false
 
 
 func _fit_caption_card() -> void:

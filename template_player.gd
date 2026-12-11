@@ -116,6 +116,17 @@ const PLAYER_ATTACK_RIGHT_FRAMES: Array[Texture2D] = [
 	preload("res://Assets/Animations/Character/mc_attack_right3.png"),
 	preload("res://Assets/Animations/Character/mc_attack_right4.png"),
 ]
+# Align attack frames to their foot baseline so the animated body stays planted.
+const PLAYER_ATTACK_GROUND_OFFSETS := {
+	"mc_attack_back1.png": 3.0, "mc_attack_back2.png": -1.0, "mc_attack_back3.png": 0.0, "mc_attack_back4.png": 1.0,
+	"mc_attack_front1.png": 5.0, "mc_attack_front2.png": -1.0, "mc_attack_front3.png": 24.0, "mc_attack_front4.png": 1.0,
+	"mc_attack_left1.png": -9.0, "mc_attack_left2.png": -4.0, "mc_attack_left3.png": -3.0, "mc_attack_left4.png": -3.0,
+	"mc_attack_right1.png": -9.0, "mc_attack_right2.png": -4.0, "mc_attack_right3.png": -3.0, "mc_attack_right4.png": -3.0,
+	"run_attack_back1.png": 6.0, "run_attack_back2.png": 1.0, "run_attack_back3.png": 3.0, "run_attack_back4.png": 3.0,
+	"run_attack_front1.png": 10.0, "run_attack_front2.png": 2.0, "run_attack_front3.png": -1.0, "run_attack_front4.png": -2.0,
+	"run_attack_left1.png": -2.0, "run_attack_left2.png": 0.0, "run_attack_left3.png": 0.0, "run_attack_left4.png": 0.0,
+	"run_attack_right1.png": -2.0, "run_attack_right2.png": 3.0, "run_attack_right3.png": -1.0, "run_attack_right4.png": -2.0,
+}
 const FAINT_SEQUENCE := preload("res://gameplay/Player/faint_sequence.gd")
 const GATHER_WALK_SPEED := 285.0
 const GATHER_IMPACT_FRAME := 2
@@ -1119,7 +1130,7 @@ func craft_resin_light() -> bool:
 		return false
 	set_light_count(light_count - 1)
 	_notify_message("Resin Light crafted. Press G on a path.", Color("ffd092"))
-	show_game_tip_once("resin_light_crafted", "A Stronger Light", "This light crystal has been coated in hardened resin. It’s more sturdy than an average light crystal.\n\nTIP\nCombine Lights with Resin to strengthen them. Resin Lights will never go out.")
+	show_game_tip_once("resin_light_crafted", "A Stronger Light", "This resin-coated crystal lasts indefinitely and keeps monsters farther from the path.\n\nTIP\nUse Resin Lights at cave entrances and junctions you want to keep safe. They repel monsters over a wider area than normal lights and never burn out.")
 	return true
 
 
@@ -1187,6 +1198,9 @@ func _build_game_tip_window() -> void:
 func show_game_tip_once(tip_id: String, title: String, body: String) -> void:
 	_game_tip_window.enqueue(tip_id, title, body)
 
+func show_game_tip_sequence_once(tip_id: String, title: String, steps: PackedStringArray) -> void:
+	_game_tip_window.enqueue_steps(tip_id, title, steps)
+
 func get_game_tip_history() -> Array[Dictionary]:
 	return _game_tip_window.get_history()
 
@@ -1197,7 +1211,8 @@ func _try_place_path_lights(use_resin := false) -> void:
 	if not ground:
 		return
 	var path_cell := ground.local_to_map(ground.to_local(global_position))
-	if not current_area.is_path_tile(path_cell):
+	var standing_on_cave_floor := current_area.underground and ground.get_cell_source_id(path_cell) >= 0 and current_area.water_surface_at(global_position) != MapArea.WaterSurface.DEEP
+	if not current_area.is_path_tile(path_cell) and not standing_on_cave_floor:
 		_notify_message("Stand on a Path tile to place lights.", Color("ffd166"))
 		return
 	if current_area.has_light_pair_for_path(path_cell):
@@ -1282,7 +1297,7 @@ func _place_path_lights(ground: TileMapLayer, path_cell: Vector2i, light_offsets
 	current_area.mark_path_lit(path_cell, markers, use_resin)
 	GameAudio.play_sfx(&"lights_placing", -3.0)
 	if use_resin:
-		show_game_tip_once("resin_light_crafted", "A Stronger Light", "This light crystal has been coated in hardened resin. It’s more sturdy than an average light crystal.\n\nTIP\nCombine Lights with Resin to strengthen them. Resin Lights will never go out.")
+		show_game_tip_once("resin_light_crafted", "A Stronger Light", "This resin-coated crystal lasts indefinitely and keeps monsters farther from the path.\n\nTIP\nUse Resin Lights at cave entrances and junctions you want to keep safe. They repel monsters over a wider area than normal lights and never burn out.")
 	else:
 		show_game_tip_once("normal_path_light", "Light Keeps Monsters Away", "A light crystal has been stuck into the ground here. Its light will keep away monsters.\n\nTIP\nCollect light crystals by slaying monsters. You can light up paths by pressing F if you have enough light crystals.")
 	# The placement effect and HUD update make the successful placement clear.
@@ -1612,9 +1627,16 @@ func _set_player_sprite_texture(texture: Texture2D) -> void:
 	if not player_sprite:
 		return
 	player_sprite.texture = texture
+	player_sprite.offset.y = _attack_frame_offset(texture)
 	if _eye_glow_material and texture:
 		_eye_glow_material.set_shader_parameter("sprite_texture", texture)
 		_eye_glow_material.set_shader_parameter("sprite_pixel_size", Vector2.ONE / Vector2(texture.get_size()))
+
+
+func _attack_frame_offset(texture: Texture2D) -> float:
+	if not texture:
+		return 0.0
+	return float(PLAYER_ATTACK_GROUND_OFFSETS.get(texture.resource_path.get_file(), 0.0))
 
 func _night_glow_amount() -> float:
 	if current_area and current_area.underground:

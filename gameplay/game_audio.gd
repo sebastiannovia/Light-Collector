@@ -12,7 +12,7 @@ const SOUNDS: Dictionary = {
 	&"charger_attack": preload("res://sound_effects/charger_attack.mp3"),
 	&"dash": preload("res://sound_effects/dash.mp3"),
 	&"end_comic_music": preload("res://sound_effects/end_comic_background.mp3"),
-	&"fishing_reel": preload("res://sound_effects/fishing_reel_in.mp3"),
+	&"fishing_reel": preload("res://sound_effects/throw_fishing.mp3"),
 	&"fishing_water": preload("res://sound_effects/fishing_touching_water.mp3"),
 	&"flashback_1": preload("res://sound_effects/flashback_1.mp3"),
 	&"flashback_2": preload("res://sound_effects/flashback_2.mp3"),

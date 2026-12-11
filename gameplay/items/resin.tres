@@ -12,4 +12,6 @@ Combine with a light at the Crafting Bench"
 max_stack_size = 30
 max_carry_quantity = 90
 icon = ExtResource("2_icon")
+icon_region = Rect2(88, 193, 116, 71)
+inventory_icon_scale = 1.4
 world_color = Color(0.97, 0.62, 0.24, 1)

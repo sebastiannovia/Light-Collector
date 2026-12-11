@@ -5,7 +5,7 @@ class_name ForestScenerySpawner
 const TREE_SCENE: PackedScene = preload("res://gameplay/Gatherables/harvestable_tree.tscn")
 const FOLIAGE_SCRIPT := preload("res://gameplay/Gatherables/reactive_foliage.gd")
 const FOREST_ATLAS_PATH := "res://Tiles/Forest Tiles/forest_atlas.png"
-const GENERATED_LAYOUT_VERSION := 6
+const GENERATED_LAYOUT_VERSION := 8
 const RESIN_LAYOUT_VERSION := 1
 const ROCK_SCENE := preload("res://gameplay/Gatherables/harvestable_rock.tscn")
 const DROP_SCENE := preload("res://gameplay/item_drop.tscn")
@@ -227,8 +227,7 @@ func _reserve_authored_props(parent: Node) -> void:
 		if child is HarvestableTree or child is HarvestableRock or child is WorldItemDrop:
 			var point := _area.to_local(child.global_position)
 			_placed_positions.append(point)
-			if _area.name == &"Resin":
-				_reserve_authored_footprint(child)
+			_reserve_authored_footprint(child)
 		elif child.get_child_count() > 0 and not child is ForestScenerySpawner:
 			_reserve_authored_props(child)
 
@@ -268,8 +267,9 @@ func _place_pickups(definition: ItemDefinition, count: int) -> void:
 		return
 	var sites := PackedVector2Array()
 	var drops: Array[WorldItemDrop] = []
+	var footprint_radius := 34.0 if definition.item_id == &"forest_mushroom" else 52.0
+	var footprint := Rect2(Vector2.ONE * -footprint_radius, Vector2.ONE * footprint_radius * 2.0)
 	for index in count * 5:
-		var footprint := Rect2(-52, -52, 104, 104)
 		var point := _find_position(footprint, 145.0, "pickup")
 		if not point.is_finite():
 			break
@@ -281,7 +281,7 @@ func _place_pickups(definition: ItemDefinition, count: int) -> void:
 		drop.item_id = definition.item_id
 		drop.position = _to_spawner(point)
 		drop.preview_icon = definition.icon
-		drop.collection_radius = 48.0 if definition.item_id == &"forest_mushroom" else 54.0
+		drop.collection_radius = 32.0 if definition.item_id == &"forest_mushroom" else 54.0
 		drop.display_quantity = false
 		drop.renewable = true
 		_place(drop, point, footprint, "pickup")
@@ -481,7 +481,7 @@ func _find_position(footprint: Rect2, spacing: float, category: String = "") -> 
 		if not Engine.is_editor_hint() and not _area.can_spawn_monster_at(_area.to_global(point), 40.0):
 			continue
 		var clear := true
-		if _area and _area.name == &"Resin":
+		if not _placed_footprints.is_empty():
 			for occupied in _placed_footprints:
 				var occupied_rect: Rect2 = occupied["rect"]
 				var occupied_category: String = occupied["category"]
@@ -543,7 +543,7 @@ func _place(node: Node2D, point: Vector2, footprint: Rect2 = Rect2(), category: 
 	node.z_index = clampi(roundi(point.y / 8.0), 1, 256)
 	_container.add_child(node)
 	_placed_positions.append(point)
-	if _area and _area.name == &"Resin" and category != "":
+	if category != "":
 		_placed_footprints.append({
 			"rect": Rect2(point + footprint.position, footprint.size),
 			"category": category,

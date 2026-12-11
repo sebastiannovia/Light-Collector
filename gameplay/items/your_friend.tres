@@ -11,4 +11,5 @@ description = "The pup squeaks from inside your jacket's pocket. It seems health
 max_stack_size = 1
 max_carry_quantity = 1
 icon = ExtResource("1_73c4k")
+inventory_icon_scale = 1.3
 keep_on_faint = true

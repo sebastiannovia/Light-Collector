@@ -21,6 +21,7 @@ signal progress_changed(stage_index: int)
 @export var prompt_text := "[E] Deposit Resources"
 
 var current_stage_index := 0
+var presentation_suppressed := false
 var _deposited: Array[Dictionary] = []
 var _nearby_player := false
 var _last_feedback := ""
@@ -41,6 +42,11 @@ func _ready() -> void:
 			process_priority = 1 # Use the player's final position and animation frame.
 		_initialize_progress()
 	queue_redraw()
+
+func set_presentation_suppressed(suppressed: bool) -> void:
+	presentation_suppressed = suppressed
+	queue_redraw()
+
 
 func _process(_delta: float) -> void:
 	var was_nearby := _nearby_player
@@ -252,6 +258,8 @@ func _refresh_stage_visual() -> void:
 			_visual_instance.position = Vector2.ZERO
 
 func _draw() -> void:
+	if presentation_suppressed:
+		return
 	var stage := _current_stage()
 	var color := stage.visual_color if stage else Color("5b715e")
 	if not is_instance_valid(_visual_instance) and (not _stage_art or not _stage_art.texture):
@@ -284,7 +292,7 @@ func _draw() -> void:
 				continue
 			var database_nodes := get_tree().get_nodes_in_group("item_database")
 			var definition := (database_nodes[0] as ItemDatabase).get_definition(requirement.item_id) if not database_nodes.is_empty() else null
-			var item_display_name := definition.display_name if definition else String(requirement.item_id)
+			var item_display_name := "Large light source" if site_label == "Main Base" and requirement.item_id == &"friends_light" else definition.display_name if definition else String(requirement.item_id)
 			var deposited := int(_deposited[index].quantity)
 			var line := "%s  %d / %d" % [item_display_name, deposited, requirement.quantity]
 			draw_string(ThemeDB.fallback_font, bubble.position + Vector2(18, 51 + index * 21), line, HORIZONTAL_ALIGNMENT_LEFT, 296, MAP_PAPER.SUPPORT_SIZE, MAP_PAPER.INK_COLOR)

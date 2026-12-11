@@ -23,6 +23,7 @@ var permanent_night: bool:
 		return day_number > DAY_SECONDS.size()
 
 var first_day_held := false
+var world_restored := false
 var _underground := false
 var _phase_elapsed := 0.0
 var _display_minute := -1
@@ -56,8 +57,16 @@ func release_first_day() -> void:
 	first_day_held = false
 
 
+func restore_daylight_permanently() -> void:
+	world_restored = true
+	is_night = false
+	_phase_elapsed = 0.0
+	_update_view()
+	night_changed.emit(false)
+
+
 func _advance_time(seconds: float) -> void:
-	if permanent_night or first_day_held:
+	if world_restored or permanent_night or first_day_held:
 		return
 	var remaining := maxf(seconds, 0.0)
 	while remaining > 0.0 and not permanent_night:
@@ -83,7 +92,10 @@ func _phase_duration() -> float:
 
 
 func _update_view() -> void:
-	if permanent_night:
+	if world_restored:
+		hour = 12.0
+		is_night = false
+	elif permanent_night:
 		hour = NIGHT_START
 	elif is_night:
 		var progress := _phase_elapsed / _phase_duration()
@@ -101,6 +113,8 @@ func _update_view() -> void:
 func _ambient_color() -> Color:
 	if _underground:
 		return UNDERGROUND_COLOR
+	if world_restored:
+		return DAY_COLOR
 	if hour < NIGHT_END or hour >= NIGHT_START:
 		return NIGHT_COLOR
 	if hour < 6.25:

@@ -17,6 +17,7 @@ var _step_index := 0
 var _active := false
 var _owns_pause := false
 var _was_paused := false
+var _completion_locked := false
 
 
 func _ready() -> void:
@@ -100,6 +101,16 @@ func show_sequence(event_id: String, steps: Array, pause_tree := true) -> bool:
 	return true
 
 
+func show_completion_state() -> bool:
+	_completion_locked = false
+	var shown := show_sequence("THE END", [{"text": "Thank you for playing Event Horizon!"}], true)
+	if not shown:
+		return false
+	_completion_locked = true
+	_hint_label.text = ""
+	return true
+
+
 func show_placeholder(event_id: String, missing_item: String, context := "") -> bool:
 	var detail := "[PLACEHOLDER - Missing %s]" % missing_item
 	var steps: Array[Dictionary] = [{"placeholder": detail, "text": context}]
@@ -151,6 +162,9 @@ func _input(event: InputEvent) -> void:
 	if not _active or not event is InputEventKey:
 		return
 	var key := event as InputEventKey
+	if _completion_locked:
+		get_viewport().set_input_as_handled()
+		return
 	if not key.pressed or key.echo:
 		return
 	if key.keycode == KEY_ESCAPE:
@@ -166,6 +180,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _finish() -> void:
+	if _completion_locked:
+		return
 	_active = false
 	GameAudio.resume_music_context()
 	visible = false

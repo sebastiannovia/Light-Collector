@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://c5085jtx17vt4"
+path="res://.godot/imported/when a tablet is placed into the wall (overlaps with other sounds).mp3-1be0c2073a0ee7bfc19d19c2aaf64a5a.mp3str"
+
+[deps]
+
+source_file="res://sound_effects/when a tablet is placed into the wall (overlaps with other sounds).mp3"
+dest_files=["res://.godot/imported/when a tablet is placed into the wall (overlaps with other sounds).mp3-1be0c2073a0ee7bfc19d19c2aaf64a5a.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

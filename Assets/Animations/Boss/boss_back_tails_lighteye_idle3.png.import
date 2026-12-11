@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qwxr3ksaw8ru"
-path="res://.godot/imported/start_menu_selected_continue.png-c5a306089044a01dfe7e7e6f965688af.ctex"
+uid="uid://bg5teoewc7olf"
+path="res://.godot/imported/boss_back_tails_lighteye_idle3.png-a3087cb84ad15c07f4ad5ac6dca2a3e7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://UI/start_menu_selected_continue.png"
-dest_files=["res://.godot/imported/start_menu_selected_continue.png-c5a306089044a01dfe7e7e6f965688af.ctex"]
+source_file="res://Assets/Animations/Boss/boss_back_tails_lighteye_idle3.png"
+dest_files=["res://.godot/imported/boss_back_tails_lighteye_idle3.png-a3087cb84ad15c07f4ad5ac6dca2a3e7.ctex"]
 
 [params]
 

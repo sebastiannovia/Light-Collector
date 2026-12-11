@@ -6,6 +6,8 @@ signal collected(item_id: StringName, quantity: int)
 
 const FLOWER_DEFINITION := preload("res://gameplay/items/flower.tres")
 const MUSHROOM_DEFINITION := preload("res://gameplay/items/forest_mushroom.tres")
+const WORLD_GLOW := preload("res://gameplay/world_glow.gd")
+const TABLET_IDS: Array[StringName] = [&"tablet_1", &"tablet_2", &"tablet_3", &"tablet_4", &"tablet_5"]
 
 @export var item_id: StringName
 @export var quantity := 1
@@ -24,6 +26,8 @@ const MUSHROOM_DEFINITION := preload("res://gameplay/items/forest_mushroom.tres"
 @export var renewable := false
 var _initial_quantity := 1
 var _natural_pickup := false
+var _tablet_glow: PointLight2D
+var _tablet_glow_elapsed := 0.0
 var _database: ItemDatabase
 var _feedback := ""
 
@@ -32,15 +36,43 @@ func _ready() -> void:
 		return
 	_initial_quantity = quantity
 	_natural_pickup = renewable or (get_parent() is MapArea and item_id in [&"flower", &"forest_mushroom"])
+	if item_id in TABLET_IDS:
+		_tablet_glow = WORLD_GLOW.make_light(128.0, Color("ffe7a2"), 0.58)
+		_tablet_glow.name = "TabletGlow"
+		_tablet_glow.position = Vector2(0.0, -6.0)
+		add_child(_tablet_glow)
 	add_to_group("world_item_drops")
 	var databases := get_tree().get_nodes_in_group("item_database")
 	if not databases.is_empty():
 		_database = databases[0] as ItemDatabase
+	_update_depth_order()
 	queue_redraw()
 
-func _process(_delta: float) -> void:
+func _update_depth_order() -> void:
+	var area_node: Node = get_parent()
+	while area_node and not area_node is MapArea:
+		area_node = area_node.get_parent()
+	if not area_node:
+		for candidate in get_tree().get_nodes_in_group("map_areas"):
+			var area := candidate as MapArea
+			if not area:
+				continue
+			var local := area.to_local(global_position)
+			if Rect2(Vector2.ZERO, area.area_size).has_point(local):
+				area_node = area
+				break
+	var sort_y := global_position.y
+	if area_node is MapArea:
+		sort_y -= (area_node as MapArea).global_position.y
+	z_index = clampi(roundi(sort_y / 8.0), 1, 256)
+
+
+func _process(delta: float) -> void:
 	if Engine.is_editor_hint() or not is_visible_in_tree():
 		return
+	if _tablet_glow:
+		_tablet_glow_elapsed += delta
+		_tablet_glow.energy = 0.52 + 0.08 * sin(_tablet_glow_elapsed * 2.2)
 	if quantity <= 0:
 		queue_free()
 		return
@@ -112,7 +144,7 @@ func _regrow() -> void:
 			if found:
 				break
 			await get_tree().create_timer(5.0, false).timeout
-		z_index = clampi(roundi(position.y / 8.0) + 1, 1, 256)
+		_update_depth_order()
 	quantity = _initial_quantity
 	_feedback = ""
 	show()

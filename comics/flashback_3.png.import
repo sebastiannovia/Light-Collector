@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://blyg7l33sh0v8"
-path="res://.godot/imported/start_menu_not_selected_start.png-d9d40b8253e402a8849aa1603a13c47c.ctex"
+uid="uid://biurnea2mn4lh"
+path="res://.godot/imported/flashback_3.png-c03cebd8ca16147c93f82eb845f21bee.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://UI/start_menu_not_selected_start.png"
-dest_files=["res://.godot/imported/start_menu_not_selected_start.png-d9d40b8253e402a8849aa1603a13c47c.ctex"]
+source_file="res://comics/flashback_3.png"
+dest_files=["res://.godot/imported/flashback_3.png-c03cebd8ca16147c93f82eb845f21bee.ctex"]
 
 [params]
 

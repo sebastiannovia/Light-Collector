@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://olh7i5h3myne"
+path="res://.godot/imported/walking on wood.mp3-5b00ce9b8917374abb8cb46d9e9095de.mp3str"
+
+[deps]
+
+source_file="res://sound_effects/walking on wood.mp3"
+dest_files=["res://.godot/imported/walking on wood.mp3-5b00ce9b8917374abb8cb46d9e9095de.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

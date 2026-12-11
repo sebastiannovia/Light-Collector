@@ -6,6 +6,7 @@ const SHARPEN_SHADER := preload("res://gameplay/main_menu/menu_sharpen.gdshader"
 @export_range(0.0, 2.0, 0.05) var artwork_sharpness := 1.45
 
 @onready var artwork: TextureRect = $Artwork
+@onready var background_animation: AnimatedSprite2D = $Artwork/BackgroundAnimation
 
 
 func _ready() -> void:
@@ -27,6 +28,18 @@ func _fit_artwork() -> void:
 		art_scale = cover_scale
 	artwork.scale = Vector2.ONE * art_scale
 	artwork.position = (size - art_size * art_scale) * 0.5
+
+	# The background frames are 1920x1080 while the menu canvas is 1940x1080.
+	# Overscan only this sprite so narrow side strips cannot show through.
+	var frame_texture := background_animation.sprite_frames.get_frame_texture(
+		background_animation.animation,
+		background_animation.frame
+	)
+	if frame_texture != null:
+		var frame_size := frame_texture.get_size()
+		var background_cover := maxf(art_size.x / frame_size.x, art_size.y / frame_size.y)
+		background_animation.scale = Vector2.ONE * background_cover
+	background_animation.position = art_size * 0.5
 
 
 func _setup_button(button: TextureButton, highlight_art: Texture2D, action: Callable) -> void:

@@ -3,10 +3,12 @@ extends Node2D
 const OPENING_TUTORIAL := preload("res://gameplay/opening_tutorial.gd")
 const UNDERGROUND_VISIBILITY := preload("res://gameplay/underground_visibility.gd")
 const COMIC_SEQUENCE := preload("res://gameplay/comic_sequence.gd")
-const BEACON_CINEMATIC := preload("res://gameplay/MainBoss/boss_gate_cinematic.gd")
+const TOWER_ENDING_CINEMATIC := preload("res://gameplay/tower_ending_cinematic.gd")
 const STORY_OVERLAY := preload("res://gameplay/story_audit_overlay.gd")
 
 var _story_overlay: StoryAuditOverlay
+var _comics
+var _ending_cinematic: TowerEndingCinematic
 var _story_seen: Dictionary = {}
 var _end_sequence_started := false
 
@@ -16,11 +18,14 @@ func _ready() -> void:
 	base.monster_spawning_enabled = false
 	_light_base_paths(base)
 	var cycle := $DayNight as DayNightCycle
-	cycle.hold_first_day()
+	var game_completed := _is_game_completed()
+	if _is_world_restored():
+		cycle.restore_daylight_permanently()
+	else:
+		cycle.hold_first_day()
 	var beacon := base.get_node("MainBaseBeacon") as ConstructionSite
 	beacon.interacted.connect(cycle.release_first_day, CONNECT_ONE_SHOT)
-	beacon.interacted.connect(_on_main_base_interacted.bind(beacon))
-	beacon.construction_completed.connect(_play_beacon_completion.bind(beacon), CONNECT_ONE_SHOT)
+	beacon.construction_completed.connect(_start_final_tower_sequence, CONNECT_ONE_SHOT)
 	var visibility := UNDERGROUND_VISIBILITY.new()
 	visibility.name = "UndergroundVisibility"
 	visibility.player = $Player
@@ -32,16 +37,55 @@ func _ready() -> void:
 	_story_overlay.sequence_finished.connect(_on_story_sequence_finished)
 	$Player.area_changed.connect(_on_player_area_changed)
 
-	var comics := COMIC_SEQUENCE.new()
-	comics.name = "ComicSequence"
-	add_child(comics)
-	comics.sequence_finished.connect(_on_comic_finished)
-	comics.play_opening()
+	_comics = COMIC_SEQUENCE.new()
+	_comics.name = "ComicSequence"
+	add_child(_comics)
+	_comics.sequence_finished.connect(_on_comic_finished)
 
+	_play_main_menu_light_reveal()
+
+	if game_completed:
+		_end_sequence_started = true
+		_ending_cinematic = TOWER_ENDING_CINEMATIC.new()
+		_ending_cinematic.name = "TowerEndingCinematic"
+		add_child(_ending_cinematic)
+		if not _ending_cinematic.show_completed($Player, beacon):
+			push_error("The saved completion state could not restore the tower ending scene.")
+		_show_completion_and_hide_hud()
+		return
+
+	_comics.play_opening()
 	var tutorial := OPENING_TUTORIAL.new()
 	tutorial.name = "OpeningTutorial"
 	add_child(tutorial)
 	tutorial.setup($Player, $"MapAreas/Start", base)
+
+
+func _play_main_menu_light_reveal() -> void:
+	if not get_tree().has_meta(&"main_menu_light_reveal"):
+		return
+	get_tree().remove_meta(&"main_menu_light_reveal")
+
+	var reveal_layer := $StartLightReveal as CanvasLayer
+	var light := $StartLightReveal/Light as ColorRect
+	var light_material := light.material as ShaderMaterial
+	light_material.set_shader_parameter(&"radius", 1.35)
+	reveal_layer.visible = true
+
+	var reveal_tween := create_tween()
+	reveal_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	reveal_tween.set_trans(Tween.TRANS_CUBIC)
+	reveal_tween.set_ease(Tween.EASE_OUT)
+	reveal_tween.tween_method(
+		func(radius: float) -> void:
+			light_material.set_shader_parameter(&"radius", radius),
+		1.35,
+		-0.08,
+		0.92
+	)
+	reveal_tween.finished.connect(func() -> void:
+		reveal_layer.visible = false
+	)
 
 
 func _light_base_paths(base: MapArea) -> void:
@@ -55,29 +99,38 @@ func _light_base_paths(base: MapArea) -> void:
 		for side in [-1, 1]:
 			var light := LightPlacementMarker.new()
 			light.use_resin = true
+			light.tutorial_interactable = true
 			light.position = ground.map_to_local(cell) + axis * float(side) * base.grid_step * 0.3
 			container.add_child(light)
 			markers.append(light)
 		base.mark_path_lit(cell, markers, true)
 
 
-func _play_beacon_completion(beacon: ConstructionSite) -> void:
-	var cinematic := BEACON_CINEMATIC.new()
-	add_child(cinematic)
-	cinematic.begin($Player, beacon.global_position + Vector2.UP * 160.0)
-	var shot := cinematic.create_tween()
-	shot.tween_method(cinematic.frame_in, 0.0, 1.0, 0.64)
-	shot.tween_method(cinematic.shake, 0.0, 1.0, 1.85)
-	shot.tween_method(cinematic.frame_out, 0.0, 1.0, 0.64)
-	await shot.finished
-	cinematic.finish()
-	cinematic.queue_free()
+func _start_final_tower_sequence() -> void:
+	var beacon := $"MapAreas/Main Base/MainBaseBeacon" as ConstructionSite
+	if _end_sequence_started or not beacon.is_complete():
+		return
+	_end_sequence_started = true
+	_ending_cinematic = TOWER_ENDING_CINEMATIC.new()
+	_ending_cinematic.name = "TowerEndingCinematic"
+	add_child(_ending_cinematic)
+	var cinematic_played: bool = await _ending_cinematic.play($Player, beacon)
+	if not cinematic_played:
+		push_error("The final tower cinematic could not start; check the tower art and active Camera2D.")
+		_end_sequence_started = false
+		return
+	$DayNight.restore_daylight_permanently()
+	_save_world_restored()
+	_comics.play_ending()
 
 
 func _on_comic_finished(sequence_name: String) -> void:
 	if sequence_name == "boss":
 		var inventory := $Player/PlayerInventory as PlayerInventory
 		inventory.award_quest_item(&"your_friend")
+		return
+	if sequence_name == "ending":
+		_show_credits()
 		return
 	if sequence_name == "opening":
 		$Player.show_game_tip_once(
@@ -101,42 +154,75 @@ func _on_player_area_changed(area: MapArea) -> void:
 		_story_overlay.show_sequence("Boss cave entrance", [
 			{"text": "A tension in the air makes the hair on your neck stand up. Your heartbeat is so very loud in the silence."},
 		])
+	elif area.name == "Boss_Cave":
+		var boss := area.get_node_or_null("MainBoss")
+		if boss and boss.has_method("show_room_intro"):
+			boss.call("show_room_intro")
 	elif area.area_label == "Main Base":
 		var inventory := $Player/PlayerInventory as PlayerInventory
 		if inventory.has_item(&"friends_light") and not _story_seen.get("friend_light_base", false):
 			_story_seen["friend_light_base"] = true
-			_story_overlay.show_sequence("Your friend’s light reaches Main Base", [
-				{"text": "The light crystal from your friend’s tail seems to be the perfect size and brightness to fit at the top of your tower."},
+			_story_overlay.show_sequence("A light reaches Main Base", [
+				{"text": "A large light source should fit at the top of your tower."},
 				{"text": "Its brightness only seems to increase the further away you get from the cavern. It can light up the whole forest, you are sure of this."},
-				{"placeholder": "[PLACEHOLDER - Missing interaction: install Your Friend’s Light at the top of the tower]", "text": "Put the light at the top of your tower."},
+				{"placeholder": "[PLACEHOLDER - Missing interaction: install a large light source at the top of the tower]", "text": "Put the light at the top of your tower."},
 			])
 
 
-func _on_main_base_interacted(beacon: ConstructionSite) -> void:
-	if _end_sequence_started or not beacon.is_complete():
-		return
-	var inventory := $Player/PlayerInventory as PlayerInventory
-	if not inventory.has_item(&"friends_light"):
-		return
-	_end_sequence_started = true
-	_story_overlay.show_sequence("End comic", [
-		{"text": "The tower isn’t your prettiest work but it’s sturdy enough to hold your weight as you climb to the top."},
-		{"placeholder": "[PLACEHOLDER - Missing End Comic panel 1 illustration]", "text": "As you take out the large crystal from your pack the fox pup in your pocket squirms its way out and back onto your shoulder to watch."},
-		{"placeholder": "[PLACEHOLDER - Missing animation: crystal placement and resin rings spinning]", "text": "The light slots into place between the rings of resin. It brightens even more then, almost blinding you. It might as well be the sun.\nYour friend paws at one of the rings of resin and they start to spin, slowly at first but accelerating quickly. Shielding the precious light at the center."},
-		{"placeholder": "[PLACEHOLDER - Missing End Comic panel 2 illustration and world-lighting effects]", "text": "The light illuminates the treetops as far as you can see. It shines all the way back into the entrance of the big cave. It reflects on the surface of the lake. It glints in the broken structures of your childhood home.\nPillars of dust clouds rise from the ground all around you as hordes of monsters are evaporated by the light."},
-		{"placeholder": "[PLACEHOLDER - Missing End Comic panel 3 illustration]", "text": "You haven’t seen sunlight in a while. Now it’s finally back, not just in the world but in your heart."},
-			{"placeholder": "[PLACEHOLDER - Missing effect: End comic narration clears while panel 3 remains]"},
-			{"placeholder": "[PLACEHOLDER - Missing effect: End comic final panel fades away]"},
-		{"text": "THE END"},
-	])
-
-
 func _on_story_sequence_finished(event_id: String) -> void:
-	if event_id == "End comic":
-		_show_credits()
+	if event_id == "Credits":
+		_save_game_completed()
+		get_tree().set_meta(&"story_input_pause", true)
+		get_tree().paused = true
+		_show_completion_and_hide_hud()
 
 
 func _show_credits() -> void:
 	_story_overlay.show_sequence("Credits", [
 		{"text": "A game made by 1st year students of the Game Arts programme at Novia University of Applied Sciences\n\nThis game was made in 4 weeks at the end of 2026 as our first ever group game project.\n\nProgramming done by:\nSebastián Martín Concepción\nSofiia Onyshchuk\n\nAssets and UI elements drawn by:\nIsac Häggman\nSofiia Onyshchuk\n\nCharacters, animations and comics drawn by:\nBegüm Işık\nIo Nylund\n\nMusic made by:\nSander Blomqvist\n\nThank you to everyone who participated for a great 4 weeks!\n\nThank you for playing Event Horizon!"},
 	])
+
+
+func _show_completion_and_hide_hud() -> void:
+	_story_overlay.show_completion_state()
+	call_deferred("_hide_ending_hud")
+
+
+func _hide_ending_hud() -> void:
+	for path in ["PlayerHUDLayer", "HandDrawnMinimapLayer", "Player/ProvisionalTipsLayer"]:
+		var layer := get_node_or_null(path) as CanvasLayer
+		if layer:
+			layer.hide()
+
+
+func _is_world_restored() -> bool:
+	var progress := ConfigFile.new()
+	if progress.load("user://world_progress.cfg") != OK:
+		return false
+	return bool(progress.get_value("world", "restored", false)) or bool(progress.get_value("ending", "completed", false))
+
+
+func _is_game_completed() -> bool:
+	var progress := ConfigFile.new()
+	if progress.load("user://world_progress.cfg") != OK:
+		return false
+	return bool(progress.get_value("ending", "completed", false))
+
+
+func _save_world_restored() -> void:
+	var progress := ConfigFile.new()
+	progress.load("user://world_progress.cfg")
+	progress.set_value("world", "restored", true)
+	var error := progress.save("user://world_progress.cfg")
+	if error != OK:
+		push_error("Could not save restored daylight: %s" % error)
+
+
+func _save_game_completed() -> void:
+	var progress := ConfigFile.new()
+	progress.load("user://world_progress.cfg")
+	progress.set_value("ending", "completed", true)
+	progress.set_value("world", "restored", true)
+	var error := progress.save("user://world_progress.cfg")
+	if error != OK:
+		push_error("Could not save the completed game state: %s" % error)

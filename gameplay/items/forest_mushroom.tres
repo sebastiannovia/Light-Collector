@@ -21,6 +21,6 @@ max_stack_size = 50
 max_carry_quantity = 500
 icon = SubResource("AtlasTexture_mushroom")
 ground_icons = Array[Texture2D]([ExtResource("1_0v8af"), ExtResource("2_6rstc"), ExtResource("3_w8tux")])
-ground_icon_size = 96.0
+ground_icon_size = 44.0
 world_color = Color(0.83, 0.58, 0.34, 1)
 restore_sleep = 30.0

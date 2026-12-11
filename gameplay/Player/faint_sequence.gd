@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+signal continue_pressed
+
 const VIGNETTE := preload("res://gameplay/Player/faint_vignette.gdshader")
 const MAP_PAPER := preload("res://UI/map_paper.gd")
 const BREATH_FRAME_TIMES := [0.20, 0.16, 0.24, 0.42]
@@ -10,6 +12,8 @@ var _vignette: ShaderMaterial
 var _caption: VBoxContainer
 var _caption_panel: PanelContainer
 var _blackout: ColorRect
+var _continue_hint: Label
+var _awaiting_continue := false
 var _pressure := 0.0
 var _accent_scale := 1.0
 var _drop_offset := 0.0
@@ -40,10 +44,23 @@ func play(breathing: Array[Texture2D], fainting: Array[Texture2D], context: Stri
 	reveal.tween_property(self, "_pressure", 1.0, 0.35)
 	reveal.tween_property(_caption_panel, "modulate:a", 1.0, 0.45)
 	await get_tree().create_timer(0.45 + hold, false).timeout
+	_continue_hint.show()
+	_awaiting_continue = true
+	await continue_pressed
 
 	var close := create_tween()
 	close.tween_property(_blackout, "color:a", 1.0, 0.60)
 	await close.finished
+
+
+func _input(event: InputEvent) -> void:
+	if not _awaiting_continue or not event is InputEventKey:
+		return
+	var key := event as InputEventKey
+	if key.pressed and not key.echo and key.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		_awaiting_continue = false
+		continue_pressed.emit()
+		get_viewport().set_input_as_handled()
 
 
 func _process(_delta: float) -> void:
@@ -97,6 +114,9 @@ func _build_screen(context: String) -> void:
 	_caption_panel.add_child(_caption)
 	_caption.add_child(_label("You passed out!", MAP_PAPER.TITLE_SIZE, MAP_PAPER.INK_COLOR))
 	_caption.add_child(_label(context, MAP_PAPER.BODY_SIZE, MAP_PAPER.INK_COLOR))
+	_continue_hint = _label("Press ENTER to wake up", MAP_PAPER.BODY_SIZE, MAP_PAPER.INK_COLOR)
+	_continue_hint.hide()
+	_caption.add_child(_continue_hint)
 
 	_blackout = ColorRect.new()
 	_blackout.color = Color(0.0, 0.0, 0.0, 0.0)

@@ -41,6 +41,7 @@ const CLAY_SHORE_TEXTURES := [
 
 @export_group("Path Lights")
 @export_range(1.0, 1200.0, 1.0) var normal_path_light_seconds := 180.0
+@export_range(1.0, 2.0, 0.05) var resin_light_radius_multiplier := 1.35
 @export_range(0, 255, 1) var path_tile_source_id := 0
 @export var path_tile_atlas_coords := Vector2i(0, 3)
 @export_range(0.75, 2.0, 0.05) var path_light_repel_tiles := 1.35
@@ -245,6 +246,25 @@ func water_surface_at(world_point: Vector2) -> WaterSurface:
 	return surface
 
 
+func is_walkable_bridge_at(world_point: Vector2) -> bool:
+	var layer := get_node_or_null("BridgeArt") as TileMapLayer
+	if not layer or not layer.enabled or not layer.visible or not layer.tile_set:
+		return false
+	var cell := layer.local_to_map(layer.to_local(world_point))
+	var tile := layer.get_cell_tile_data(cell)
+	if not tile:
+		return false
+	var type_layer := layer.tile_set.get_custom_data_layer_by_name("tile_type")
+	if type_layer < 0:
+		return false
+	var tile_type := str(tile.get_custom_data_by_layer_id(type_layer))
+	if not tile_type.begins_with("bridge_"):
+		return false
+	var local_point := layer.to_local(world_point)
+	var offset := (local_point - layer.map_to_local(cell)) / Vector2(layer.tile_set.tile_size)
+	return _bridge_covers_point(tile_type, offset)
+
+
 func _shore_surface_at(layer: TileMapLayer, cell: Vector2i, offset: Vector2) -> WaterSurface:
 	var source := layer.tile_set.get_source(layer.get_cell_source_id(cell)) as TileSetAtlasSource
 	if not source or not source.texture:
@@ -371,7 +391,7 @@ func has_light_pair_for_path(cell: Vector2i) -> bool:
 
 
 func mark_path_lit(cell: Vector2i, markers: Array[LightPlacementMarker], permanent: bool) -> void:
-	_lit_path_cells[cell] = true
+	_lit_path_cells[cell] = permanent
 	if permanent:
 		return
 	await get_tree().create_timer(normal_path_light_seconds, false).timeout
@@ -397,7 +417,9 @@ func get_path_light_exposure(world_point: Vector2) -> float:
 		for x in range(cell.x - search.x, cell.x + search.x + 1):
 			var nearby := Vector2i(x, y)
 			if _lit_path_cells.has(nearby):
-				exposure = maxf(exposure, maxf(0.0, 1.0 - point.distance_to(ground.map_to_local(nearby)) / radius))
+				var is_resin_light := bool(_lit_path_cells[nearby])
+				var light_radius := radius * (resin_light_radius_multiplier if is_resin_light else 1.0)
+				exposure = maxf(exposure, maxf(0.0, 1.0 - point.distance_to(ground.map_to_local(nearby)) / light_radius))
 	return exposure
 
 

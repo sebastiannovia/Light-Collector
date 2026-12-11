@@ -6,7 +6,7 @@ const MONSTER_CRYSTAL := preload("res://Assets/Lights/monster_drop.png")
 const BOSS_CRYSTAL := preload("res://Assets/Lights/Boss_light.png")
 
 var light_amount := 2
-var glow_color := Color("83f1de")
+var glow_color := Color("ff9c43")
 var collection_radius := 82.0
 var boss_core := false
 var _light: PointLight2D

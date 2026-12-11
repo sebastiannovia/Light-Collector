@@ -233,7 +233,7 @@ func _add_light_playground() -> void:
 		core.position = Vector2(1255.0 + index * 350.0, 3150.0)
 		core.boss_core = index == 1
 		core.light_amount = 6 if core.boss_core else 2
-		core.glow_color = Color("ffe28c") if core.boss_core else Color("83f1de")
+		core.glow_color = Color("ffe28c") if core.boss_core else Color("ff9c43")
 		core.z_index = 180
 		_showroom_area.add_child(core)
 

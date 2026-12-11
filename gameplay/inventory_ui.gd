@@ -153,18 +153,44 @@ func _draw_item_tooltip(slots: Array[Dictionary]) -> void:
 	var item_name := definition.display_name if definition and not definition.display_name.is_empty() else String(item_id)
 	var description: String = definition.description if definition and not definition.description.is_empty() else "No description available."
 	var font := ThemeDB.fallback_font
-	var tooltip_width := 264.0
+	var viewport_size := get_viewport_rect().size
+	var tooltip_width := minf(264.0, maxf(144.0, viewport_size.x - 24.0))
 	var text_width := tooltip_width - 36.0
 	var title_lines := TEXT_PAGES.wrap_lines(item_name, font, 16, text_width)
 	var lines := TEXT_PAGES.wrap_lines(description, font, 14, text_width)
 	var tooltip_size := Vector2(tooltip_width, 32.0 + title_lines.size() * 19.0 + lines.size() * 18.0)
-	var origin := _slot_rect(_hovered_slot).position
-	var tooltip_position := origin + Vector2(SLOT_SIZE.x + 10, 0)
-	if tooltip_position.x + tooltip_size.x > size.x - 6:
-		tooltip_position.x = maxf(8.0, origin.x - tooltip_size.x - 10)
-	if tooltip_position.y + tooltip_size.y > size.y - 6:
-		tooltip_position.y = size.y - tooltip_size.y - 6
-	tooltip_position.y = maxf(HEADER_HEIGHT + 2, tooltip_position.y)
+	var transform := get_global_transform_with_canvas()
+	var scale_factor := Vector2(transform.x.length(), transform.y.length())
+	var window_rect := Rect2(transform * Vector2.ZERO, size * scale_factor)
+	var slot_rect := _slot_rect(_hovered_slot)
+	var hovered_rect := Rect2(transform * slot_rect.position, SLOT_SIZE * scale_factor)
+	var gap := 10.0
+	var tooltip_screen_position := Vector2(-1.0, -1.0)
+	var outside_candidates := [
+		Vector2(window_rect.end.x + gap, hovered_rect.position.y),
+		Vector2(window_rect.position.x - tooltip_size.x - gap, hovered_rect.position.y),
+	]
+	for candidate in outside_candidates:
+		candidate.y = clampf(candidate.y, 0.0, maxf(0.0, viewport_size.y - tooltip_size.y))
+		if candidate.x >= 0.0 and candidate.x + tooltip_size.x <= viewport_size.x:
+			tooltip_screen_position = candidate
+			break
+	if tooltip_screen_position.x < 0.0:
+		var nearby_candidates := [
+			Vector2(hovered_rect.end.x + gap, hovered_rect.position.y),
+			Vector2(hovered_rect.position.x - tooltip_size.x - gap, hovered_rect.position.y),
+			Vector2(hovered_rect.position.x, hovered_rect.end.y + gap),
+			Vector2(hovered_rect.position.x, hovered_rect.position.y - tooltip_size.y - gap),
+		]
+		for candidate in nearby_candidates:
+			candidate.x = clampf(candidate.x, 0.0, maxf(0.0, viewport_size.x - tooltip_size.x))
+			candidate.y = clampf(candidate.y, 0.0, maxf(0.0, viewport_size.y - tooltip_size.y))
+			if not Rect2(candidate, tooltip_size).intersects(hovered_rect):
+				tooltip_screen_position = candidate
+				break
+	if tooltip_screen_position.x < 0.0:
+		tooltip_screen_position = Vector2(0.0, 0.0)
+	var tooltip_position := transform.affine_inverse() * tooltip_screen_position
 	MAP_PAPER.draw_panel(self, Rect2(tooltip_position, tooltip_size))
 	var baseline := tooltip_position.y + 22.0
 	for title_line in title_lines:
@@ -191,7 +217,7 @@ func _draw_dragged_item(slots: Array[Dictionary]) -> void:
 func _draw_stack(stack: Dictionary, origin: Vector2) -> void:
 	var definition := inventory.get_item_definition(stack.item_id)
 	if definition and definition.icon:
-		_draw_slot_icon(definition.icon, origin)
+		_draw_slot_icon(definition, origin)
 	elif definition:
 		draw_circle(origin + SLOT_SIZE * 0.5, 13.0, definition.world_color)
 	var font := ThemeDB.fallback_font
@@ -206,11 +232,15 @@ func _draw_readable_text(point: Vector2, value: String, font_size: int, tint: Co
 	draw_string(font, point, value, HORIZONTAL_ALIGNMENT_LEFT, width, font_size, tint)
 
 
-func _draw_slot_icon(icon: Texture2D, slot_origin: Vector2) -> void:
-	var icon_size := icon.get_size()
-	var fitted_size := icon_size * (47.0 / maxf(icon_size.x, icon_size.y))
+func _draw_slot_icon(definition: ItemDefinition, slot_origin: Vector2) -> void:
+	var icon := definition.icon
+	var region := definition.icon_region
+	if region.size.x <= 0.0 or region.size.y <= 0.0:
+		region = Rect2(Vector2.ZERO, icon.get_size())
+	var max_extent := 47.0 * definition.inventory_icon_scale
+	var fitted_size := region.size * (max_extent / maxf(region.size.x, region.size.y))
 	var center := slot_origin + Vector2(SLOT_SIZE.x * 0.5, SLOT_SIZE.y * 0.46)
-	draw_texture_rect(icon, Rect2(center - fitted_size * 0.5, fitted_size), false)
+	draw_texture_rect_region(icon, Rect2(center - fitted_size * 0.5, fitted_size), region)
 
 
 func _slot_rect(slot: int) -> Rect2:

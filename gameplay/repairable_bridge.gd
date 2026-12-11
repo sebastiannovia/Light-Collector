@@ -18,9 +18,13 @@ var _repaired := false
 var _player: Node2D
 var _nearby := false
 var _unfinished_bridge_text_shown := false
+var _awaiting_tip_dismissal := false
+var _tip_was_visible := false
+var _repair_prompt_ready := false
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	z_as_relative = false
 	z_index = 256
 	if Engine.is_editor_hint():
@@ -46,6 +50,14 @@ func _process(_delta: float) -> void:
 	if near_now != _nearby:
 		_nearby = near_now
 		queue_redraw()
+	if _awaiting_tip_dismissal and is_instance_valid(_player):
+		var tip_window := _player.get_node_or_null("ProvisionalTipsLayer/GameTipWindow")
+		if tip_window and tip_window.visible:
+			_tip_was_visible = true
+		elif _tip_was_visible:
+			_awaiting_tip_dismissal = false
+			_repair_prompt_ready = true
+			queue_redraw()
 
 
 func is_player_nearby() -> bool:
@@ -55,9 +67,17 @@ func is_player_nearby() -> bool:
 func interact(player: Node) -> bool:
 	if _repaired or not is_player_nearby():
 		return false
-	if not _unfinished_bridge_text_shown and player.has_method("show_game_tip_once"):
+	if not _unfinished_bridge_text_shown:
 		_unfinished_bridge_text_shown = true
-		player.call("show_game_tip_once", "unfinished_bridge", "An Unfinished Bridge", "There is an unfinished bridge here. You should finish it to reach the other side of the lake.")
+		if player.has_method("show_game_tip_once"):
+			_awaiting_tip_dismissal = true
+			player.call("show_game_tip_once", "unfinished_bridge", "An Unfinished Bridge", "There is an unfinished bridge here. You should finish it to reach the other side of the lake.")
+			return true
+		_repair_prompt_ready = true
+		_notify(player, "There is an unfinished bridge here. You should finish it to reach the other side of the lake.")
+		return true
+	if not _repair_prompt_ready:
+		return true
 	var inventory := _find_inventory(player)
 	if not inventory:
 		_notify(player, "I need 20 Wood to repair this bridge.")
@@ -130,4 +150,5 @@ func _draw() -> void:
 	var panel := Rect2(-170.0, -190.0, 340.0, 56.0)
 	MAP_PAPER.draw_panel(self, panel)
 	draw_string(ThemeDB.fallback_font, Vector2(-152.0, -165.0), "Broken Bridge", HORIZONTAL_ALIGNMENT_CENTER, 304.0, MAP_PAPER.BODY_SIZE, MAP_PAPER.INK_COLOR)
-	draw_string(ThemeDB.fallback_font, Vector2(-152.0, -142.0), prompt_text, HORIZONTAL_ALIGNMENT_CENTER, 304.0, MAP_PAPER.SUPPORT_SIZE, MAP_PAPER.INK_COLOR)
+	var current_prompt := prompt_text if _repair_prompt_ready else "[E] Inspect Bridge"
+	draw_string(ThemeDB.fallback_font, Vector2(-152.0, -142.0), current_prompt, HORIZONTAL_ALIGNMENT_CENTER, 304.0, MAP_PAPER.SUPPORT_SIZE, MAP_PAPER.INK_COLOR)

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmt61cgcjrvfy"
-path="res://.godot/imported/start_menu_not_selected_continue.png-d28672817f9d1ff5ee5a3dee1e7e3c1b.ctex"
+uid="uid://bt1k26edmo8bx"
+path="res://.godot/imported/mud_grassandpath_right_01.png-d0fe022a96f32cec6131a8b8c05c7178.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://UI/start_menu_not_selected_continue.png"
-dest_files=["res://.godot/imported/start_menu_not_selected_continue.png-d28672817f9d1ff5ee5a3dee1e7e3c1b.ctex"]
+source_file="res://Tiles/mud_floor_main_base/mud_grassandpath_right_01.png"
+dest_files=["res://.godot/imported/mud_grassandpath_right_01.png-d0fe022a96f32cec6131a8b8c05c7178.ctex"]
 
 [params]
 

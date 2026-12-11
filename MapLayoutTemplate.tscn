@@ -36,6 +36,7 @@
 [ext_resource type="Script" uid="uid://ckl76wnd1kiqc" path="res://gameplay/day_night_cycle.gd" id="50_1xpl3"]
 [ext_resource type="Texture2D" uid="uid://ks5fxi115j1w" path="res://Assets/Resin/resin_tree_4.png" id="50_6ur1i"]
 [ext_resource type="Texture2D" uid="uid://bxxftn8o1rkib" path="res://Assets/Resin/resin_goop_04.png" id="51_a45pp"]
+[ext_resource type="Material" uid="uid://bih0jxihvs4m8" path="res://gameplay/main_menu/start_light_reveal_material.tres" id="51_uo6d2"]
 [ext_resource type="Texture2D" uid="uid://d007nyqhy6bac" path="res://Assets/Resin/resin_tree_5.png" id="52_481v6"]
 [ext_resource type="Script" uid="uid://c1mgwkvwmxfta" path="res://gameplay/Monsters/monster_spawn_director.gd" id="52_pw20k"]
 [ext_resource type="Texture2D" uid="uid://bkl6dtcytnvdh" path="res://Assets/Resin/resin_goop_05.png" id="53_013ji"]
@@ -561,6 +562,10 @@ visible = false
 z_index = 10
 script = ExtResource("4_guides")
 
+[node name="Tablet1Pickup" parent="MapAreas/Cave 3_1" unique_id=1798439369 instance=ExtResource("73_4ml28")]
+position = Vector2(1920, 1080)
+regrowth_sites = PackedVector2Array()
+
 [node name="Cave 3_2" type="Node2D" parent="MapAreas" unique_id=288952 groups=["map_areas"]]
 position = Vector2(-7680, -6480)
 script = ExtResource("1_area")
@@ -637,7 +642,7 @@ tile_set = ExtResource("4_o2kl1")
 
 [node name="WorldArt" type="TileMapLayer" parent="MapAreas/Forest3" unique_id=434746564]
 y_sort_enabled = true
-tile_map_data = PackedByteArray("AAAAAAAABwAAAAAAAAAAAAEAAwACAAAAAAAAAAIAAwABAAAAAAAAAAMAAwAAAAAAAAAAAAUAAwADAAAAAAAAAAYAAwACAAAAAAAAAAcAAwABAAAAAAAAAAgABgAAAAAAAAABAAAAAgABAAAAAAABAAgABAABAAEAAAACAAAAAgACAAAAAAACAAgABAABAAAAAAADAAAAAgAAAAEAAAADAAgABAACAAAAAAAEAAAAAgABAAAAAAAEAAgABAAAAAAAAAAFAAAAAgACAAEAAAAFAAgABAACAAAAAAAGAAAAAgAAAAAAAAAGAAgABAAAAAAAAAAIAAAAAgACAAEAAAAIAAgABAABAAAAAAAJAAAAAgAAAAEAAAAJAAgABAACAAAAAAAKAAAAAgABAAAAAAAKAAgABAAAAAAAAAALAAAAAgACAAAAAAALAAgABAABAAAAAAAMAAAAAgAAAAAAAAAMAAgABAACAAEAAAANAAAAAgABAAAAAAANAAgABAACAAEAAAAOAAAACQAAAAAAAAAOAAEAAwACAAEAAAAOAAIAAwABAAEAAAAOAAMAAwAAAAEAAAAOAAUAAwADAAEAAAAOAAYAAwACAAEAAAAOAAcAAwABAAEAAAAOAAgACAAAAAAAAAAOAAQAAwABAAEAAAAHAAgABAAAAAEAAAAHAAAAAgABAAEAAAA=")
+tile_map_data = PackedByteArray("AAAAAAAABwAAAAAAAAAAAAEAAwACAAAAAAAAAAIAAwABAAAAAAAAAAMAAwAAAAAAAAAAAAUAAwADAAAAAAAAAAYAAwACAAAAAAAAAAcAAwABAAAAAAAAAAgABgAAAAAAAAABAAAAAgABAAAAAAABAAgABAABAAEAAAACAAAAAgACAAAAAAACAAgABAABAAAAAAADAAAAAgAAAAEAAAADAAgABAACAAAAAAAEAAAAAgABAAAAAAAEAAgABAAAAAAAAAAFAAAAAgACAAEAAAAFAAgABAACAAAAAAAGAAAAAgAAAAAAAAAGAAgABAAAAAAAAAAIAAAAAgACAAEAAAAIAAgABAABAAAAAAAJAAAAAgAAAAEAAAAJAAgABAACAAAAAAAKAAAAAgABAAAAAAAKAAgABAAAAAAAAAALAAAAAgACAAAAAAALAAgABAABAAAAAAAMAAAAAgAAAAAAAAAMAAgABAACAAEAAAANAAAAAgABAAAAAAANAAgABAACAAEAAAAOAAAACQAAAAAAAAAOAAEAAwACAAEAAAAOAAIAAwABAAEAAAAOAAMAAwAAAAEAAAAOAAUAAwADAAEAAAAOAAYAAwACAAEAAAAOAAcAAwABAAEAAAAOAAgACAAAAAAAAAAHAAgABAAAAAEAAAAHAAAAAgABAAEAAAA=")
 tile_set = ExtResource("4_o2kl1")
 
 [node name="PathGuides" type="Node2D" parent="MapAreas/Forest3" unique_id=674715488]
@@ -752,7 +757,7 @@ tile_set = ExtResource("4_o2kl1")
 
 [node name="WorldArt" type="TileMapLayer" parent="MapAreas/Resin" unique_id=269518895]
 y_sort_enabled = true
-tile_map_data = PackedByteArray("AAAAAAAABwAAAAAAAAAAAAEAAwACAAAAAAAAAAIAAwABAAAAAAAAAAMAAwAAAAAAAAAAAAUAAwADAAAAAAAAAAYAAwACAAAAAAAAAAcAAwABAAAAAAAAAAgABgAAAAAAAAABAAAAAgABAAAAAAABAAgABAABAAEAAAACAAAAAgACAAAAAAACAAgABAABAAAAAAADAAAAAgAAAAEAAAADAAgABAACAAAAAAAEAAAAAgABAAAAAAAEAAgABAAAAAAAAAAFAAAAAgACAAEAAAAFAAgABAACAAAAAAAGAAAAAgAAAAAAAAAGAAgABAAAAAAAAAAHAAAAAgABAAAAAAAHAAgABAABAAAAAAAIAAAAAgACAAEAAAAIAAgABAABAAAAAAAJAAAAAgAAAAEAAAAJAAgABAACAAAAAAAKAAAAAgABAAAAAAAKAAgABAAAAAAAAAALAAAAAgACAAAAAAALAAgABAABAAAAAAAMAAAAAgAAAAAAAAAMAAgABAACAAEAAAANAAAAAgABAAAAAAANAAgABAACAAEAAAAOAAAACQAAAAAAAAAOAAEAAwACAAEAAAAOAAIAAwABAAEAAAAOAAMAAwAAAAEAAAAOAAUAAwADAAEAAAAOAAYAAwACAAEAAAAOAAcAAwABAAEAAAAOAAgACAAAAAAAAAAAAAQAAwAAAAAAAAA=")
+tile_map_data = PackedByteArray("AAAAAAAABwAAAAAAAAAAAAEAAwACAAAAAAAAAAIAAwABAAAAAAAAAAMAAwAAAAAAAAAAAAUAAwADAAAAAAAAAAYAAwACAAAAAAAAAAcAAwABAAAAAAAAAAgABgAAAAAAAAABAAAAAgABAAAAAAABAAgABAABAAEAAAACAAAAAgACAAAAAAACAAgABAABAAAAAAADAAAAAgAAAAEAAAADAAgABAACAAAAAAAEAAAAAgABAAAAAAAEAAgABAAAAAAAAAAFAAAAAgACAAEAAAAFAAgABAACAAAAAAAGAAAAAgAAAAAAAAAGAAgABAAAAAAAAAAHAAAAAgABAAAAAAAHAAgABAABAAAAAAAIAAAAAgACAAEAAAAIAAgABAABAAAAAAAJAAAAAgAAAAEAAAAJAAgABAACAAAAAAAKAAAAAgABAAAAAAAKAAgABAAAAAAAAAALAAAAAgACAAAAAAALAAgABAABAAAAAAAMAAAAAgAAAAAAAAAMAAgABAACAAEAAAANAAAAAgABAAAAAAANAAgABAACAAEAAAAOAAAACQAAAAAAAAAOAAEAAwACAAEAAAAOAAIAAwABAAEAAAAOAAMAAwAAAAEAAAAOAAUAAwADAAEAAAAOAAYAAwACAAEAAAAOAAcAAwABAAEAAAAOAAgACAAAAAAAAAA=")
 tile_set = ExtResource("4_o2kl1")
 
 [node name="PathGuides" type="Node2D" parent="MapAreas/Resin" unique_id=639965491]
@@ -910,7 +915,7 @@ passage_cut_side = Vector2(0, -1)
 trunk_collision_radius = 128.0
 
 [node name="ResinPassageWestLog" parent="MapAreas/Resin" unique_id=2009970283 instance=ExtResource("15_m5tih")]
-position = Vector2(128, 1080)
+position = Vector2(133, 1190)
 tree_textures = Array[Texture2D]([ExtResource("32_ef5yl")])
 tree_scale = 1.55
 interaction_range = 225.0
@@ -985,6 +990,7 @@ z_index = 10
 script = ExtResource("4_guides")
 
 [node name="BridgeRepair" type="Node2D" parent="MapAreas/Bridge" unique_id=636040142]
+process_mode = 3
 z_index = 256
 z_as_relative = false
 position = Vector2(1920, 1152)
@@ -1718,10 +1724,6 @@ regrowth_sites = PackedVector2Array()
 position = Vector2(-5720, -5995)
 regrowth_sites = PackedVector2Array()
 
-[node name="Tablet1Pickup" parent="MapAreas" unique_id=1798439369 instance=ExtResource("73_4ml28")]
-position = Vector2(18570, 1152)
-regrowth_sites = PackedVector2Array()
-
 [node name="HarvestableTree" parent="MapAreas" unique_id=1203731175 instance=ExtResource("15_m5tih")]
 position = Vector2(9600, 6800)
 
@@ -1839,5 +1841,15 @@ script = ExtResource("52_pw20k")
 [node name="Tablet3Pickup" parent="." unique_id=783956383 instance=ExtResource("80_4ml28")]
 position = Vector2(481, 8227)
 regrowth_sites = PackedVector2Array()
+
+[node name="StartLightReveal" type="CanvasLayer" parent="." unique_id=493072886]
+layer = 200
+visible = false
+
+[node name="Light" type="ColorRect" parent="StartLightReveal" unique_id=945159628]
+material = ExtResource("51_uo6d2")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 
 [editable path="MapAreas/Main Base/MainBaseBeacon"]

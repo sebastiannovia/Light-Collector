@@ -76,6 +76,7 @@ var _player: PlayerController
 var _fighting := false
 var _field_time := 0.0
 var _won := false
+var _boss_core: Node2D
 var _room_intro_shown := false
 var _body_hit_message_index := 0
 var _hud_time := 0.0
@@ -256,14 +257,19 @@ func _begin_fight() -> void:
 	_title.text = "The Hollow Fox"
 	_update_tail_count()
 	_panel.show()
-	if not _room_intro_shown:
-		_room_intro_shown = true
-		_show_story_lines("Your Friend: first sight", [
-			"In the far corner of the cavern backed up against the wall is…",
-			"Your friend.",
-			"Light bends around its body and warps the cave around you. Its eyes are wide and scared, devoid of any recognition.",
-			"You feel a sense of impending doom.",
-		])
+	show_room_intro()
+
+
+func show_room_intro() -> void:
+	if _room_intro_shown:
+		return
+	_room_intro_shown = true
+	_show_story_lines("Your Friend: first sight", [
+		"In the far corner of the cavern backed up against the wall is…",
+		"Your friend.",
+		"Light bends around its body and warps the cave around you. Its eyes are wide and scared, devoid of any recognition.",
+		"You feel a sense of impending doom.",
+	])
 
 
 func _show_story_lines(event_id: String, lines: Array[String]) -> void:
@@ -574,21 +580,35 @@ func _finish_fight() -> void:
 	_detail.text = "All tails destroyed."
 	_hud_time = 5.0
 	if core_light_reward > 0:
-		var core := LIGHT_CORE.new()
-		core.name = "BossLightCore"
-		core.boss_core = true
-		core.light_amount = core_light_reward
-		core.glow_color = Color("ffe28c")
-		core.position = arena.get_center() + Vector2.UP * 90.0
-		core.z_as_relative = false
-		core.z_index = 256
-		add_child(core)
-		ACTION_FX.burst(self, core.global_position + Vector2.UP * 30.0, ACTION_FX.Kind.LIGHT, 257, Vector2.UP, core.glow_color)
+		_boss_core = LIGHT_CORE.new()
+		_boss_core.name = "BossLightCore"
+		_boss_core.boss_core = true
+		_boss_core.light_amount = core_light_reward
+		_boss_core.glow_color = Color("ffe28c")
+		_boss_core.position = arena.get_center() + Vector2.UP * 90.0
+		_boss_core.z_as_relative = false
+		_boss_core.z_index = 256
+		add_child(_boss_core)
+		ACTION_FX.burst(self, _boss_core.global_position + Vector2.UP * 30.0, ACTION_FX.Kind.LIGHT, 257, Vector2.UP, _boss_core.glow_color)
 		_detail.text = "Collect the light left in the arena."
 	var comic_sequence := get_tree().get_first_node_in_group("comic_sequence")
 	if comic_sequence and comic_sequence.has_method("play_boss"):
+		comic_sequence.sequence_finished.connect(_on_comic_sequence_finished, CONNECT_ONE_SHOT)
 		comic_sequence.call("play_boss")
+	else:
+		_despawn_after_comic()
 	fight_won.emit()
+
+
+func _on_comic_sequence_finished(sequence_name: String) -> void:
+	if sequence_name == "boss":
+		_despawn_after_comic()
+
+
+func _despawn_after_comic() -> void:
+	if is_instance_valid(_boss_core) and is_instance_valid(get_parent()):
+		_boss_core.reparent(get_parent(), true)
+	queue_free()
 
 
 func _draw() -> void:

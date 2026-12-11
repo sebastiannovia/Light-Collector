@@ -6,11 +6,12 @@ signal monster_spawned(monster: Node2D, area: MapArea)
 @export_group("Spawn")
 @export var spawning_enabled := true
 @export_range(1.0, 600.0, 1.0) var spawn_interval := 10.0
-@export_range(0.0, 120.0, 1.0) var first_spawn_delay := 4.0
-@export_range(1, 10, 1) var minimum_per_wave := 2
-@export_range(1, 10, 1) var maximum_per_wave := 3
+@export_range(0.0, 120.0, 1.0) var first_spawn_delay := 12.0
+@export_range(0.0, 120.0, 1.0) var area_entry_delay := 14.0
+@export_range(1, 10, 1) var minimum_per_wave := 1
+@export_range(1, 10, 1) var maximum_per_wave := 2
 @export_range(0, 100, 1) var maximum_alive_global := 18
-@export_range(0.0, 1200.0, 16.0) var minimum_player_distance := 640.0
+@export_range(0.0, 1200.0, 16.0) var minimum_player_distance := 800.0
 @export_range(32.0, 512.0, 16.0) var area_edge_margin := 160.0
 @export_range(16.0, 160.0, 8.0) var spawn_clearance_radius := 64.0
 @export_range(0.0, 256.0, 8.0) var light_spawn_clearance_radius := 80.0
@@ -28,6 +29,7 @@ signal monster_spawned(monster: Node2D, area: MapArea)
 
 var _cycle: DayNightCycle
 var _player: Node2D
+var _last_spawn_area: MapArea
 var _spawn_timer := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -45,24 +47,30 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not spawning_enabled or not _cycle or not _cycle.is_night:
 		return
-	_spawn_timer -= delta
-	if _spawn_timer > 0.0:
-		return
-	_spawn_timer = maxf(spawn_interval, 1.0)
 	if not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("map_player") as Node2D
 	if not is_instance_valid(_player) or _player.get("transitioning") or _player.get("health_current") <= 0.0:
 		return
 	var area := _get_player_area()
-	if not area or not area.monster_spawning_enabled:
+	if not area:
 		return
+	if _last_spawn_area != area:
+		_last_spawn_area = area
+		_spawn_timer = maxf(_spawn_timer, area_entry_delay)
+		return
+	if not area.monster_spawning_enabled:
+		return
+	_spawn_timer -= delta
+	if _spawn_timer > 0.0:
+		return
+	_spawn_timer = maxf(spawn_interval, 1.0)
 	if _alive_count_for_area(area) >= area.maximum_alive_monsters:
 		return
 	var wave_size := _rng.randi_range(minimum_per_wave, maximum_per_wave)
 	for _index in range(wave_size):
 		if _alive_count_for_area(area) >= area.maximum_alive_monsters:
 			break
-		if _alive_count_visible() >= maximum_alive_global:
+		if _alive_count_global() >= maximum_alive_global:
 			break
 		var scene_index := _choose_scene_index(area)
 		if scene_index < 0:
@@ -166,10 +174,10 @@ func _alive_count_for_area(area: MapArea) -> int:
 	return count
 
 
-func _alive_count_visible() -> int:
+func _alive_count_global() -> int:
 	var count := 0
 	for node in get_tree().get_nodes_in_group("monsters"):
-		if node is CanvasItem and node.is_visible_in_tree() and node.get("is_alive") == true:
+		if node.get("is_alive") == true:
 			count += 1
 	return count
 

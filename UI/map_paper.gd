@@ -3,7 +3,7 @@ extends PanelContainer
 const PAPER_COLOR := Color("99703f")
 const INK_COLOR := Color("0f0f0f")
 const TITLE_SIZE := 24
-const BODY_SIZE := 18
+const BODY_SIZE := 22
 const SUPPORT_SIZE := 15
 
 @export var content_padding := Vector2(24.0, 18.0)

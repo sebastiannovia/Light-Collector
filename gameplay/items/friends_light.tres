@@ -11,4 +11,6 @@ description = "Your friend's light crystal is bright and warm like the sun. It w
 max_stack_size = 1
 max_carry_quantity = 1
 icon = ExtResource("2_icon")
+icon_region = Rect2(260, 190, 400, 510)
+inventory_icon_scale = 1.25
 keep_on_faint = true

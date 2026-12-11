@@ -68,6 +68,13 @@ func enqueue(tip_id: String, title: String, body: String) -> void:
 	_pending.append({"title": title, "body": body})
 
 
+func enqueue_steps(tip_id: String, title: String, steps: PackedStringArray) -> void:
+	if _seen.has(tip_id) or steps.is_empty():
+		return
+	_seen[tip_id] = true
+	_pending.append({"title": title, "pages": steps})
+
+
 func open_next() -> bool:
 	if _pending.is_empty():
 		return false
@@ -76,7 +83,10 @@ func open_next() -> bool:
 	_title.text = entry.title
 	var text_width := _dialog_size.x - 2.0 * content_padding.x - 8.0
 	var text_height := maxf(48.0, _dialog_size.y - 2.0 * content_padding.y - 82.0)
-	_pages = TEXT_PAGES.paginate_message(entry.body, _body, text_height, text_width)
+	if entry.has("pages"):
+		_pages = PackedStringArray(entry.pages)
+	else:
+		_pages = TEXT_PAGES.paginate_message(entry.body, _body, text_height, text_width)
 	_page = 0
 	_show_page()
 	get_tree().set_meta(&"story_input_pause", true)
