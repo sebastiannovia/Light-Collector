@@ -25,9 +25,10 @@ const PLAYER_SIDE_TEXTURE = preload("res://Assets/Player/Side.png")
 const PLAYER_EYE_GLOW_SHADER = preload("res://gameplay/player_eye_glow.gdshader")
 const PLAYER_MOVEMENT_FX = preload("res://gameplay/player_movement_fx.gd")
 const SPECIAL_FRAMES := preload("res://gameplay/Player/player_special_frames.gd")
-const FISHING_TABLET := &"tablet_4"
+const FISHING_TABLET := &"tablet_3"
 const FISHING_FRAME_TIME := 1.0 / 12.0
 const FISHING_WAIT_TIME := 1.5
+const WORLD_PROGRESS_PATH := "user://world_progress.cfg"
 const PLAYER_IDLE_BACK_FRAMES: Array[Texture2D] = [
 	preload("res://Assets/Animations/Character/mc_idle_back1.png"),
 	preload("res://Assets/Animations/Character/mc_idle_back2.png"),
@@ -349,6 +350,7 @@ var _fishing_phase := FishingPhase.NONE
 var _fishing_elapsed := 0.0
 var _fishing_tablet_caught := false
 var _fishing_result_tablet := false
+var has_fishing_rod := false
 var _debug_menu: PanelContainer
 var _debug_invincible := false
 var _debug_sleep_frozen := false
@@ -356,6 +358,7 @@ const GAME_TIP_WINDOW := preload("res://gameplay/game_tip_window.gd")
 var _game_tip_window: GAME_TIP_WINDOW
 
 func _ready() -> void:
+	_load_fishing_rod_progress()
 	var pause_layer := CanvasLayer.new()
 	pause_layer.name = "PauseMenuLayer"
 	pause_layer.layer = 20
@@ -400,8 +403,10 @@ func _process(delta: float) -> void:
 	_update_path_light_hint()
 	_update_resin_notice_latch()
 	if not transitioning and not _respawn_pending and _game_tip_window.open_next():
+		GameAudio.stop_footsteps()
 		return
 	if _respawn_pending:
+		GameAudio.stop_footsteps()
 		return
 	_update_eye_glow(delta)
 	_update_sleep_clock(delta)
@@ -411,10 +416,12 @@ func _process(delta: float) -> void:
 	_damage_invulnerability_left = maxf(0.0, _damage_invulnerability_left - delta)
 	_update_hurt_camera_shake(delta)
 	if transitioning or tutorial_controls_locked or not current_area:
+		GameAudio.stop_footsteps()
 		_walk_velocity = Vector2.ZERO
 		_pending_diagonal_facing = Vector2.ZERO
 		return
 	if _fishing_phase != FishingPhase.NONE:
+		GameAudio.stop_footsteps()
 		_advance_fishing(delta)
 		return
 	if _gather_target or not _gather_frames.is_empty():
@@ -486,6 +493,7 @@ func _process(delta: float) -> void:
 	var motion := global_position - previous_position
 	_update_depth_order()
 	_update_shore_splash(motion)
+	_update_footstep_audio(motion, dashing, delta)
 	_update_movement_animation(delta, movement, motion, dashing)
 	if dashing and motion.length_squared() > 0.01:
 		_dash_afterimage_elapsed += delta
@@ -602,10 +610,43 @@ func _update_shore_splash(motion: Vector2) -> void:
 	else:
 		_shore_step_distance += motion.length()
 
+
+func _update_footstep_audio(motion: Vector2, dashing: bool, delta: float) -> void:
+	if not current_area or dashing or motion.length_squared() <= 0.01 or delta <= 0.0:
+		GameAudio.stop_footsteps()
+		return
+	var speed_ratio := motion.length() / maxf(get_walk_speed() * delta, 1.0)
+	var feet := global_position + PLAYER_FEET_OFFSET
+	var surface: StringName = &"grass"
+	if current_area.underground:
+		surface = &"mud"
+	elif current_area.is_walkable_bridge_at(feet):
+		surface = &"wood"
+	else:
+		var ground := current_area.get_node_or_null("GroundArt") as TileMapLayer
+		if ground:
+			var cell := ground.local_to_map(ground.to_local(feet))
+			if current_area.is_path_tile(cell):
+				surface = &"path"
+	GameAudio.update_footsteps(surface, true, speed_ratio)
+
 func _physics_process(delta: float) -> void:
 	_attack_recovery_left = maxf(0.0, _attack_recovery_left - delta)
 	if is_attacking:
 		_advance_swing(delta)
+	_update_attack_cooldown_hud()
+
+
+func _update_attack_cooldown_hud() -> void:
+	if not is_instance_valid(player_hud):
+		return
+	player_hud.call("set_player_screen_position", get_global_transform_with_canvas().origin)
+	var cooldown_length := maxf(attack_duration + attack_recovery_time, 0.001)
+	var progress := 1.0 - _attack_recovery_left / cooldown_length
+	if is_attacking:
+		progress = attack_duration * clampf(_swing_progress, 0.0, 1.0) / cooldown_length
+	player_hud.call("set_attack_cooldown_progress", progress)
+
 
 func get_depth_sort_y() -> float:
 	return global_position.y + PLAYER_SIZE.y * 0.5
@@ -734,8 +775,34 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.keycode == KEY_G:
 		_try_place_path_lights(true)
 
+func _load_fishing_rod_progress() -> void:
+	var progress := ConfigFile.new()
+	if progress.load(WORLD_PROGRESS_PATH) == OK:
+		has_fishing_rod = bool(progress.get_value("world", "fishing_rod_obtained", false))
+
+
+func obtain_fishing_rod() -> bool:
+	if has_fishing_rod:
+		return false
+	has_fishing_rod = true
+	var progress := ConfigFile.new()
+	progress.load(WORLD_PROGRESS_PATH)
+	progress.set_value("world", "fishing_rod_obtained", true)
+	var save_error := progress.save(WORLD_PROGRESS_PATH)
+	if save_error != OK:
+		push_error("Could not save fishing rod progress: %s" % save_error)
+	show_game_tip_sequence_once(&"fishing_basics", "Fishing Basics", PackedStringArray([
+		"You found a fishing rod. Stand near the lake and press R to cast your line.",
+		"Wait for a bite, then press R again to reel in your catch. Moving while you wait will cancel the cast."
+	]))
+	return true
+
+
 func _handle_fishing_input() -> void:
 	if transitioning or not current_area or is_attacking or is_dashing() or _gather_target or not _gather_frames.is_empty():
+		return
+	if not has_fishing_rod:
+		_notify_message("You need a fishing rod before you can fish.")
 		return
 	if _fishing_phase == FishingPhase.WAITING:
 		if _fishing_elapsed >= FISHING_WAIT_TIME:
@@ -1148,6 +1215,8 @@ func consume_inventory_item(item_id: StringName) -> bool:
 		return false
 	if not inventory.remove_item(item_id, 1):
 		return false
+	if item_id in [&"flower", &"forest_mushroom"]:
+		GameAudio.play_sfx(&"plant_use", -5.0)
 	if health_gain > 0.0:
 		set_health(health_current + health_gain)
 	if sleep_gain > 0.0:
@@ -1200,6 +1269,10 @@ func show_game_tip_once(tip_id: String, title: String, body: String) -> void:
 
 func show_game_tip_sequence_once(tip_id: String, title: String, steps: PackedStringArray) -> void:
 	_game_tip_window.enqueue_steps(tip_id, title, steps)
+
+func has_seen_game_tip(tip_id: String) -> bool:
+	return _game_tip_window != null and _game_tip_window.has_seen_tip(tip_id)
+
 
 func get_game_tip_history() -> Array[Dictionary]:
 	return _game_tip_window.get_history()
@@ -1456,6 +1529,7 @@ func _transition_to_area(next_area: MapArea, exit_direction: String, crossing_po
 		var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
 		if not inventory or not inventory.has_item(&"friends_light"):
 			_notify_message("You should bring your friend’s light crystal with you.")
+	GameAudio.stop_footsteps()
 	transitioning = true
 	var close_tween := create_tween()
 	close_tween.tween_property(fade, "modulate:a", 1.0, transition_duration)
@@ -1507,6 +1581,8 @@ func _create_player_hud() -> void:
 	canvas.add_child(player_hud)
 	player_hud.call("configure", player_hud_style, health_current, health_max, sleep_current, sleep_max, light_count)
 	player_hud.call("set_level", player_level)
+	player_hud.call("set_player_screen_position", get_global_transform_with_canvas().origin)
+	_update_attack_cooldown_hud()
 	var cycle := get_tree().get_first_node_in_group("day_night_cycle") as DayNightCycle
 	if cycle:
 		cycle.clock_changed.connect(Callable(player_hud, "set_world_time"))
@@ -1541,7 +1617,7 @@ func _refresh_hud_resin_lights(inventory: PlayerInventory) -> void:
 		player_hud.call("set_resin_lights", inventory.get_item_quantity(&"resin_light"))
 
 func _on_inventory_item_added(item_id: StringName, quantity: int) -> void:
-	GameAudio.play_sfx(&"item_pickup", -4.0)
+	GameAudio.play_item_pickup(item_id)
 	if not player_hud:
 		return
 	var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
@@ -1725,6 +1801,8 @@ func attack(aim_override := Vector2.ZERO) -> void:
 	var movement_input := _read_move_direction()
 	var running := not movement_input.is_zero_approx() or is_dashing()
 	is_attacking = true
+	if is_instance_valid(player_hud):
+		player_hud.call("set_attack_cooldown_progress", 0.0)
 	GameAudio.play_sfx(&"sword_attack", -3.0)
 	_swing_direction = facing_direction.normalized()
 	if is_dashing():
@@ -1841,6 +1919,7 @@ func _is_gather_leg_clear(from: Vector2, to: Vector2) -> bool:
 
 func _advance_gather_action(delta: float) -> void:
 	if not _gather_hit and (not is_instance_valid(_gather_target) or not _gather_target.is_visible_in_tree() or _gather_target.is_queued_for_deletion()):
+		GameAudio.stop_footsteps()
 		_cancel_gather_action()
 		return
 	if not _gather_waypoints.is_empty():
@@ -1851,12 +1930,15 @@ func _advance_gather_action(delta: float) -> void:
 		var motion := global_position - previous
 		_update_depth_order()
 		_update_shore_splash(motion)
+		_update_footstep_audio(motion, false, delta)
 		if global_position.distance_squared_to(waypoint) <= 0.04:
 			_gather_waypoints.pop_front()
 			if _gather_waypoints.is_empty():
+				GameAudio.stop_footsteps()
 				_begin_gather_swing()
 			return
 		if motion.length_squared() <= 0.0001:
+			GameAudio.stop_footsteps()
 			_cancel_gather_action()
 			return
 		facing_direction = motion.normalized()
@@ -1864,6 +1946,7 @@ func _advance_gather_action(delta: float) -> void:
 		_update_movement_animation(delta, facing_direction, motion, false)
 		return
 
+	GameAudio.stop_footsteps()
 	_gather_elapsed += delta
 	var frame := floori(_gather_elapsed * _gather_fps)
 	if not _gather_hit and frame >= GATHER_IMPACT_FRAME:

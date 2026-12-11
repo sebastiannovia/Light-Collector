@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://d3a2kk70nan8i"]
 
 [ext_resource type="Script" uid="uid://vij5sms3nv28" path="res://gameplay/pause_menu/pause_menu.gd" id="1_uu5l7"]
-[ext_resource type="Texture2D" uid="uid://d52cnpfqxord" path="res://UI/Pause_menu_not_selected.png" id="2_sry7o"]
+[ext_resource type="Texture2D" uid="uid://ckkrn10v0agbw" path="res://UI/Pause_menu_selected.png" id="2_sry7o"]
 
 [node name="PauseMenu" type="Control" unique_id=407612632]
 layout_mode = 3
@@ -21,18 +21,18 @@ color = Color(0, 0, 0, 0.54)
 [node name="Artwork" type="TextureRect" parent="." unique_id=1082774369]
 texture_filter = 4
 layout_mode = 0
-offset_right = 1920.0
-offset_bottom = 1080.0
+offset_right = 1280.0
+offset_bottom = 876.0
 mouse_filter = 2
 texture = ExtResource("2_sry7o")
 expand_mode = 1
 
 [node name="Continue" type="TextureButton" parent="Artwork" unique_id=490327765]
 layout_mode = 0
-offset_left = 215.0
-offset_top = 239.0
-offset_right = 947.0
-offset_bottom = 450.0
+offset_left = 125.0
+offset_top = 277.0
+offset_right = 621.0
+offset_bottom = 381.0
 focus_neighbor_top = NodePath("../Exit")
 focus_neighbor_bottom = NodePath("../Tutorials")
 focus_next = NodePath("../Tutorials")
@@ -44,10 +44,10 @@ stretch_mode = 0
 
 [node name="Tutorials" type="TextureButton" parent="Artwork" unique_id=622082514]
 layout_mode = 0
-offset_left = 208.0
-offset_top = 463.0
-offset_right = 950.0
-offset_bottom = 697.0
+offset_left = 144.0
+offset_top = 415.0
+offset_right = 617.0
+offset_bottom = 519.0
 focus_neighbor_top = NodePath("../Continue")
 focus_neighbor_bottom = NodePath("../Exit")
 focus_next = NodePath("../Exit")
@@ -59,10 +59,10 @@ stretch_mode = 0
 
 [node name="Exit" type="TextureButton" parent="Artwork" unique_id=273072524]
 layout_mode = 0
-offset_left = 191.0
-offset_top = 714.0
-offset_right = 926.0
-offset_bottom = 931.0
+offset_left = 137.0
+offset_top = 560.0
+offset_right = 610.0
+offset_bottom = 663.0
 focus_neighbor_top = NodePath("../Tutorials")
 focus_neighbor_bottom = NodePath("../Continue")
 focus_next = NodePath("../Continue")

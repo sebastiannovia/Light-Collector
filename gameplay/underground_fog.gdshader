@@ -3,7 +3,7 @@ render_mode unshaded;
 
 uniform sampler2D wall_depth : filter_nearest, repeat_enable;
 uniform vec2 origin_uv = vec2(0.5);
-uniform vec2 world_span = vec2(1940.0, 1080.0);
+uniform vec2 world_span = vec2(1920.0, 1080.0);
 uniform float sight_radius = 790.0;
 
 void fragment() {

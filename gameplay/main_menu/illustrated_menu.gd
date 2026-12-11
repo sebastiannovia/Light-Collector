@@ -1,12 +1,12 @@
 extends Control
 
-const ART_SIZE := Vector2(1940, 1080)
+const ART_SIZE := Vector2(1920, 1080)
 const SHARPEN_SHADER := preload("res://gameplay/main_menu/menu_sharpen.gdshader")
 
 @export_range(0.0, 2.0, 0.05) var artwork_sharpness := 1.45
 
 @onready var artwork: TextureRect = $Artwork
-@onready var background_animation: AnimatedSprite2D = $Artwork/BackgroundAnimation
+@onready var background_animation: AnimatedSprite2D = get_node_or_null("Artwork/BackgroundAnimation") as AnimatedSprite2D
 
 
 func _ready() -> void:
@@ -29,8 +29,9 @@ func _fit_artwork() -> void:
 	artwork.scale = Vector2.ONE * art_scale
 	artwork.position = (size - art_size * art_scale) * 0.5
 
-	# The background frames are 1920x1080 while the menu canvas is 1940x1080.
-	# Overscan only this sprite so narrow side strips cannot show through.
+	# The main menu's background is 1920x1080; cover its canvas without moving UI.
+	if not is_instance_valid(background_animation):
+		return
 	var frame_texture := background_animation.sprite_frames.get_frame_texture(
 		background_animation.animation,
 		background_animation.frame
@@ -52,4 +53,9 @@ func _setup_button(button: TextureButton, highlight_art: Texture2D, action: Call
 	button.texture_focused = highlight
 	button.use_parent_material = true
 	button.mouse_entered.connect(button.grab_focus)
+	button.focus_entered.connect(_play_menu_focus_sound)
 	button.pressed.connect(action)
+
+
+func _play_menu_focus_sound() -> void:
+	GameAudio.play_sfx(&"ui_menu", -12.0, randf_range(0.96, 1.04))

@@ -481,6 +481,7 @@ func _regrow_resin() -> void:
 
 
 func _play_chop_shake() -> void:
+	GameAudio.play_sfx(&"tree_shake", -9.0, randf_range(0.94, 1.06))
 	if _shake_tween and _shake_tween.is_running():
 		_shake_tween.kill()
 	_visual_shake_offset = Vector2.ZERO

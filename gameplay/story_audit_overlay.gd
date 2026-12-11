@@ -9,6 +9,7 @@ const TEXT_PAGES := preload("res://UI/text_pages.gd")
 var _panel: PanelContainer
 var _event_label: Label
 var _placeholder_label: Label
+var _illustration: TextureRect
 var _body_label: Label
 var _hint_label: Label
 var _event_id := ""
@@ -35,6 +36,15 @@ func _build_ui() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(shade)
+
+	_illustration = TextureRect.new()
+	_illustration.name = "FlashbackIllustration"
+	_illustration.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_illustration.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_illustration.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_illustration.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_illustration.hide()
+	shade.add_child(_illustration)
 
 	_panel = PanelContainer.new()
 	_panel.name = "StoryPanel"
@@ -82,6 +92,8 @@ func show_sequence(event_id: String, steps: Array, pause_tree := true) -> bool:
 	if _active or steps.is_empty():
 		return false
 	_event_id = event_id
+	_illustration.texture = null
+	_illustration.hide()
 	_steps.clear()
 	for step in steps:
 		if step is Dictionary:
@@ -125,6 +137,12 @@ func _render_step() -> void:
 	_event_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_placeholder_label.text = str(step.get("placeholder", ""))
 	_placeholder_label.visible = not _placeholder_label.text.is_empty()
+	if step.has("image"):
+		_illustration.texture = step.get("image") as Texture2D
+		_illustration.visible = _illustration.texture != null
+	elif bool(step.get("clear_image", false)):
+		_illustration.texture = null
+		_illustration.hide()
 	_body_label.text = str(step.get("text", ""))
 	_body_label.visible = not _body_label.text.is_empty()
 	_hint_label.text = "ENTER  Continue     ·     ESC  Close" if _steps.size() > 1 else "ENTER  Close"
@@ -185,6 +203,8 @@ func _finish() -> void:
 	_active = false
 	GameAudio.resume_music_context()
 	visible = false
+	_illustration.texture = null
+	_illustration.hide()
 	if _owns_pause:
 		get_tree().remove_meta(&"story_input_pause")
 		get_tree().paused = _was_paused

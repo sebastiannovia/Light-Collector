@@ -11,6 +11,9 @@ const WALL_SHADER := preload("res://gameplay/MainBoss/boss_wall.gdshader")
 const GATE_CINEMATIC := preload("res://gameplay/MainBoss/boss_gate_cinematic.gd")
 const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
 const MAP_PAPER := preload("res://UI/map_paper.gd")
+const FLASHBACK_1 := preload("res://comics/flashback_1.png")
+const FLASHBACK_2 := preload("res://comics/flashback_2.png")
+const FLASHBACK_3 := preload("res://comics/flashback_3.png")
 const ROLL_DURATION := 1.85
 
 const TABLETS: Array[StringName] = [&"tablet_1", &"tablet_2", &"tablet_5", &"tablet_3", &"tablet_4"]
@@ -243,6 +246,7 @@ func _place(socket: int) -> void:
 	if _is_placed(socket):
 		return
 	_placed |= 1 << socket
+	GameAudio.play_sfx(&"tablet_insert", -7.0)
 	if socket == 2:
 		GameAudio.play_sfx(&"tablet_5", -2.0)
 	else:
@@ -255,7 +259,7 @@ func _place(socket: int) -> void:
 	else:
 		var flashback_index := _flashback_for_socket(socket)
 		if flashback_index > 0:
-			_play_flashback_placeholder(flashback_index)
+			_play_flashback(flashback_index)
 	_refresh_debug()
 
 
@@ -275,7 +279,7 @@ func _flashback_for_socket(socket: int) -> int:
 	return 0
 
 
-func _play_flashback_placeholder(index: int) -> void:
+func _play_flashback(index: int) -> void:
 	GameAudio.play_music(StringName("flashback_%d" % index), -16.0, true)
 	var event_id := "Flashback %d" % index
 	var steps: Array[Dictionary] = []
@@ -283,23 +287,23 @@ func _play_flashback_placeholder(index: int) -> void:
 		1:
 			steps = [
 				{"text": "Your vision blurs and dizziness overtakes you."},
-				{"placeholder": "[PLACEHOLDER - Missing effect: Flashback 1 vision blur and transition]", "text": "As you close your eyes to recover, a vision plays out before you."},
-				{"placeholder": "[PLACEHOLDER - Missing illustration: Flashback 1, a child playing with a fox in a field]"},
+				{"text": "As you close your eyes to recover, a vision plays out before you."},
+				{"image": FLASHBACK_1},
 				{"text": "A small child plays with a fox in a field."},
 				{"text": "The sun is warm. You have not a care in the world."},
-				{"placeholder": "[PLACEHOLDER - Missing effect: Flashback 1 image fades away]"},
+				{"clear_image": true},
 				{"text": "The vision fades as quickly as it appeared."},
 				{"text": "…"},
 				{"text": "Was that a memory?"},
 			]
 		2:
 			steps = [
-				{"placeholder": "[PLACEHOLDER - Missing effect: Flashback 2 vision blur and transition]", "text": "Everything blurs together. You see another vision."},
-				{"placeholder": "[PLACEHOLDER - Missing illustration: Flashback 2, a home ravaged by monsters]"},
+				{"text": "Everything blurs together. You see another vision."},
+				{"image": FLASHBACK_2},
 				{"text": "A home is cast in shadows and ravaged by monsters."},
 				{"text": "The fox friend is agile enough to escape the attack, bringing with it its favourite playmate."},
 				{"text": "Others are not so lucky. Familiar voices scream in agony as they are torn apart by gnashing teeth and their figures become engulfed in darkness."},
-				{"placeholder": "[PLACEHOLDER - Missing effect: Flashback 2 image disappears]"},
+				{"clear_image": true},
 				{"text": "…"},
 				{"text": "You feel uneasy. The vision stirred something within you."},
 				{"text": "Déjà-vu."},
@@ -307,25 +311,25 @@ func _play_flashback_placeholder(index: int) -> void:
 			]
 		3:
 			steps = [
-				{"placeholder": "[PLACEHOLDER - Missing effect: Flashback 3 vision transition]", "text": "You’re prepared for the vision this time."},
-				{"placeholder": "[PLACEHOLDER - Missing illustration: Flashback 3, the village before the attack]"},
+				{"text": "You’re prepared for the vision this time."},
+				{"image": FLASHBACK_3},
 				{"text": "It’s your village, the way it was before the recent attack."},
 				{"text": "A figure lays unconscious in the grass. On the hill at the edge of the trees is your fox friend."},
 				{"text": "It hesitates."},
 				{"text": "It can’t stay here with you. The people of this village wouldn’t allow it."},
 				{"text": "If only you were conscious so you could tell it to stay. Or to say thank you. Or goodbye."},
-				{"placeholder": "[PLACEHOLDER - Missing animation: Flashback 3 fox walks away into the woods]", "text": "The cold morning dew soothes your head wound as your friend disappears back into the woods."},
-				{"placeholder": "[PLACEHOLDER - Missing effect: Flashback 3 image disappears]"},
+				{"text": "The cold morning dew soothes your head wound as your friend disappears back into the woods."},
+				{"clear_image": true},
 			]
 		4:
 			steps = [
-				{"placeholder": "[PLACEHOLDER - Missing effect: Flashback 4 vision transition]", "text": "The image that appears before you is less vivid than the rest, but you can still make out a few details."},
-				{"placeholder": "[PLACEHOLDER - Missing illustration: Flashback 4, the fox sleeping in its burrow]"},
+				{"text": "The image that appears before you is less vivid than the rest, but you can still make out a few details."},
+				{"clear_image": true},
 				{"text": "The moon is high in the sky. Your friend sleeps in a burrow, illuminated by the soft glow of its own tail."},
 				{"text": "That light always felt important. You’ve never seen another creature with one like it."},
 				{"text": "In the shadows of the trees lurk monsters with gaping maws hungry for small, soft lights. Their eyes are too large and sensitive to face daylight, but perfect for consuming every last bit of a flickering candlelight."},
 				{"text": "Your friend could only outrun them for so long. With your old home gone, there was nowhere left to go."},
-				{"placeholder": "[PLACEHOLDER - Missing effect: Flashback 4 image disappears]"},
+				{"clear_image": true},
 			]
 	_show_audit_sequence(event_id, steps)
 

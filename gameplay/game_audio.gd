@@ -9,6 +9,7 @@ const SOUNDS: Dictionary = {
 	&"boss_takes_damage": preload("res://sound_effects/boss takes damage.mp3"),
 	&"boss_cave_opens": preload("res://sound_effects/boss_cave_opens.mp3"),
 	&"building": preload("res://sound_effects/building_noise.mp3"),
+	&"clay_collect": preload("res://sound_effects/clay collecting.mp3"),
 	&"charger_attack": preload("res://sound_effects/charger_attack.mp3"),
 	&"dash": preload("res://sound_effects/dash.mp3"),
 	&"end_comic_music": preload("res://sound_effects/end_comic_background.mp3"),
@@ -25,8 +26,20 @@ const SOUNDS: Dictionary = {
 	&"monster_damage": preload("res://sound_effects/monster_taking_damage.mp3"),
 	&"boss_crystal_tearing": preload("res://sound_effects/oss tearing crystal out (when 2nd panel of boss comic appears).mp3"),
 	&"player_damage": preload("res://sound_effects/player_takes_damage.mp3"),
+	&"pickup_variant_1": preload("res://sound_effects/pıck up items1.wav"),
+	&"pickup_variant_2": preload("res://sound_effects/pıck up items2.mp3"),
 	&"spinner_attack": preload("res://sound_effects/spinner_attack.mp3"),
 	&"sword_attack": preload("res://sound_effects/sword_attack.wav"),
+	&"tablet_insert": preload("res://sound_effects/when a tablet is placed into the wall (overlaps with other sounds).mp3"),
+	&"tablet_pickup": preload("res://sound_effects/sound for picking up tablets.mp3"),
+	&"plant_use": preload("res://sound_effects/using flower or mushrooms.mp3"),
+	&"tree_shake": preload("res://sound_effects/tree shaking.mp3"),
+	&"menu_open_close": preload("res://sound_effects/menu open and close.mp3"),
+	&"ui_menu": preload("res://sound_effects/ui menu sounds.mp3"),
+	&"footstep_grass": preload("res://sound_effects/walking on grass.mp3"),
+	&"footstep_mud": preload("res://sound_effects/walking on mud.mp3"),
+	&"footstep_path": preload("res://sound_effects/walking on paths or rock.mp3"),
+	&"footstep_wood": preload("res://sound_effects/walking on wood.mp3"),
 	&"tablet_4": preload("res://sound_effects/tablet_4_placing.mp3"),
 	&"tablet_5": preload("res://sound_effects/tablet_5_placing.mp3"),
 	&"text_writing": preload("res://sound_effects/text_being_writen.mp3"),
@@ -54,10 +67,35 @@ var _last_sfx: Dictionary = {}
 var _world_music_id: StringName = &""
 var _music_override_id: StringName = &""
 var _day_night_cycle: DayNightCycle
+var _footstep_player: AudioStreamPlayer
+var _footstep_sound_id: StringName = &""
+var _footstep_target_pitch := 1.0
+var _rng := RandomNumberGenerator.new()
+
+const FOOTSTEP_SOUNDS: Dictionary = {
+	&"grass": &"footstep_grass",
+	&"mud": &"footstep_mud",
+	&"path": &"footstep_path",
+	&"wood": &"footstep_wood",
+}
+const PICKUP_VARIANTS: Array[StringName] = [&"item_pickup", &"pickup_variant_1", &"pickup_variant_2"]
+const TABLET_IDS: Array[StringName] = [&"tablet_1", &"tablet_2", &"tablet_3", &"tablet_4", &"tablet_5"]
+
+
+func _process(delta: float) -> void:
+	if get_tree().paused:
+		stop_footsteps()
+	elif is_instance_valid(_footstep_player) and _footstep_player.playing:
+		_footstep_player.pitch_scale = move_toward(_footstep_player.pitch_scale, _footstep_target_pitch, delta * 2.5)
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_rng.randomize()
+	_footstep_player = AudioStreamPlayer.new()
+	_footstep_player.name = "Footsteps"
+	_footstep_player.bus = "SFX"
+	add_child(_footstep_player)
 	for index in 2:
 		var player := AudioStreamPlayer.new()
 		player.name = "MusicPlayer%d" % index
@@ -73,6 +111,44 @@ func _start_default_music() -> void:
 		play_music(_world_music_id, -6.0, true)
 
 
+func update_footsteps(surface: StringName, moving: bool, speed_ratio := 1.0) -> void:
+	if not moving or get_tree().paused:
+		stop_footsteps()
+		return
+	var sound_id: StringName = FOOTSTEP_SOUNDS.get(surface, &"footstep_grass")
+	var stream := SOUNDS.get(sound_id) as AudioStream
+	if not stream:
+		stop_footsteps()
+		return
+	var normalized_speed := clampf(speed_ratio, 0.55, 1.25)
+	_footstep_target_pitch = lerpf(0.78, 1.06, inverse_lerp(0.55, 1.25, normalized_speed))
+	if _footstep_sound_id == sound_id and _footstep_player.playing:
+		return
+	_footstep_player.stop()
+	_footstep_player.stream = stream
+	_footstep_player.volume_db = -12.0
+	_footstep_player.pitch_scale = _footstep_target_pitch
+	if stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
+	_footstep_player.play()
+	_footstep_sound_id = sound_id
+
+
+func stop_footsteps() -> void:
+	if is_instance_valid(_footstep_player) and _footstep_player.playing:
+		_footstep_player.stop()
+	_footstep_sound_id = &""
+
+
+func play_item_pickup(item_id: StringName) -> void:
+	if item_id == &"clay":
+		play_sfx(&"clay_collect", -5.0)
+	elif item_id in TABLET_IDS:
+		play_sfx(&"tablet_pickup", -4.0)
+	else:
+		play_sfx(PICKUP_VARIANTS[_rng.randi_range(0, PICKUP_VARIANTS.size() - 1)], -4.0)
+
+
 func play_sfx(sound_id: StringName, volume_db := 0.0, pitch_scale := 1.0) -> void:
 	if not SOUNDS.has(sound_id):
 		push_warning("Unknown sound effect: %s" % sound_id)
@@ -86,7 +162,7 @@ func play_sfx(sound_id: StringName, volume_db := 0.0, pitch_scale := 1.0) -> voi
 	player.stream = SOUNDS[sound_id]
 	player.volume_db = volume_db
 	player.pitch_scale = pitch_scale
-	player.bus = "Master"
+	player.bus = "SFX"
 	player.finished.connect(player.queue_free)
 	add_child(player)
 	player.play()

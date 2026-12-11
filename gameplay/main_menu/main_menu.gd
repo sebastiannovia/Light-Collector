@@ -40,7 +40,12 @@ func _ready() -> void:
 func _setup_menu_button(button: TextureButton, action: Callable) -> void:
 	button.mouse_entered.connect(_on_menu_button_mouse_entered.bind(button))
 	button.mouse_exited.connect(_on_menu_button_mouse_exited.bind(button))
+	button.focus_entered.connect(_play_menu_focus_sound)
 	button.pressed.connect(action)
+
+
+func _play_menu_focus_sound() -> void:
+	GameAudio.play_sfx(&"ui_menu", -12.0, randf_range(0.96, 1.04))
 
 
 func _on_menu_button_mouse_entered(button: TextureButton) -> void:

@@ -2,7 +2,7 @@
 
 Open `MapLayoutTemplate.tscn` in Godot. The connected areas are visible side by side in the editor. During play, only the current area is visible; using an enabled path fades to the next area. Move the player with **WASD** or the arrow keys.
 
-Each area is one continuous **3840 × 2160** block. The camera view is **1940 × 1080** and follows the player.
+Each area is one continuous **3840 × 2160** block. The camera view is **1920 × 1080** and follows the player.
 
 ## Add, resize, and connect areas
 

@@ -23,7 +23,7 @@ GameAudio="*res://gameplay/game_audio.gd"
 
 [display]
 
-window/size/viewport_width=1940
+window/size/viewport_width=1920
 window/size/viewport_height=1080
 window/size/window_width_override=1280
 window/size/window_height_override=720

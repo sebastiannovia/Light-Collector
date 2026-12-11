@@ -79,6 +79,8 @@ func _process(_delta: float) -> void:
 	for player in get_tree().get_nodes_in_group("map_player"):
 		if not player is Node2D or not player.is_visible_in_tree():
 			continue
+		if player.has_method("has_seen_game_tip") and player.call("has_seen_game_tip", "normal_path_light"):
+			continue
 		var feet: Vector2 = player.call("get_gathering_feet_position") if player.has_method("get_gathering_feet_position") else player.global_position
 		if feet.distance_to(global_position) <= interaction_range:
 			_nearby_player = true

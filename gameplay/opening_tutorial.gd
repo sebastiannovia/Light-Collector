@@ -7,6 +7,8 @@ const HUD := preload("res://gameplay/tutorial_hud.gd")
 
 const LEAP_DISTANCE := 210.0
 
+signal first_enemy_defeated
+
 enum Phase { APPROACH, WINDUP, DASH, LEAP, COUNTER, ATTACK, FIGHT, TRAVEL, INTRO, GATHER, INVENTORY, DONE }
 
 var _phase := Phase.APPROACH
@@ -179,6 +181,7 @@ func _on_leap_finished() -> void:
 
 
 func _on_jumper_defeated() -> void:
+	first_enemy_defeated.emit()
 	_player.tutorial_exit_locked = false
 	_phase = Phase.TRAVEL
 	_route_exit = _find_route_exit(_player.current_area)
@@ -216,7 +219,7 @@ func _find_route_exit(from_area: MapArea) -> Dictionary:
 func _play_base_intro() -> void:
 	var beacon := _base.get_node("MainBaseBeacon") as ConstructionSite
 	beacon.interacted.connect(_on_beacon_interacted, CONNECT_ONE_SHOT)
-	_cue("Visit the beacon", "Press E at the supply container to start the day", "E", beacon, beacon.get_deposit_position() - beacon.global_position)
+	_cue("Visit the beacon", "Press E at the supply container to resume the day", "E", beacon, beacon.get_deposit_position() - beacon.global_position)
 
 
 func _on_beacon_interacted() -> void:

@@ -3,7 +3,7 @@ const MAP_PAPER := preload("res://UI/map_paper.gd")
 const TEXT_PAGES := preload("res://UI/text_pages.gd")
 
 const TIPS_SIZE := Vector2(934.0, 500.0)
-const HIGHLIGHT_ART := preload("res://UI/Pause_menu_selected.png")
+const HOVER_ART := preload("res://UI/Pause_menu_not_selected.png")
 
 @export_range(0.1, 1.5, 0.01) var drop_duration := 0.46
 @export_range(0.1, 1.5, 0.01) var retract_duration := 0.30
@@ -30,11 +30,32 @@ func _ready() -> void:
 	super._ready()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
-	_setup_button(continue_button, HIGHLIGHT_ART, _on_button_continue_pressed)
-	_setup_button(tutorials_button, HIGHLIGHT_ART, _show_tip_history.bind(true))
-	_setup_button(exit_button, HIGHLIGHT_ART, _on_button_exit_pressed)
+	_setup_pause_button(continue_button, _on_button_continue_pressed)
+	_setup_pause_button(tutorials_button, _show_tip_history.bind(true))
+	_setup_pause_button(exit_button, _on_button_exit_pressed)
 	_build_tip_history_panel()
 	_apply_reveal(0.0)
+
+
+func _setup_pause_button(button: TextureButton, action: Callable) -> void:
+	var hover_texture := AtlasTexture.new()
+	hover_texture.atlas = HOVER_ART
+	var pixels_per_unit := Vector2(HOVER_ART.get_width(), HOVER_ART.get_height()) / artwork.size
+	var button_rect := button.get_rect()
+	hover_texture.region = Rect2(button_rect.position * pixels_per_unit, button_rect.size * pixels_per_unit)
+	hover_texture.filter_clip = true
+	button.texture_hover = hover_texture
+	button.texture_focused = null
+	button.use_parent_material = true
+	button.focus_entered.connect(_play_menu_focus_sound)
+	button.pressed.connect(action)
+
+	var focus_outline := StyleBoxFlat.new()
+	focus_outline.bg_color = Color.TRANSPARENT
+	focus_outline.draw_center = false
+	focus_outline.border_color = Color("ffe08a")
+	focus_outline.set_border_width_all(5)
+	button.add_theme_stylebox_override("focus", focus_outline)
 
 
 func _on_button_continue_pressed() -> void:
@@ -66,6 +87,7 @@ func toggle_menu() -> void:
 
 
 func _drop_menu() -> void:
+	GameAudio.play_sfx(&"menu_open_close", -7.0)
 	_transitioning = true
 	_set_menu_buttons_enabled(false)
 	_apply_reveal(0.0)
@@ -83,6 +105,7 @@ func _finish_drop() -> void:
 
 
 func _retract_menu() -> void:
+	GameAudio.play_sfx(&"menu_open_close", -7.0)
 	_transitioning = true
 	_set_menu_buttons_enabled(false)
 	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)

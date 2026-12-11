@@ -47,10 +47,32 @@ func set_underground(enabled: bool) -> void:
 	color = _ambient_color()
 
 
-func hold_first_day() -> void:
+func hold_tutorial_night() -> void:
+	if world_restored or permanent_night:
+		return
 	first_day_held = true
+	is_night = true
+	_phase_elapsed = 0.0
+	_update_view()
+	night_changed.emit(true)
+
+
+func hold_first_day() -> void:
+	if world_restored or permanent_night:
+		return
+	var previous_color := color
+	first_day_held = true
+	is_night = false
 	_phase_elapsed = DAY_SECONDS[0] * inverse_lerp(NIGHT_END, NIGHT_START, 8.0)
 	_update_view()
+	var daylight_color := color
+	color = previous_color
+	var transition := create_tween()
+	transition.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	transition.set_trans(Tween.TRANS_SINE)
+	transition.set_ease(Tween.EASE_IN_OUT)
+	transition.tween_property(self, "color", daylight_color, 2.4)
+	night_changed.emit(false)
 
 
 func release_first_day() -> void:

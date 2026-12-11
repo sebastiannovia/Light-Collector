@@ -95,6 +95,10 @@ func open_next() -> bool:
 	return true
 
 
+func has_seen_tip(tip_id: String) -> bool:
+	return _seen.has(tip_id)
+
+
 func get_history() -> Array[Dictionary]:
 	return _history.duplicate(true)
 

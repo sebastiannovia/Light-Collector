@@ -55,6 +55,7 @@ func toggle_panel() -> void:
 
 func _set_open(open: bool) -> void:
 	_is_open = open
+	GameAudio.play_sfx(&"menu_open_close", -7.0)
 	if _slide_tween:
 		_slide_tween.kill()
 	if open:

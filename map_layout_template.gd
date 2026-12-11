@@ -22,7 +22,7 @@ func _ready() -> void:
 	if _is_world_restored():
 		cycle.restore_daylight_permanently()
 	else:
-		cycle.hold_first_day()
+		cycle.hold_tutorial_night()
 	var beacon := base.get_node("MainBaseBeacon") as ConstructionSite
 	beacon.interacted.connect(cycle.release_first_day, CONNECT_ONE_SHOT)
 	beacon.construction_completed.connect(_start_final_tower_sequence, CONNECT_ONE_SHOT)
@@ -58,6 +58,8 @@ func _ready() -> void:
 	var tutorial := OPENING_TUTORIAL.new()
 	tutorial.name = "OpeningTutorial"
 	add_child(tutorial)
+	if not _is_world_restored():
+		tutorial.first_enemy_defeated.connect(cycle.hold_first_day, CONNECT_ONE_SHOT)
 	tutorial.setup($Player, $"MapAreas/Start", base)
 
 

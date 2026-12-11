@@ -17,6 +17,8 @@ var _has_clock_time := false
 var _clock_caption := ""
 var _permanent_night := false
 var _path_light_cost := 0
+var attack_cooldown_progress := 1.0
+var _player_screen_position := Vector2(-1.0, -1.0)
 var _notifications: Array[Dictionary] = []
 
 func _ready() -> void:
@@ -101,6 +103,7 @@ func _draw() -> void:
 		if style.status_empty_texture and style.status_filled_texture:
 			baseline = Vector2(style.status_position.x, _place_art_region(Rect2(Vector2.ZERO, style.status_empty_texture.get_size())).end.y + 18.0)
 		_draw_hint(_clock_caption, baseline)
+	_draw_attack_cooldown()
 	if _path_light_cost > 0:
 		var hint := "[F] %d Light   •   [G] %d Resin Light" % [_path_light_cost, _path_light_cost]
 		if _path_light_cost > 1:
@@ -114,6 +117,37 @@ func _draw_hint(caption: String, baseline: Vector2, width := -1.0) -> void:
 	var alignment := HORIZONTAL_ALIGNMENT_CENTER if width > 0.0 else HORIZONTAL_ALIGNMENT_LEFT
 	draw_string_outline(font, baseline, caption, alignment, width, 18, 5, Color("1b1323"))
 	draw_string(font, baseline, caption, alignment, width, 18, Color("fff1cc"))
+
+
+func set_attack_cooldown_progress(value: float) -> void:
+	var updated := clampf(value, 0.0, 1.0)
+	if not is_equal_approx(attack_cooldown_progress, updated):
+		attack_cooldown_progress = updated
+		queue_redraw()
+
+
+func set_player_screen_position(value: Vector2) -> void:
+	if _player_screen_position.distance_squared_to(value) > 0.25:
+		_player_screen_position = value
+		queue_redraw()
+
+
+func _draw_attack_cooldown() -> void:
+	if attack_cooldown_progress >= 0.999:
+		return
+	var viewport_rect := Rect2(Vector2.ZERO, size)
+	if not viewport_rect.grow(60.0).has_point(_player_screen_position):
+		return
+	var bar_size := Vector2(58.0, 7.0)
+	var bar_position := _player_screen_position + Vector2(34.0, -78.0)
+	bar_position.x = clampf(bar_position.x, 2.0, maxf(2.0, size.x - bar_size.x - 2.0))
+	bar_position.y = clampf(bar_position.y, 2.0, maxf(2.0, size.y - bar_size.y - 2.0))
+	var bar_rect := Rect2(bar_position, bar_size)
+	draw_rect(bar_rect, Color("211a29", 0.92))
+	draw_rect(bar_rect, Color("f5e1b8", 0.95), false, 1.0)
+	var fill_rect := Rect2(bar_position + Vector2.ONE, Vector2((bar_size.x - 2.0) * attack_cooldown_progress, bar_size.y - 2.0))
+	if fill_rect.size.x > 0.0:
+		draw_rect(fill_rect, Color("f2ce76"))
 
 
 func set_path_light_cost(cost: int) -> void:

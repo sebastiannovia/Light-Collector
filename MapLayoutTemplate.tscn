@@ -27,6 +27,8 @@
 [ext_resource type="Texture2D" uid="uid://cnh5uefi5x5xj" path="res://Assets/Logs/forest_treelogwithroots_01.png" id="32_ef5yl"]
 [ext_resource type="Script" uid="uid://cltmfasb6igoy" path="res://gameplay/repairable_bridge.gd" id="36_1xpl3"]
 [ext_resource type="Texture2D" uid="uid://3ke0dt3sansc" path="res://Assets/Resin/resin_tree_1.png" id="44_acc2v"]
+[ext_resource type="Script" uid="uid://jg83wjjqteco" path="res://gameplay/fishing_rod_pickup.gd" id="44_pw20k"]
+[ext_resource type="Texture2D" uid="uid://tktw8oaqfpqo" path="res://Assets/fishing_rod/fishing_rod_pickup.png" id="45_j44rn"]
 [ext_resource type="Texture2D" uid="uid://c3r7vd2p4ikt8" path="res://Assets/Resin/resin_goop_01.png" id="45_rh2o0"]
 [ext_resource type="Texture2D" uid="uid://b0gvrlgulqrg4" path="res://Assets/Resin/resin_tree_2.png" id="46_hglkh"]
 [ext_resource type="Texture2D" uid="uid://c025ftiruhpsh" path="res://Assets/Resin/resin_goop_02.png" id="47_ef5yl"]
@@ -40,6 +42,7 @@
 [ext_resource type="Texture2D" uid="uid://d007nyqhy6bac" path="res://Assets/Resin/resin_tree_5.png" id="52_481v6"]
 [ext_resource type="Script" uid="uid://c1mgwkvwmxfta" path="res://gameplay/Monsters/monster_spawn_director.gd" id="52_pw20k"]
 [ext_resource type="Texture2D" uid="uid://bkl6dtcytnvdh" path="res://Assets/Resin/resin_goop_05.png" id="53_013ji"]
+[ext_resource type="PackedScene" uid="uid://j2hnmpvsfgq6" path="res://gameplay/items/tablets/tablet_4_pickup.tscn" id="53_j44rn"]
 [ext_resource type="TileSet" uid="uid://d2qqb215k2gfm" path="res://Tiles/Bridges/BridgeTiles.tres" id="58_rh2o0"]
 [ext_resource type="Script" uid="uid://dlfik08cy5vsr" path="res://gameplay/MainBoss/boss_wall.gd" id="65_481v6"]
 [ext_resource type="Texture2D" uid="uid://cbceh21nq604f" path="res://Assets/Entrances/cave_entrance_floor.png" id="66_strum"]
@@ -50,7 +53,6 @@
 [ext_resource type="PackedScene" uid="uid://da3r8ibf75rrc" path="res://gameplay/items/tablets/tablet_1_pickup.tscn" id="73_4ml28"]
 [ext_resource type="PackedScene" uid="uid://bd61dj78s23xw" path="res://gameplay/items/tablets/tablet_2_pickup.tscn" id="74_o1hsi"]
 [ext_resource type="PackedScene" uid="uid://b46v5yaxw63fu" path="res://gameplay/items/tablets/tablet_5_pickup.tscn" id="75_qqnrt"]
-[ext_resource type="PackedScene" uid="uid://bxycv267a8k1t" path="res://gameplay/items/tablets/tablet_3_pickup.tscn" id="80_4ml28"]
 
 [node name="MapLayoutTemplate" type="Node2D" unique_id=1163969500]
 script = ExtResource("1_dldcj")
@@ -451,6 +453,11 @@ visible = false
 tile_map_data = PackedByteArray("AAAJAAIAAQAAAAAAAAAAAAUAAQAAAAAAAAAJAAUAAQAAAAAAAAAOAAUAAQAAAAAAAAAFAAYAAQAAAAAAAAAJAAcAAQAAAAAAAAAKAAcAAQAAAAAAAAALAAcAAQAAAAAAAAADAAEABAAAAAAAAAACAAcABAAAAAAAAAAHAAcABAAAAAAAAAAIAAEABgAAAAAAAAAKAAIABgAAAAAAAAADAAQABgAAAAAAAAAMAAYABgAAAAAAAAAEAAcABgAAAAAAAAAMAAcABgAAAAAAAAAAAAMACAAAAAAAAAAOAAMACAAAAAAAAAA=")
 tile_set = ExtResource("13_j44rn")
 
+[node name="Tablet2Pickup" parent="MapAreas/Catacomb 2" unique_id=1692218469 instance=ExtResource("74_o1hsi")]
+position = Vector2(3452, 1153)
+scale = Vector2(1.5, 1.5)
+regrowth_sites = PackedVector2Array()
+
 [node name="Catacomb 3" type="Node2D" parent="MapAreas" unique_id=1793617434 groups=["map_areas"]]
 position = Vector2(11520, -2160)
 script = ExtResource("1_area")
@@ -562,10 +569,6 @@ visible = false
 z_index = 10
 script = ExtResource("4_guides")
 
-[node name="Tablet1Pickup" parent="MapAreas/Cave 3_1" unique_id=1798439369 instance=ExtResource("73_4ml28")]
-position = Vector2(1920, 1080)
-regrowth_sites = PackedVector2Array()
-
 [node name="Cave 3_2" type="Node2D" parent="MapAreas" unique_id=288952 groups=["map_areas"]]
 position = Vector2(-7680, -6480)
 script = ExtResource("1_area")
@@ -592,6 +595,11 @@ tile_set = ExtResource("4_o2kl1")
 visible = false
 z_index = 10
 script = ExtResource("4_guides")
+
+[node name="Tablet1Pickup" parent="MapAreas/Cave 3_2" unique_id=1798439369 instance=ExtResource("73_4ml28")]
+position = Vector2(1985, 528)
+scale = Vector2(1.5, 1.5)
+regrowth_sites = PackedVector2Array()
 
 [node name="Boss_Cave" type="Node2D" parent="MapAreas" unique_id=686776792 groups=["map_areas"]]
 position = Vector2(0, -6480)
@@ -1033,6 +1041,11 @@ clover_count = 18
 rock_count = 2
 flower_count = 24
 mushroom_count = 0
+
+[node name="Tablet4Pickup" parent="MapAreas/Flower" unique_id=292248701 instance=ExtResource("53_j44rn")]
+position = Vector2(484, 1716)
+scale = Vector2(1.5, 1.5)
+regrowth_sites = PackedVector2Array()
 
 [node name="Flower2" type="Node2D" parent="MapAreas" unique_id=1234828215 groups=["map_areas"]]
 position = Vector2(3840, 6480)
@@ -1716,13 +1729,14 @@ clover_count = 24
 rock_count = 12
 flower_count = 0
 
-[node name="Tablet5Pickup2" parent="MapAreas" unique_id=1155534849 instance=ExtResource("75_qqnrt")]
-position = Vector2(13718, 7538)
-regrowth_sites = PackedVector2Array()
+[node name="FishingRodPickup" type="Node2D" parent="MapAreas/Lake" unique_id=858715907]
+position = Vector2(11392, 736)
+script = ExtResource("44_pw20k")
 
-[node name="Tablet2Pickup" parent="MapAreas" unique_id=1692218469 instance=ExtResource("74_o1hsi")]
-position = Vector2(-5720, -5995)
-regrowth_sites = PackedVector2Array()
+[node name="FishingRodArt" type="Sprite2D" parent="MapAreas/Lake/FishingRodPickup" unique_id=2027728599]
+position = Vector2(0, -18)
+scale = Vector2(0.3, 0.3)
+texture = ExtResource("45_j44rn")
 
 [node name="HarvestableTree" parent="MapAreas" unique_id=1203731175 instance=ExtResource("15_m5tih")]
 position = Vector2(9600, 6800)
@@ -1811,6 +1825,11 @@ position = Vector2(461, 1313)
 [node name="HarvestableRock" parent="MapAreas/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableTree/HarvestableRock/HarvestableRock/HarvestableRock/HarvestableRock/HarvestableRock/HarvestableRock/HarvestableRock" unique_id=788461474 instance=ExtResource("7_481v6")]
 position = Vector2(1010, -3109)
 
+[node name="Tablet5Pickup" parent="MapAreas" unique_id=1155534849 instance=ExtResource("75_qqnrt")]
+position = Vector2(13920, 7554)
+scale = Vector2(1.5, 1.5)
+regrowth_sites = PackedVector2Array()
+
 [node name="TransitionOverlay" type="CanvasLayer" parent="." unique_id=1070179766]
 layer = 10
 visible = false
@@ -1837,10 +1856,6 @@ script = ExtResource("50_1xpl3")
 
 [node name="MonsterSpawnDirector" type="Node" parent="." unique_id=1196263445]
 script = ExtResource("52_pw20k")
-
-[node name="Tablet3Pickup" parent="." unique_id=783956383 instance=ExtResource("80_4ml28")]
-position = Vector2(481, 8227)
-regrowth_sites = PackedVector2Array()
 
 [node name="StartLightReveal" type="CanvasLayer" parent="." unique_id=493072886]
 layer = 200
