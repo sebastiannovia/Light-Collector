@@ -78,6 +78,12 @@
 [ext_resource type="Texture2D" uid="uid://ox1ip6eib3oh" path="res://Tiles/Atlases/main_base_mud_edges_atlas.png" id="75_recga"]
 [ext_resource type="Texture2D" uid="uid://d2mytwjtfw6o8" path="res://Tiles/Atlases/settlement_ruins_atlas.png" id="76_o80mv"]
 [ext_resource type="Texture2D" uid="uid://bpryd1idyxwcb" path="res://Tiles/Atlases/corrupted_wood_atlas.png" id="77_esxsx"]
+[ext_resource type="Texture2D" uid="uid://c1f6vmck0vhar" path="res://Tiles/Forest Walls/Left_Right/forest_river_left_bank_cap.png" id="78_slsoa"]
+[ext_resource type="Texture2D" uid="uid://8nmakf1srh3y" path="res://Tiles/Forest Walls/Left_Right/forest_river_right_bank_cap.png" id="80_lurp4"]
+[ext_resource type="Texture2D" uid="uid://cbcf6fypmpidj" path="res://Tiles/mud_floor_main_base/mud_grassandpath_top_01.png" id="81_ca6rq"]
+[ext_resource type="Texture2D" uid="uid://bnsa2tfcnlrcn" path="res://Tiles/mud_floor_main_base/mud_grassandpath_left_01.png" id="82_rxhad"]
+[ext_resource type="Texture2D" uid="uid://bt1k26edmo8bx" path="res://Tiles/mud_floor_main_base/mud_grassandpath_right_01.png" id="83_yl44i"]
+[ext_resource type="Texture2D" uid="uid://4gq0de1hg00" path="res://Tiles/mud_floor_main_base/mud_grassandpath_bottom_01.png" id="84_mke42"]
 [ext_resource type="Texture2D" uid="uid://biy2eeyiismhm" path="res://Tiles/Atlases/water_edge_forest_walls_animated_atlas.png" id="water_forest_walls"]
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_nycyh"]
@@ -1884,6 +1890,11 @@ texture_region_size = Vector2i(256, 256)
 6:3/0 = 0
 6:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-41, -90, 57, -83, 85, -99, 70, -101, 55, -128, -7, -128, -14, -107)
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0nhn5"]
+texture = ExtResource("78_slsoa")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_4sknv"]
 texture = ExtResource("9_8g6vd")
 texture_region_size = Vector2i(256, 256)
@@ -1911,6 +1922,31 @@ texture_region_size = Vector2i(256, 256)
 0:0/0/physics_layer_0/polygon_20/points = PackedVector2Array(-16, -58, -10, -79, 14, -107, 16, -107, 31, -88, -16, -57)
 0:0/0/physics_layer_0/polygon_21/points = PackedVector2Array(31, -88, 31, -89, 48, -111)
 0:0/0/physics_layer_0/polygon_22/points = PackedVector2Array(31, -88, -128, 128, -16, -57)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_1aoyu"]
+texture = ExtResource("80_lurp4")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0vv33"]
+texture = ExtResource("81_ca6rq")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_26ubq"]
+texture = ExtResource("82_rxhad")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_5m68i"]
+texture = ExtResource("83_yl44i")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ui5b6"]
+texture = ExtResource("84_mke42")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2n7mt"]
 texture = ExtResource("10_apq5k")
@@ -2057,4 +2093,10 @@ sources/75 = SubResource("TileSetAtlasSource_74o6f")
 sources/76 = SubResource("TileSetAtlasSource_6yaxa")
 sources/77 = SubResource("TileSetAtlasSource_wx3xj")
 sources/78 = SubResource("TileSetAtlasSource_52tib")
+sources/79 = SubResource("TileSetAtlasSource_0nhn5")
+sources/80 = SubResource("TileSetAtlasSource_1aoyu")
+sources/81 = SubResource("TileSetAtlasSource_0vv33")
+sources/82 = SubResource("TileSetAtlasSource_26ubq")
+sources/83 = SubResource("TileSetAtlasSource_5m68i")
+sources/84 = SubResource("TileSetAtlasSource_ui5b6")
 pattern_0 = SubResource("TileMapPattern_nycyh")
