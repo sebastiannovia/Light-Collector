@@ -18,11 +18,7 @@ func _ready() -> void:
 	base.monster_spawning_enabled = false
 	_light_base_paths(base)
 	var cycle := $DayNight as DayNightCycle
-	var game_completed := _is_game_completed()
-	if _is_world_restored():
-		cycle.restore_daylight_permanently()
-	else:
-		cycle.hold_tutorial_night()
+	cycle.hold_tutorial_night()
 	var beacon := base.get_node("MainBaseBeacon") as ConstructionSite
 	beacon.interacted.connect(cycle.release_first_day, CONNECT_ONE_SHOT)
 	beacon.construction_completed.connect(_start_final_tower_sequence, CONNECT_ONE_SHOT)
@@ -44,22 +40,11 @@ func _ready() -> void:
 
 	_play_main_menu_light_reveal()
 
-	if game_completed:
-		_end_sequence_started = true
-		_ending_cinematic = TOWER_ENDING_CINEMATIC.new()
-		_ending_cinematic.name = "TowerEndingCinematic"
-		add_child(_ending_cinematic)
-		if not _ending_cinematic.show_completed($Player, beacon):
-			push_error("The saved completion state could not restore the tower ending scene.")
-		_show_completion_and_hide_hud()
-		return
-
 	_comics.play_opening()
 	var tutorial := OPENING_TUTORIAL.new()
 	tutorial.name = "OpeningTutorial"
 	add_child(tutorial)
-	if not _is_world_restored():
-		tutorial.first_enemy_defeated.connect(cycle.hold_first_day, CONNECT_ONE_SHOT)
+	tutorial.first_enemy_defeated.connect(cycle.hold_first_day, CONNECT_ONE_SHOT)
 	tutorial.setup($Player, $"MapAreas/Start", base)
 
 
@@ -122,7 +107,7 @@ func _start_final_tower_sequence() -> void:
 		_end_sequence_started = false
 		return
 	$DayNight.restore_daylight_permanently()
-	_save_world_restored()
+
 	_comics.play_ending()
 
 
@@ -173,7 +158,7 @@ func _on_player_area_changed(area: MapArea) -> void:
 
 func _on_story_sequence_finished(event_id: String) -> void:
 	if event_id == "Credits":
-		_save_game_completed()
+
 		get_tree().set_meta(&"story_input_pause", true)
 		get_tree().paused = true
 		_show_completion_and_hide_hud()
@@ -197,34 +182,4 @@ func _hide_ending_hud() -> void:
 			layer.hide()
 
 
-func _is_world_restored() -> bool:
-	var progress := ConfigFile.new()
-	if progress.load("user://world_progress.cfg") != OK:
-		return false
-	return bool(progress.get_value("world", "restored", false)) or bool(progress.get_value("ending", "completed", false))
 
-
-func _is_game_completed() -> bool:
-	var progress := ConfigFile.new()
-	if progress.load("user://world_progress.cfg") != OK:
-		return false
-	return bool(progress.get_value("ending", "completed", false))
-
-
-func _save_world_restored() -> void:
-	var progress := ConfigFile.new()
-	progress.load("user://world_progress.cfg")
-	progress.set_value("world", "restored", true)
-	var error := progress.save("user://world_progress.cfg")
-	if error != OK:
-		push_error("Could not save restored daylight: %s" % error)
-
-
-func _save_game_completed() -> void:
-	var progress := ConfigFile.new()
-	progress.load("user://world_progress.cfg")
-	progress.set_value("ending", "completed", true)
-	progress.set_value("world", "restored", true)
-	var error := progress.save("user://world_progress.cfg")
-	if error != OK:
-		push_error("Could not save the completed game state: %s" % error)
