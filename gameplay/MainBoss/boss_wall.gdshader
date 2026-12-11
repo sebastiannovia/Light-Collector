@@ -84,8 +84,8 @@ vec4 center_surface(vec2 uv, vec4 empty_wall, vec4 opening) {
 	}
 
 	int guide = guide_at(pixel);
-	// The clue itself is gold in the original closed wall. Keep its connecting line in the branch.
-	if (guide >= 0 && empty_wall.r - empty_wall.b > 0.035) {
+	// Use the socket state directly so antialiased engraving pixels cannot miss the lit mural.
+	if (guide >= 0) {
 		surface = placed(guide) ? texture(lit_wall, uv) : empty_wall;
 	}
 	return surface;
