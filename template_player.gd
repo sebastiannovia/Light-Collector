@@ -28,7 +28,6 @@ const SPECIAL_FRAMES := preload("res://gameplay/Player/player_special_frames.gd"
 const FISHING_TABLET := &"tablet_3"
 const FISHING_FRAME_TIME := 1.0 / 12.0
 const FISHING_WAIT_TIME := 1.5
-const WORLD_PROGRESS_PATH := "user://world_progress.cfg"
 const PLAYER_IDLE_BACK_FRAMES: Array[Texture2D] = [
 	preload("res://Assets/Animations/Character/mc_idle_back1.png"),
 	preload("res://Assets/Animations/Character/mc_idle_back2.png"),
@@ -358,7 +357,6 @@ const GAME_TIP_WINDOW := preload("res://gameplay/game_tip_window.gd")
 var _game_tip_window: GAME_TIP_WINDOW
 
 func _ready() -> void:
-	_load_fishing_rod_progress()
 	var pause_layer := CanvasLayer.new()
 	pause_layer.name = "PauseMenuLayer"
 	pause_layer.layer = 20
@@ -777,22 +775,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.keycode == KEY_G:
 		_try_place_path_lights(true)
 
-func _load_fishing_rod_progress() -> void:
-	var progress := ConfigFile.new()
-	if progress.load(WORLD_PROGRESS_PATH) == OK:
-		has_fishing_rod = bool(progress.get_value("world", "fishing_rod_obtained", false))
-
-
 func obtain_fishing_rod() -> bool:
 	if has_fishing_rod:
 		return false
 	has_fishing_rod = true
-	var progress := ConfigFile.new()
-	progress.load(WORLD_PROGRESS_PATH)
-	progress.set_value("world", "fishing_rod_obtained", true)
-	var save_error := progress.save(WORLD_PROGRESS_PATH)
-	if save_error != OK:
-		push_error("Could not save fishing rod progress: %s" % save_error)
 	show_game_tip_sequence_once(&"fishing_basics", "Fishing Basics", PackedStringArray([
 		"You found a fishing rod. Stand near the lake and press R to cast your line.",
 		"Wait for a bite, then press R again to reel in your catch. Moving while you wait will cancel the cast."

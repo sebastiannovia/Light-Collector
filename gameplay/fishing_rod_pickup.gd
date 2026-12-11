@@ -3,7 +3,6 @@ class_name FishingRodPickup
 
 const MAP_PAPER := preload("res://UI/map_paper.gd")
 const ROD_TEXTURE := preload("res://Assets/fishing_rod/fishing_rod_pickup.png")
-const WORLD_PROGRESS_PATH := "user://world_progress.cfg"
 const PICKUP_RANGE := 150.0
 
 var _nearby_player := false
@@ -12,10 +11,6 @@ var _rod_sprite: Sprite2D
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
-		var progress := ConfigFile.new()
-		if progress.load(WORLD_PROGRESS_PATH) == OK and bool(progress.get_value("world", "fishing_rod_obtained", false)):
-			queue_free()
-			return
 		add_to_group("e_interactables")
 	
 	_rod_sprite = get_node_or_null("FishingRodArt") as Sprite2D

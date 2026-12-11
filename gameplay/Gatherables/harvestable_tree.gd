@@ -3,7 +3,6 @@ extends Node2D
 class_name HarvestableTree
 
 const ACTION_FX := preload("res://gameplay/world_action_fx.gd")
-const PASSAGE_SAVE_PATH := "user://world_progress.cfg"
 
 const TREE_OCCLUSION_SHADER := preload("res://gameplay/Gatherables/tree_occlusion.gdshader")
 const DEFAULT_STUMP := preload("res://Assets/Stumps/forest_treestump_01.png")
@@ -131,8 +130,8 @@ func _ready() -> void:
 	hits_required = maxi(1, hits_required)
 	wood_quantity = maxi(1, wood_quantity)
 	_remaining_yield = resin_quantity if resin_overlay else wood_quantity
-	if not passage_cut_side.is_zero_approx() and (_is_passage_default_open() or _is_passage_saved_open()):
-		_open_passage(false)
+	if not passage_cut_side.is_zero_approx() and _is_passage_default_open():
+		_open_passage()
 	queue_redraw()
 
 # Centers in source pixels, measured across the roots eight pixels above their bottom.
@@ -346,7 +345,7 @@ func interact(player: Node) -> bool:
 		var passage_wood := inventory.add_item(&"wood", wood_quantity) if inventory else 0
 		if passage_wood > 0:
 			mined.emit(&"wood", passage_wood)
-		_open_passage(true)
+		_open_passage()
 		if inventory:
 			inventory.set_feedback("The fallen log is cleared.")
 		elif player.has_method("_notify_message"):
@@ -391,37 +390,8 @@ func interact(player: Node) -> bool:
 		_regrow_tree()
 	return true
 
-func _passage_state_key() -> String:
-	if name == "ResinPassageLog":
-		return ""
-	return str(name).trim_prefix("ResinPassage").trim_suffix("Log").to_lower()
-
-
 func _is_passage_default_open() -> bool:
 	return name == "ResinPassageLog" and get_parent() and get_parent().name == "Catacomb 4"
-
-
-func _is_passage_saved_open() -> bool:
-	var key := _passage_state_key()
-	if key.is_empty():
-		return false
-	var progress := ConfigFile.new()
-	if progress.load(PASSAGE_SAVE_PATH) != OK:
-		return false
-	return bool(progress.get_value("resin_passages", key, false))
-
-
-func _save_passage_open() -> void:
-	var key := _passage_state_key()
-	if key.is_empty():
-		return
-	var progress := ConfigFile.new()
-	if FileAccess.file_exists(PASSAGE_SAVE_PATH):
-		progress.load(PASSAGE_SAVE_PATH)
-	progress.set_value("resin_passages", key, true)
-	var error := progress.save(PASSAGE_SAVE_PATH)
-	if error != OK:
-		push_warning("Could not save passage state for %s (error %d)." % [key, error])
 
 
 func _clear_passage_walls() -> void:
@@ -448,7 +418,7 @@ func _clear_passage_walls() -> void:
 						layer.erase_cell(cell)
 
 
-func _open_passage(persist: bool) -> void:
+func _open_passage() -> void:
 	_clear_passage_walls.call_deferred()
 	_depleted = true
 	_nearby_player = false
@@ -456,8 +426,6 @@ func _open_passage(persist: bool) -> void:
 	remove_from_group("e_interactables")
 	hide()
 	set_process(false)
-	if persist:
-		_save_passage_open()
 	queue_redraw()
 
 
