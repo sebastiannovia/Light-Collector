@@ -618,16 +618,18 @@ func _update_footstep_audio(motion: Vector2, dashing: bool, delta: float) -> voi
 	var speed_ratio := motion.length() / maxf(get_walk_speed() * delta, 1.0)
 	var feet := global_position + PLAYER_FEET_OFFSET
 	var surface: StringName = &"grass"
-	if current_area.underground:
-		surface = &"mud"
-	elif current_area.is_walkable_bridge_at(feet):
+	if current_area.is_walkable_bridge_at(feet):
 		surface = &"wood"
 	else:
 		var ground := current_area.get_node_or_null("GroundArt") as TileMapLayer
+		var on_path := false
 		if ground:
 			var cell := ground.local_to_map(ground.to_local(feet))
-			if current_area.is_path_tile(cell):
-				surface = &"path"
+			on_path = current_area.is_path_tile(cell)
+		if on_path:
+			surface = &"path"
+		elif current_area.underground:
+			surface = &"mud"
 	GameAudio.update_footsteps(surface, true, speed_ratio)
 
 func _physics_process(delta: float) -> void:
@@ -1124,7 +1126,7 @@ func _respawn_at_main_base(hit_by_attacker: bool, preview: bool = false) -> void
 	if not preview:
 		if lost_supplies > 0:
 			context += "\nLost %d supplies." % lost_supplies
-		context += "\n\nDon’t give up yet. You can’t let your family’s deaths be for nothing.\nYou’ve lost some resources from your pack. Tablets are safe.\n\nTip:\nEat flowers to restore your health.\nEat mushrooms to restore your sleep."
+		context += "\n\nDon’t give up yet. You can’t let your family’s deaths be for nothing.\nTablets are safe.\n\nTip:\nEat flowers to restore your health.\nEat mushrooms to restore your sleep."
 	var overlay := FAINT_SEQUENCE.new()
 	overlay.name = "FaintSequence"
 	add_child(overlay)
@@ -1216,7 +1218,7 @@ func consume_inventory_item(item_id: StringName) -> bool:
 	if not inventory.remove_item(item_id, 1):
 		return false
 	if item_id in [&"flower", &"forest_mushroom"]:
-		GameAudio.play_sfx(&"plant_use", -5.0)
+		GameAudio.play_sfx(&"plant_use", -12.0)
 	if health_gain > 0.0:
 		set_health(health_current + health_gain)
 	if sleep_gain > 0.0:
@@ -1528,7 +1530,7 @@ func _transition_to_area(next_area: MapArea, exit_direction: String, crossing_po
 	if current_area and current_area.name == &"Boss_Cave" and next_area.name != &"Boss_Cave":
 		var inventory := get_node_or_null("PlayerInventory") as PlayerInventory
 		if not inventory or not inventory.has_item(&"friends_light"):
-			_notify_message("You should bring your friend’s light crystal with you.")
+			_notify_message("You should bring the Boss Light with you.")
 	GameAudio.stop_footsteps()
 	transitioning = true
 	var close_tween := create_tween()
@@ -1952,7 +1954,8 @@ func _advance_gather_action(delta: float) -> void:
 	if not _gather_hit and frame >= GATHER_IMPACT_FRAME:
 		_gather_hit = true
 		if _gather_target is HarvestableRock:
-			GameAudio.play_sfx(&"mining", -7.0)
+			var sound_id: StringName = &"clay_collect" if _gather_target.yield_item_id == &"clay" else &"mining"
+			GameAudio.play_sfx(sound_id, -7.0)
 		else:
 			GameAudio.play_sfx(&"wood_chopping", -6.0)
 		_gather_target.call("interact", self)

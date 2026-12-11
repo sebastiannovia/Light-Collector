@@ -137,6 +137,8 @@ func _advance() -> void:
 
 func _show_page() -> void:
 	_body.text = _pages[_page]
+	GameAudio.stop_sfx(&"text_writing")
+	GameAudio.play_sfx(&"text_writing", -16.0, 1.35)
 	_page_number.text = "%d / %d" % [_page + 1, _pages.size()] if _pages.size() > 1 else ""
 	_advance_button.text = "Enter   ▸" if _page + 1 < _pages.size() else "Enter   ✓"
 	_advance_button.accessibility_name = "Next page" if _page + 1 < _pages.size() else "Continue"

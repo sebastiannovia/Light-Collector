@@ -5,18 +5,18 @@ signal monster_spawned(monster: Node2D, area: MapArea)
 
 @export_group("Spawn")
 @export var spawning_enabled := true
-@export_range(1.0, 600.0, 1.0) var spawn_interval := 10.0
-@export_range(0.0, 120.0, 1.0) var first_spawn_delay := 12.0
-@export_range(0.0, 120.0, 1.0) var area_entry_delay := 14.0
+@export_range(1.0, 600.0, 1.0) var spawn_interval := 7.0
+@export_range(0.0, 120.0, 1.0) var first_spawn_delay := 5.0
+@export_range(0.0, 120.0, 1.0) var area_entry_delay := 4.0
 @export_range(1, 10, 1) var minimum_per_wave := 1
 @export_range(1, 10, 1) var maximum_per_wave := 2
 @export_range(0, 100, 1) var maximum_alive_global := 18
-@export_range(0.0, 1200.0, 16.0) var minimum_player_distance := 800.0
+@export_range(0.0, 1200.0, 16.0) var minimum_player_distance := 480.0
 @export_range(32.0, 512.0, 16.0) var area_edge_margin := 160.0
 @export_range(16.0, 160.0, 8.0) var spawn_clearance_radius := 64.0
 @export_range(0.0, 256.0, 8.0) var light_spawn_clearance_radius := 80.0
 @export_flags_2d_physics var spawn_collision_mask := 1
-@export_range(1, 80, 1) var position_attempts := 24
+@export_range(1, 80, 1) var position_attempts := 48
 
 @export_group("Monster Roster")
 @export var monster_scenes: Array[PackedScene] = [

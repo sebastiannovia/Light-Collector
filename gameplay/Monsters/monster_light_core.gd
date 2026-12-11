@@ -20,7 +20,7 @@ func _ready() -> void:
 	_sprite.name = "Crystal"
 	_sprite.texture = BOSS_CRYSTAL if boss_core else MONSTER_CRYSTAL
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var display_size := 150.0 if boss_core else 77.0
+	var display_size := 300.0 if boss_core else 77.0
 	_sprite.scale = Vector2.ONE * (display_size / _sprite.texture.get_height())
 	_sprite.position.y = _float_offset()
 	var core_material := CanvasItemMaterial.new()

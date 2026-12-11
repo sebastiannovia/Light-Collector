@@ -256,7 +256,7 @@ func _begin_fight() -> void:
 	_delay = 1.35
 	_title.text = "The Hollow Fox"
 	_update_tail_count()
-	_panel.show()
+	_panel.hide()
 	show_room_intro()
 
 
@@ -301,7 +301,9 @@ func _summon_tail(side: int, kind: int, from_reserve := false) -> void:
 		GameAudio.play_sfx(&"boss_tail_returns", -2.0)
 	tail.is_eye_tail = kind == EYE
 	var share := boss_health / (2.0 * (tails_per_side + 1))
-	tail.summon(share if from_reserve else share * 2.0, from_reserve)
+	var tail_health_multiplier := 3.0
+	var tail_health := share if from_reserve else share * 2.0
+	tail.summon(tail_health * tail_health_multiplier, from_reserve)
 
 
 func _on_tail_defeated(side: int) -> void:

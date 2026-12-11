@@ -14,7 +14,7 @@ static var _textures: Dictionary[Kind, ImageTexture] = {}
 
 
 static func magic_cloud(parent: Node2D, at: Vector2, depth: int, tint: Color) -> void:
-	burst(parent, at - Vector2(0, 26), Kind.MAGIC_DUST, depth, Vector2.UP, tint.darkened(0.58).lerp(Color("443057"), 0.45))
+	burst(parent, at - Vector2(0, 26), Kind.MAGIC_DUST, depth)
 	burst(parent, at - Vector2(0, 22), Kind.LIGHT, depth + 1, Vector2.UP, tint.lightened(0.35))
 
 

@@ -417,6 +417,7 @@ func _place_sprite_group(textures: Array[Texture2D], count: int, prefix: String,
 		if touch_radius > 0.0:
 			sprite.set_script(FOLIAGE_SCRIPT)
 			sprite.set("touch_radius", touch_radius)
+			sprite.set("play_rustle_sound", category == "bush")
 		sprite.position = _to_spawner(point)
 		sprite.name = "%s_%02d" % [prefix, index]
 		_place(sprite, point, footprint, category)

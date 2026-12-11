@@ -61,7 +61,10 @@ func hold_first_day() -> void:
 	if world_restored or permanent_night:
 		return
 	var previous_color := color
-	first_day_held = true
+	# The tutorial night ends when the first enemy is defeated. Let the day
+	# advance naturally so the world can reach its next night while the player
+	# explores and gathers resources.
+	first_day_held = false
 	is_night = false
 	_phase_elapsed = DAY_SECONDS[0] * inverse_lerp(NIGHT_END, NIGHT_START, 8.0)
 	_update_view()

@@ -3,6 +3,7 @@ extends Sprite2D
 const MAX_SWAY_DEGREES := 5.0
 
 @export_range(16.0, 120.0, 1.0) var touch_radius := 65.0
+var play_rustle_sound := false
 
 var _player: Node2D
 var _was_touched := false
@@ -25,6 +26,8 @@ func _process(_delta: float) -> void:
 	if touched and not _was_touched:
 		var direction := 1.0 if delta_to_player.x < 0.0 else -1.0
 		_play_sway(direction)
+		if play_rustle_sound:
+			GameAudio.play_bush_rustle()
 	_was_touched = touched
 
 

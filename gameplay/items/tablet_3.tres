@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1_umxqh")
 item_id = &"tablet_3"
-display_name = "Fishing Tablet"
+display_name = "Flower Tablet"
 description = "A stone tablet with an etching of a fox on it. Looks like it’s part of a bigger picture."
 max_stack_size = 1
 max_carry_quantity = 1

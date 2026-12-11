@@ -17,6 +17,7 @@ var _tutorials: PanelContainer
 var _back_button: Button
 var _credits_overlay: StoryAuditOverlay
 var _hovered_button: TextureButton
+var _playing_hover_sound := false
 var _start_transitioning := false
 
 
@@ -45,12 +46,20 @@ func _setup_menu_button(button: TextureButton, action: Callable) -> void:
 
 
 func _play_menu_focus_sound() -> void:
+	if _playing_hover_sound:
+		return
 	GameAudio.play_sfx(&"ui_menu", -12.0, randf_range(0.96, 1.04))
 
 
 func _on_menu_button_mouse_entered(button: TextureButton) -> void:
-	_hovered_button = button
-	button.grab_focus()
+	if _hovered_button != button:
+		_hovered_button = button
+		GameAudio.play_sfx(&"ui_menu", -12.0, randf_range(0.96, 1.04))
+		_playing_hover_sound = true
+		button.grab_focus()
+		_playing_hover_sound = false
+	else:
+		button.grab_focus()
 	_update_selected_button_art()
 
 

@@ -4,7 +4,6 @@ class_name RepairableBridge
 
 signal repaired
 
-const PROGRESS_PATH := "user://world_progress.cfg"
 const MAP_PAPER := preload("res://UI/map_paper.gd")
 const BROKEN_SOURCE_ID := 14
 const REPAIRED_SOURCE_ID := 13
@@ -32,7 +31,7 @@ func _ready() -> void:
 		_apply_tile_state()
 		queue_redraw()
 		return
-	_repaired = _load_repaired_state()
+	_repaired = false
 	_apply_tile_state()
 	if _repaired:
 		remove_from_group("e_interactables")
@@ -88,7 +87,6 @@ func interact(player: Node) -> bool:
 	if not inventory.remove_item(&"wood", WOOD_COST):
 		return false
 	_repaired = true
-	_save_repaired_state()
 	_apply_tile_state()
 	remove_from_group("e_interactables")
 	_nearby = false
@@ -120,23 +118,6 @@ func _apply_tile_state() -> void:
 	if not layer:
 		return
 	layer.set_cell(BRIDGE_CELL, REPAIRED_SOURCE_ID if _repaired else BROKEN_SOURCE_ID, Vector2i.ZERO)
-
-
-func _load_repaired_state() -> bool:
-	var progress := ConfigFile.new()
-	if progress.load(PROGRESS_PATH) != OK:
-		return false
-	return bool(progress.get_value("world_repairs", "main_bridge", false))
-
-
-func _save_repaired_state() -> void:
-	var progress := ConfigFile.new()
-	if FileAccess.file_exists(PROGRESS_PATH):
-		progress.load(PROGRESS_PATH)
-	progress.set_value("world_repairs", "main_bridge", true)
-	var error := progress.save(PROGRESS_PATH)
-	if error != OK:
-		push_warning("Could not save bridge state (error %d)." % error)
 
 
 func _draw() -> void:

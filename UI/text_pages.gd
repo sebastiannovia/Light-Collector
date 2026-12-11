@@ -14,6 +14,17 @@ static func paginate_message(
 	var pages := PackedStringArray()
 	for start in range(0, lines.size(), lines_per_page):
 		pages.append("\n".join(lines.slice(start, start + lines_per_page)))
+	for page_index in range(pages.size() - 1):
+		var page_lines := pages[page_index].split("\n")
+		var marker_index := page_lines.size() - 1
+		while marker_index >= 0 and page_lines[marker_index].strip_edges().is_empty():
+			marker_index -= 1
+		if marker_index >= 0 and page_lines[marker_index].strip_edges().to_upper() == "TIP":
+			page_lines.remove_at(marker_index)
+			while not page_lines.is_empty() and page_lines[page_lines.size() - 1].strip_edges().is_empty():
+				page_lines.remove_at(page_lines.size() - 1)
+			pages[page_index] = "\n".join(page_lines)
+			pages[page_index + 1] = "TIP\n" + pages[page_index + 1]
 	return pages
 
 

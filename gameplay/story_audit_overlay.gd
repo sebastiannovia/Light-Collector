@@ -5,7 +5,9 @@ signal sequence_finished(event_id: String)
 
 const MAP_PAPER := preload("res://UI/map_paper.gd")
 const TEXT_PAGES := preload("res://UI/text_pages.gd")
+const CREDITS_BACKGROUND := preload("res://comics/end_comic_panel_2.png")
 
+var _credits_background: TextureRect
 var _panel: PanelContainer
 var _event_label: Label
 var _placeholder_label: Label
@@ -19,6 +21,8 @@ var _active := false
 var _owns_pause := false
 var _was_paused := false
 var _completion_locked := false
+var _typing: Tween
+const CHARACTERS_PER_SECOND := 58.0
 
 
 func _ready() -> void:
@@ -30,6 +34,16 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
+	_credits_background = TextureRect.new()
+	_credits_background.name = "CreditsBackground"
+	_credits_background.texture = CREDITS_BACKGROUND
+	_credits_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_credits_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_credits_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_credits_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_credits_background.hide()
+	add_child(_credits_background)
+
 	var shade := ColorRect.new()
 	shade.name = "Shade"
 	shade.color = Color("88070b13")
@@ -92,6 +106,7 @@ func show_sequence(event_id: String, steps: Array, pause_tree := true) -> bool:
 	if _active or steps.is_empty():
 		return false
 	_event_id = event_id
+	_credits_background.visible = event_id == "Credits"
 	_illustration.texture = null
 	_illustration.hide()
 	_steps.clear()
@@ -102,7 +117,6 @@ func show_sequence(event_id: String, steps: Array, pause_tree := true) -> bool:
 	if _steps.is_empty():
 		return false
 	_active = true
-	GameAudio.play_sfx(&"text_writing", -16.0, 1.35)
 	_owns_pause = pause_tree
 	_was_paused = get_tree().paused
 	if _owns_pause:
@@ -143,10 +157,22 @@ func _render_step() -> void:
 	elif bool(step.get("clear_image", false)):
 		_illustration.texture = null
 		_illustration.hide()
+	if _typing and _typing.is_running():
+		_typing.kill()
 	_body_label.text = str(step.get("text", ""))
 	_body_label.visible = not _body_label.text.is_empty()
 	_hint_label.text = "ENTER  Continue     ·     ESC  Close" if _steps.size() > 1 else "ENTER  Close"
 	_fit_panel_to_text()
+	_layout_illustration()
+	if _body_label.visible:
+		var character_count := _body_label.get_total_character_count()
+		_body_label.visible_characters = 0
+		GameAudio.stop_sfx(&"text_writing")
+		GameAudio.play_sfx(&"text_writing", -16.0, 1.35)
+		_typing = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_typing.tween_property(_body_label, "visible_characters", character_count, float(character_count) / CHARACTERS_PER_SECOND)
+	else:
+		_body_label.visible_characters = -1
 
 
 func _fit_panel_to_text() -> void:
@@ -176,6 +202,18 @@ func _fit_panel_to_text() -> void:
 	_panel.offset_bottom = -38.0
 
 
+func _layout_illustration() -> void:
+	if not _illustration.visible:
+		return
+	# Keep flashback art entirely above the bottom narration panel.
+	_illustration.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_illustration.offset_left = 64.0
+	_illustration.offset_top = 36.0
+	_illustration.offset_right = -64.0
+	_illustration.offset_bottom = _panel.offset_top - 24.0
+	_illustration.modulate.a = 1.0
+
+
 func _input(event: InputEvent) -> void:
 	if not _active or not event is InputEventKey:
 		return
@@ -189,6 +227,11 @@ func _input(event: InputEvent) -> void:
 		_finish()
 		get_viewport().set_input_as_handled()
 	elif key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		if _typing and _typing.is_running():
+			_typing.kill()
+			_body_label.visible_characters = -1
+			get_viewport().set_input_as_handled()
+			return
 		_step_index += 1
 		if _step_index >= _steps.size():
 			_finish()
@@ -201,6 +244,13 @@ func _finish() -> void:
 	if _completion_locked:
 		return
 	_active = false
+	if _typing and _typing.is_running():
+		_typing.kill()
+	_body_label.visible_characters = -1
+	GameAudio.stop_sfx(&"text_writing")
+	if _event_id.begins_with("Flashback "):
+		var flashback_sound := StringName(_event_id.to_lower().replace(" ", "_"))
+		GameAudio.stop_sfx(flashback_sound)
 	GameAudio.resume_music_context()
 	visible = false
 	_illustration.texture = null

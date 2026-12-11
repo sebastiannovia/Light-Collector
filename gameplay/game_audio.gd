@@ -19,7 +19,6 @@ const SOUNDS: Dictionary = {
 	&"flashback_2": preload("res://sound_effects/flashback_2.mp3"),
 	&"flashback_3": preload("res://sound_effects/flashback_3.mp3"),
 	&"flashback_4": preload("res://sound_effects/flashback_4.mp3"),
-	&"item_pickup": preload("res://sound_effects/item_pickup.mp3"),
 	&"jumper_attack": preload("res://sound_effects/jumper_attack.mp3"),
 	&"lights_placing": preload("res://sound_effects/lights_placing.mp3"),
 	&"mining": preload("res://sound_effects/mining.mp3"),
@@ -70,6 +69,7 @@ var _day_night_cycle: DayNightCycle
 var _footstep_player: AudioStreamPlayer
 var _footstep_sound_id: StringName = &""
 var _footstep_target_pitch := 1.0
+var _last_bush_rustle_msec := 0
 var _rng := RandomNumberGenerator.new()
 
 const FOOTSTEP_SOUNDS: Dictionary = {
@@ -78,8 +78,19 @@ const FOOTSTEP_SOUNDS: Dictionary = {
 	&"path": &"footstep_path",
 	&"wood": &"footstep_wood",
 }
-const PICKUP_VARIANTS: Array[StringName] = [&"item_pickup", &"pickup_variant_1", &"pickup_variant_2"]
-const TABLET_IDS: Array[StringName] = [&"tablet_1", &"tablet_2", &"tablet_3", &"tablet_4", &"tablet_5"]
+const FOOTSTEP_VOLUME_DB: Dictionary = {
+	&"grass": -6.0,
+	&"mud": -10.0,
+	&"path": -6.0,
+	&"wood": -18.0,
+}
+const FOOTSTEP_PITCH_MULTIPLIER: Dictionary = {
+	&"grass": 1.0,
+	&"mud": 1.0,
+	&"path": 1.05,
+	&"wood": 1.2,
+}
+const PICKUP_VARIANTS: Array[StringName] = [&"pickup_variant_1", &"pickup_variant_2"]
 
 
 func _process(delta: float) -> void:
@@ -121,12 +132,12 @@ func update_footsteps(surface: StringName, moving: bool, speed_ratio := 1.0) -> 
 		stop_footsteps()
 		return
 	var normalized_speed := clampf(speed_ratio, 0.55, 1.25)
-	_footstep_target_pitch = lerpf(0.78, 1.06, inverse_lerp(0.55, 1.25, normalized_speed))
+	_footstep_target_pitch = lerpf(0.78, 1.06, inverse_lerp(0.55, 1.25, normalized_speed)) * float(FOOTSTEP_PITCH_MULTIPLIER.get(surface, 1.0))
 	if _footstep_sound_id == sound_id and _footstep_player.playing:
 		return
 	_footstep_player.stop()
 	_footstep_player.stream = stream
-	_footstep_player.volume_db = -12.0
+	_footstep_player.volume_db = float(FOOTSTEP_VOLUME_DB.get(surface, -12.0))
 	_footstep_player.pitch_scale = _footstep_target_pitch
 	if stream is AudioStreamMP3:
 		(stream as AudioStreamMP3).loop = true
@@ -140,13 +151,8 @@ func stop_footsteps() -> void:
 	_footstep_sound_id = &""
 
 
-func play_item_pickup(item_id: StringName) -> void:
-	if item_id == &"clay":
-		play_sfx(&"clay_collect", -5.0)
-	elif item_id in TABLET_IDS:
-		play_sfx(&"tablet_pickup", -4.0)
-	else:
-		play_sfx(PICKUP_VARIANTS[_rng.randi_range(0, PICKUP_VARIANTS.size() - 1)], -4.0)
+func play_item_pickup(_item_id: StringName) -> void:
+	play_sfx(PICKUP_VARIANTS[_rng.randi_range(0, PICKUP_VARIANTS.size() - 1)], -4.0)
 
 
 func play_sfx(sound_id: StringName, volume_db := 0.0, pitch_scale := 1.0) -> void:
@@ -159,13 +165,35 @@ func play_sfx(sound_id: StringName, volume_db := 0.0, pitch_scale := 1.0) -> voi
 	_last_sfx[sound_id] = now
 	var player := AudioStreamPlayer.new()
 	player.name = "SFX_%s" % String(sound_id)
-	player.stream = SOUNDS[sound_id]
+	var sfx_stream := SOUNDS[sound_id] as AudioStream
+	if sfx_stream is AudioStreamMP3:
+		var one_shot_stream := (sfx_stream as AudioStreamMP3).duplicate() as AudioStreamMP3
+		one_shot_stream.loop = false
+		player.stream = one_shot_stream
+	else:
+		player.stream = sfx_stream
 	player.volume_db = volume_db
 	player.pitch_scale = pitch_scale
 	player.bus = "SFX"
+	player.add_to_group("sfx_%s" % String(sound_id))
 	player.finished.connect(player.queue_free)
 	add_child(player)
 	player.play()
+
+
+func play_bush_rustle() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_bush_rustle_msec < 260:
+		return
+	_last_bush_rustle_msec = now
+	play_sfx(&"tree_shake", -12.0, _rng.randf_range(0.94, 1.06))
+
+
+func stop_sfx(sound_id: StringName) -> void:
+	for player in get_tree().get_nodes_in_group("sfx_%s" % String(sound_id)):
+		if player is AudioStreamPlayer:
+			(player as AudioStreamPlayer).stop()
+			player.queue_free()
 
 
 func play_music(sound_id: StringName, volume_db := -12.0, loop := true, fade_seconds := MUSIC_FADE_SECONDS) -> void:
@@ -269,7 +297,7 @@ func resume_music_context() -> void:
 func _on_night_changed(is_night: bool) -> void:
 	_world_music_id = &"night_theme" if is_night else &"day_theme"
 	if _music_override_id.is_empty():
-		play_music_cue(&"day_to_night" if is_night else &"night_to_day", -3.0, 0.45)
+		play_music_cue(&"day_to_night" if is_night else &"night_to_day", -10.0, 0.45)
 		play_music(_world_music_id, -6.0, true)
 
 

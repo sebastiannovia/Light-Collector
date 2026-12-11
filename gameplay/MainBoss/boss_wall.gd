@@ -14,6 +14,7 @@ const MAP_PAPER := preload("res://UI/map_paper.gd")
 const FLASHBACK_1 := preload("res://comics/flashback_1.png")
 const FLASHBACK_2 := preload("res://comics/flashback_2.png")
 const FLASHBACK_3 := preload("res://comics/flashback_3.png")
+const FLASHBACK_4 := preload("res://comics/flashback_4.png")
 const ROLL_DURATION := 1.85
 
 const TABLETS: Array[StringName] = [&"tablet_1", &"tablet_2", &"tablet_5", &"tablet_3", &"tablet_4"]
@@ -189,14 +190,14 @@ func interact(player: Node) -> bool:
 	var expected_socket := _next_required_socket()
 	if socket == 2 and not _center_tablet_description_seen:
 		_center_tablet_description_seen = true
-		explorer._notify_message("A large picture of a five-tailed fox has been carved into this rock. The center of it is missing.\nIt fills you with dread.")
+		_show_interaction_tip(explorer, "tablet_wall_center_description", "The Center Carving", "A large picture of a five-tailed fox has been carved into this rock. The center of it is missing.\nIt fills you with dread.")
 		return true
 	if socket != 2 and not _first_tablet_description_seen:
 		_first_tablet_description_seen = true
-		explorer._notify_message("There is a picture carved into this rock. Part of it is missing.")
+		_show_interaction_tip(explorer, "tablet_wall_first_description", "A Carved Tablet Wall", "There is a picture carved into this rock. Part of it is missing.")
 		return true
 	if socket != expected_socket:
-		explorer._notify_message("The pictures in this rock seem to tell a story. In order not to get confused you should start with the leftmost one and work your way towards the right, then do the big piece in the middle last.")
+		_show_interaction_tip(explorer, "tablet_wall_order_hint", "The Tablet Wall", "The pictures in this rock seem to tell a story. To keep it clear, start with the leftmost one and work your way toward the right. Place the big center piece last.")
 		return true
 	var inventory := explorer.get_node_or_null("PlayerInventory") as PlayerInventory
 	if not inventory:
@@ -204,12 +205,12 @@ func interact(player: Node) -> bool:
 	if not inventory.has_item(TABLETS[socket]):
 		for tablet in TABLETS:
 			if tablet != TABLETS[socket] and inventory.has_item(tablet):
-				explorer._notify_message("The carving on this tablet doesn’t fit into this picture.")
+				_show_interaction_tip(explorer, "tablet_wall_wrong_tablet", "Wrong Tablet", "The carving on this tablet doesn’t fit into this picture.")
 				return true
 		if TABLETS[socket] == &"tablet_1":
-			explorer._notify_message("The River Tablet was carried below ground. Search the catacombs.")
+			_show_interaction_tip(explorer, "tablet_wall_missing_river", "The River Tablet", "The River Tablet was carried below ground. Search the catacombs.")
 		else:
-			explorer._notify_message("You need the %s tablet." % SOCKET_NAMES[socket])
+			_show_interaction_tip(explorer, "tablet_wall_missing_%s" % SOCKET_NAMES[socket].to_snake_case(), "Missing %s Tablet" % SOCKET_NAMES[socket], "You need the %s tablet." % SOCKET_NAMES[socket])
 		return false
 	if not inventory.remove_item(TABLETS[socket], 1):
 		return false
@@ -280,7 +281,9 @@ func _flashback_for_socket(socket: int) -> int:
 
 
 func _play_flashback(index: int) -> void:
-	GameAudio.play_music(StringName("flashback_%d" % index), -16.0, true)
+	# Flashback audio is a one-shot cue; keep the game quiet until the sequence ends.
+	GameAudio.stop_music(0.0)
+	GameAudio.play_sfx(StringName("flashback_%d" % index), -16.0)
 	var event_id := "Flashback %d" % index
 	var steps: Array[Dictionary] = []
 	match index:
@@ -324,7 +327,7 @@ func _play_flashback(index: int) -> void:
 		4:
 			steps = [
 				{"text": "The image that appears before you is less vivid than the rest, but you can still make out a few details."},
-				{"clear_image": true},
+				{"image": FLASHBACK_4},
 				{"text": "The moon is high in the sky. Your friend sleeps in a burrow, illuminated by the soft glow of its own tail."},
 				{"text": "That light always felt important. You’ve never seen another creature with one like it."},
 				{"text": "In the shadows of the trees lurk monsters with gaping maws hungry for small, soft lights. Their eyes are too large and sensitive to face daylight, but perfect for consuming every last bit of a flickering candlelight."},
@@ -338,6 +341,15 @@ func _main_base_is_complete() -> bool:
 	var beacon := get_node_or_null(^"../../Main Base/MainBaseBeacon") as ConstructionSite
 	# The last stage installs the light recovered from the boss.
 	return beacon != null and beacon.get_stage_count() > 1 and beacon.get_stage_index() >= beacon.get_stage_count() - 1
+
+
+func _show_interaction_tip(player: PLAYER, tip_id: String, title: String, body: String) -> void:
+	if not is_instance_valid(player):
+		return
+	if player.has_method("show_game_tip_once"):
+		player.call("show_game_tip_once", tip_id, title, body)
+	else:
+		player._notify_message(body)
 
 
 func _show_audit_sequence(event_id: String, steps: Array) -> void:

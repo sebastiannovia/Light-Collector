@@ -96,15 +96,15 @@ func _build_screen(context: String) -> void:
 
 	_caption_panel = MAP_PAPER.new()
 	_caption_panel.name = "FaintCaptionPanel"
-	_caption_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_caption_panel.anchor_left = 0.08
-	_caption_panel.anchor_right = 0.92
-	_caption_panel.anchor_top = 1.0
-	_caption_panel.anchor_bottom = 1.0
+	_caption_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_caption_panel.anchor_left = 0.06
+	_caption_panel.anchor_right = 0.94
+	_caption_panel.anchor_top = 0.56
+	_caption_panel.anchor_bottom = 0.97
 	_caption_panel.offset_left = 0.0
 	_caption_panel.offset_right = 0.0
-	_caption_panel.offset_top = -294.0
-	_caption_panel.offset_bottom = -28.0
+	_caption_panel.offset_top = 0.0
+	_caption_panel.offset_bottom = 0.0
 	_caption_panel.modulate.a = 0.0
 	_screen.add_child(_caption_panel)
 	_caption = VBoxContainer.new()
@@ -113,7 +113,15 @@ func _build_screen(context: String) -> void:
 	_caption.add_theme_constant_override("separation", 12)
 	_caption_panel.add_child(_caption)
 	_caption.add_child(_label("You passed out!", MAP_PAPER.TITLE_SIZE, MAP_PAPER.INK_COLOR))
-	_caption.add_child(_label(context, MAP_PAPER.BODY_SIZE, MAP_PAPER.INK_COLOR))
+	var context_scroll := ScrollContainer.new()
+	context_scroll.name = "FaintContextScroll"
+	context_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	context_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	context_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_caption.add_child(context_scroll)
+	var context_label := _label(context, MAP_PAPER.BODY_SIZE, MAP_PAPER.INK_COLOR)
+	context_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	context_scroll.add_child(context_label)
 	_continue_hint = _label("Press ENTER to wake up", MAP_PAPER.BODY_SIZE, MAP_PAPER.INK_COLOR)
 	_continue_hint.hide()
 	_caption.add_child(_continue_hint)

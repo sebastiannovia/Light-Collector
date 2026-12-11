@@ -79,10 +79,9 @@ var _caption_card: PanelContainer
 var _caption: Label
 var _missing_panel: PanelContainer
 var _missing_panel_label: Label
-var _placeholder_badge: PanelContainer
-var _placeholder_badge_label: Label
 var _caption_rows := PackedStringArray()
 var _caption_index := -1
+var _caption_typing: Tween
 var _panels: Array[Texture2D] = []
 var _panel_layers: Array[Control] = []
 var _sequence_name := ""
@@ -209,21 +208,6 @@ func _build_overlay() -> void:
 	_panel_stack.add_child(_missing_panel)
 	_missing_panel.hide()
 
-	_placeholder_badge = PanelContainer.new()
-	_placeholder_badge.name = "MissingComicEffect"
-	_placeholder_badge.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_placeholder_badge.offset_left = 28.0
-	_placeholder_badge.offset_top = 72.0
-	_placeholder_badge.offset_right = 720.0
-	_placeholder_badge.offset_bottom = 116.0
-	MAP_PAPER.style_panel(_placeholder_badge, Vector2(14.0, 10.0))
-	_placeholder_badge_label = Label.new()
-	_placeholder_badge_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	MAP_PAPER.style_label(_placeholder_badge_label, &"support", Color("6b2018"))
-	_placeholder_badge.add_child(_placeholder_badge_label)
-	_placeholder_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_screen.add_child(_placeholder_badge)
-	_placeholder_badge.hide()
 
 
 func play_opening() -> void:
@@ -262,15 +246,15 @@ func _show_panel() -> void:
 	for previous_panel in _panel_layers:
 		if not is_instance_valid(previous_panel):
 			continue
-		if _sequence_name == "opening":
+		if _sequence_name in ["opening", "boss"]:
 			# The village/departure tableau is a new page in the storyboard. Clear
 			# earlier art there so it does not bleed through the two final frames.
-			if _panel_index == OPENING_FINAL_TABLEAU_INDEX:
+			if _sequence_name == "opening" and _panel_index == OPENING_FINAL_TABLEAU_INDEX:
 				_panel_stack.remove_child(previous_panel)
 				previous_panel.queue_free()
 				continue
 			# Earlier intro panels build on each other. Panel 2's monster overlaps panel 3's frame.
-			if _panel_index == 2 and previous_panel.name == "Panel_02":
+			if _sequence_name == "opening" and _panel_index == 2 and previous_panel.name == "Panel_02":
 				previous_panel.z_index = _panel_index + 1
 			kept_layers.append(previous_panel)
 		else:
@@ -282,13 +266,6 @@ func _show_panel() -> void:
 	_current_panel = null
 	_ending_title.hide()
 	_missing_panel.hide()
-	_placeholder_badge.hide()
-	if _sequence_name == "boss":
-		var missing_effect := _missing_effect_for_panel(_panel_index)
-		if not missing_effect.is_empty():
-			_placeholder_badge_label.text = missing_effect
-			_fit_placeholder_badge()
-			_placeholder_badge.show()
 	if _sequence_name == "ending" and _panel_index == _panels.size():
 		_ending_title.show()
 	elif _panel_index < _panels.size() and _panels[_panel_index] != null:
@@ -311,6 +288,7 @@ func _show_panel() -> void:
 	_caption_rows = _rows_for_panel()
 	_caption_index = -1
 	_caption.text = ""
+	_caption.visible_characters = -1
 	_caption_card.hide()
 	_caption_card.modulate.a = 1.0
 	_caption_card.scale = Vector2.ONE
@@ -361,8 +339,6 @@ func _clear_panel_layers() -> void:
 	_caption_index = -1
 	if is_instance_valid(_missing_panel):
 		_missing_panel.hide()
-	if is_instance_valid(_placeholder_badge):
-		_placeholder_badge.hide()
 	if is_instance_valid(_ending_title):
 		_ending_title.hide()
 	_caption_card.hide()
@@ -376,6 +352,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if _transitioning:
 			return
+		if _caption_typing and _caption_typing.is_running():
+			_caption_typing.kill()
+			_caption.visible_characters = -1
+			return
 		if not _caption_rows.is_empty() and _caption_index < _caption_rows.size() - 1:
 			_caption_index += 1
 			_show_caption(_caption_rows[_caption_index])
@@ -385,6 +365,10 @@ func _input(event: InputEvent) -> void:
 
 func _advance_panel() -> void:
 	_transitioning = true
+	if _caption_typing and _caption_typing.is_running():
+		_caption_typing.kill()
+	_caption.visible_characters = -1
+	GameAudio.stop_sfx(&"text_writing")
 	if _caption_card.visible:
 		var hide_tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		hide_tween.tween_property(_caption_card, "modulate:a", 0.0, 0.12)
@@ -407,6 +391,7 @@ func _show_opening_caption() -> void:
 	_transitioning = true
 	_caption_index = 0
 	_caption.text = _caption_rows[0]
+	_start_caption_typing()
 	_fit_caption_card()
 	_caption_card.modulate.a = 0.0
 	_caption_card.scale = Vector2.ONE * 0.97
@@ -427,6 +412,7 @@ func _show_caption(line: String) -> void:
 		await hide_tween.finished
 	_caption_card.hide()
 	_caption.text = line
+	_start_caption_typing()
 	if _sequence_name == "opening":
 		_advance_hint.text = "ENTER  Continue"
 	_fit_caption_card()
@@ -438,6 +424,17 @@ func _show_caption(line: String) -> void:
 	show_tween.parallel().tween_property(_caption_card, "scale", Vector2.ONE, 0.18)
 	await show_tween.finished
 	_transitioning = false
+
+
+func _start_caption_typing() -> void:
+	if _caption_typing and _caption_typing.is_running():
+		_caption_typing.kill()
+	var character_count := _caption.get_total_character_count()
+	_caption.visible_characters = 0
+	GameAudio.stop_sfx(&"text_writing")
+	GameAudio.play_sfx(&"text_writing", -16.0, 1.35)
+	_caption_typing = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_caption_typing.tween_property(_caption, "visible_characters", character_count, float(character_count) / 58.0)
 
 
 func _fit_caption_card() -> void:
@@ -455,19 +452,6 @@ func _fit_caption_card() -> void:
 	_caption_card.offset_bottom = -96.0
 
 
-func _fit_placeholder_badge() -> void:
-	var view_size := get_viewport().get_visible_rect().size
-	var width := maxf(180.0, view_size.x * 0.68)
-	var font := ThemeDB.fallback_font
-	var lines := TEXT_PAGES.wrap_lines(_placeholder_badge_label.text, font, MAP_PAPER.SUPPORT_SIZE, width - 36.0)
-	_placeholder_badge.anchor_left = 0.5
-	_placeholder_badge.anchor_right = 0.5
-	_placeholder_badge.offset_left = -width * 0.5
-	_placeholder_badge.offset_right = width * 0.5
-	_placeholder_badge.offset_top = 72.0
-	_placeholder_badge.offset_bottom = 92.0 + lines.size() * (font.get_height(MAP_PAPER.SUPPORT_SIZE) + 4.0)
-
-
 func _process(delta: float) -> void:
 	if not _playing or _phase_time >= FADE_IN_TIME or not is_instance_valid(_current_panel):
 		return
@@ -483,6 +467,9 @@ func _ease_out(value: float) -> float:
 
 func _finish_sequence() -> void:
 	_playing = false
+	if _caption_typing and _caption_typing.is_running():
+		_caption_typing.kill()
+	GameAudio.stop_sfx(&"text_writing")
 	GameAudio.resume_music_context()
 	visible = false
 	_clear_panel_layers()

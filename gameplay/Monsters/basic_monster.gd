@@ -1061,6 +1061,8 @@ func take_damage(damage: float, attacker_position: Vector2) -> void:
 		return
 	if scripted_encounter and not scripted_vulnerable:
 		return
+	if display_name == "Spinner":
+		GameAudio.stop_sfx(&"spinner_attack")
 	GameAudio.play_sfx(&"monster_damage", -3.0, randf_range(0.96, 1.04))
 	_clear_attack()
 	health = maxf(0.0, health - damage)
